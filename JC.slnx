@@ -1,0 +1,7 @@
+<Solution>
+  <Project Path="jc.client/jc.client.esproj">
+    <Build />
+    <Deploy />
+  </Project>
+  <Project Path="JC.Server/JC.Server.csproj" />
+</Solution>
