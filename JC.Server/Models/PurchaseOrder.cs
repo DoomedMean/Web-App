@@ -1,0 +1,55 @@
+﻿using System;
+using System.Collections.Generic;
+using System.ComponentModel.DataAnnotations;
+using System.ComponentModel.DataAnnotations.Schema;
+using Microsoft.EntityFrameworkCore;
+
+namespace JC.Server.Models;
+
+[Table("PurchaseOrder")]
+[Index("PurchaseOrderNo", Name = "UQ_PurchaseOrder_PurchaseOrderNo", IsUnique = true)]
+public partial class PurchaseOrder
+{
+    [Key]
+    public int PurchaseOrderID { get; set; }
+
+    [StringLength(20)]
+    [Unicode(false)]
+    public string PurchaseOrderNo { get; set; } = null!;
+
+    public int SupplierID { get; set; }
+
+    [Precision(3)]
+    public DateTime OrderDate { get; set; }
+
+    [Column(TypeName = "decimal(18, 2)")]
+    public decimal TotalAmount { get; set; }
+
+    [StringLength(10)]
+    [Unicode(false)]
+    public string Status { get; set; } = null!;
+
+    [Precision(3)]
+    public DateTime CreatedAt { get; set; }
+
+    [StringLength(50)]
+    [Unicode(false)]
+    public string CreatedBy { get; set; } = null!;
+
+    [Precision(3)]
+    public DateTime UpdatedAt { get; set; }
+
+    [StringLength(50)]
+    [Unicode(false)]
+    public string UpdatedBy { get; set; } = null!;
+
+    [InverseProperty("PurchaseOrder")]
+    public virtual ICollection<PurchaseOrderDetail> PurchaseOrderDetails { get; set; } = new List<PurchaseOrderDetail>();
+
+    [InverseProperty("PurchaseOrder")]
+    public virtual ICollection<PurchaseReceipt> PurchaseReceipts { get; set; } = new List<PurchaseReceipt>();
+
+    [ForeignKey("SupplierID")]
+    [InverseProperty("PurchaseOrders")]
+    public virtual Supplier Supplier { get; set; } = null!;
+}

@@ -1,0 +1,30 @@
+﻿using System;
+using System.Collections.Generic;
+using System.ComponentModel.DataAnnotations;
+using System.ComponentModel.DataAnnotations.Schema;
+using Microsoft.EntityFrameworkCore;
+
+namespace JC.Server.Models;
+
+[Table("Category", Schema = "master")]
+[Index("CategoryCode", Name = "UQ_Category_CategoryCode")]
+public partial class Category
+{
+    [Key]
+    public int CategoryID { get; set; }
+
+    [StringLength(10)]
+    [Unicode(false)]
+    public string CategoryCode { get; set; } = null!;
+
+    [StringLength(100)]
+    [Unicode(false)]
+    public string CategoryName { get; set; } = null!;
+
+    [Precision(3)]
+    public DateTime UpdatedAt { get; set; }
+
+    [StringLength(50)]
+    [Unicode(false)]
+    public string UpdatedBy { get; set; } = null!;
+}

@@ -1,0 +1,194 @@
+export interface User {
+  userID: number;
+  userName: string;
+  password?: string;
+  roleID: number;
+  isActive: boolean;
+  createdAt: string;
+  createdBy: string;
+  updatedAt: string;
+  updatedBy: string;
+  role?: Role;
+}
+
+export interface Role {
+  roleID: number;
+  roleName: string;
+}
+
+export interface Product {
+  productID: number;
+  productName: string;
+  purchase_price: number;
+  selling_price: number;
+  description?: string;
+  barcode?: string;
+  isActive: boolean;
+  createdAt: string;
+  createdBy: string;
+  updatedAt: string;
+  updatedBy: string;
+}
+
+export interface LoginRequest {
+  userName: string;
+  password: string;
+}
+
+export interface LoginResponse {
+  success: boolean;
+  message?: string;
+  user?: User;
+  token?: string;
+}
+
+export interface Supplier {
+  supplierID: number;
+  supplierCode: string;
+  supplierName: string;
+  description?: string;
+  isActive: boolean;
+  createdAt?: string;
+  createdBy?: string;
+  updatedAt?: string;
+  updatedBy?: string;
+}
+
+export interface Location {
+  locationID: number;
+  locationCode: string;
+  locationName: string;
+  description?: string;
+  isActive: boolean;
+  createdAt?: string;
+  createdBy?: string;
+  updatedAt?: string;
+  updatedBy?: string;
+}
+
+export interface Reason {
+  reasonID: number;
+  reasonCode: string;
+  reasonName: string;
+  reasonType: string;
+  updatedAt?: string;
+  updatedBy?: string;
+}
+
+export interface Category {
+  categoryID: number;
+  categoryCode: string;
+  categoryName: string;
+  updatedAt?: string;
+  updatedBy?: string;
+}
+
+export interface Customer {
+  customerID: number;
+  customerName: string;
+  description?: string;
+  isActive: boolean;
+  createdAt?: string;
+  createdBy?: string;
+  updatedAt?: string;
+  updatedBy?: string;
+}
+
+export interface ItemCondition {
+  itemConditionID: number;
+  itemConditionCode: string;
+  itemConditionName: string;
+  updatedAt?: string;
+  updatedBy?: string;
+}
+
+export interface TransactionType {
+  transactionTypeID: number;
+  transactionTypeCode: string;
+  transactionTypeName: string;
+  affectStock: boolean;
+  createdAt?: string;
+  createdBy?: string;
+  updatedAt?: string;
+  updatedBy?: string;
+}
+
+export interface PurchaseOrderDetail {
+  purchaseOrderDetailID?: number;
+  purchaseOrderID?: number;
+  productID: number;
+  quantity: number;
+  unitPrice: number;
+  totalPrice: number;
+  product?: Product;
+}
+
+export interface PurchaseOrder {
+  purchaseOrderID?: number;
+  purchaseOrderNo: string;
+  supplierID: number;
+  orderDate: string;
+  totalAmount: number;
+  status: string;
+  createdAt?: string;
+  createdBy?: string;
+  updatedAt?: string;
+  updatedBy?: string;
+  supplier?: Supplier;
+  purchaseOrderDetails?: PurchaseOrderDetail[];
+}
+
+export interface PurchaseReceiptDetail {
+  purchaseReceiptDetailID?: number;
+  purchaseReceiptID?: number;
+  productID: number;
+  quantity: number;
+  unitPrice: number;
+  totalPrice: number;
+  product?: Product;
+}
+
+export interface PurchaseReceipt {
+  purchaseReceiptID?: number;
+  purchaseReceiptNo: string;
+  purchaseOrderID?: number;
+  locationID: number;
+  supplierID: number;
+  supplierInvoiceNo?: string;
+  totalAmount: number;
+  status: string;
+  createdAt?: string;
+  createdBy?: string;
+  updatedAt?: string;
+  updatedBy?: string;
+  supplier?: Supplier;
+  location?: Location;
+  purchaseReceiptDetails?: PurchaseReceiptDetail[];
+}
+
+export interface PurchaseReturnDetail {
+  purchaseReturnDetailID?: number;
+  purchaseReturnID?: number;
+  productID: number;
+  quantity: number;
+  unitPrice: number;
+  totalPrice: number;
+  product?: Product;
+}
+
+export interface PurchaseReturn {
+  purchaseReturnID?: number;
+  purchaseReturnNo: string;
+  locationID: number;
+  purchaseID?: number;
+  supplierID: number;
+  status: string;
+  reasonID: number;
+  description?: string;
+  createdAt?: string;
+  createdBy?: string;
+  location?: Location;
+  supplier?: Supplier;
+  reason?: Reason;
+  purchaseReturnDetails?: PurchaseReturnDetail[];
+}

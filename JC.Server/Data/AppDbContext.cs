@@ -16,57 +16,312 @@ public partial class AppDbContext : DbContext
     {
     }
 
-    public virtual DbSet<Product> Product { get; set; }
+    public virtual DbSet<Category> Categories { get; set; }
 
-    public virtual DbSet<Product_Stock> Product_Stock { get; set; }
+    public virtual DbSet<Customer> Customers { get; set; }
 
-    public virtual DbSet<Role> Role { get; set; }
+    public virtual DbSet<ItemCondition> ItemConditions { get; set; }
 
-    public virtual DbSet<Stock_Movement> Stock_Movement { get; set; }
+    public virtual DbSet<Location> Locations { get; set; }
 
-    public virtual DbSet<User> User { get; set; }
+    public virtual DbSet<Product> Products { get; set; }
+
+    public virtual DbSet<ProductStock> ProductStocks { get; set; }
+
+    public virtual DbSet<PurchaseOrder> PurchaseOrders { get; set; }
+
+    public virtual DbSet<PurchaseOrderDetail> PurchaseOrderDetails { get; set; }
+
+    public virtual DbSet<PurchaseReceipt> PurchaseReceipts { get; set; }
+
+    public virtual DbSet<PurchaseReceiptDetail> PurchaseReceiptDetails { get; set; }
+
+    public virtual DbSet<PurchaseReturn> PurchaseReturns { get; set; }
+
+    public virtual DbSet<PurchaseReturnDetail> PurchaseReturnDetails { get; set; }
+
+    public virtual DbSet<Reason> Reasons { get; set; }
+
+    public virtual DbSet<Role> Roles { get; set; }
+
+    public virtual DbSet<Sale> Sales { get; set; }
+
+    public virtual DbSet<SalesDetail> SalesDetails { get; set; }
+
+    public virtual DbSet<SalesReturn> SalesReturns { get; set; }
+
+    public virtual DbSet<SalesReturnDetail> SalesReturnDetails { get; set; }
+
+    public virtual DbSet<StockAdjustment> StockAdjustments { get; set; }
+
+    public virtual DbSet<StockAdjustmentDetail> StockAdjustmentDetails { get; set; }
+
+    public virtual DbSet<StockMovement> StockMovements { get; set; }
+
+    public virtual DbSet<Supplier> Suppliers { get; set; }
+
+    public virtual DbSet<TransactionType> TransactionTypes { get; set; }
+
+    public virtual DbSet<User> Users { get; set; }
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
+        modelBuilder.Entity<Category>(entity =>
+        {
+            entity.Property(e => e.UpdatedAt).HasDefaultValueSql("(sysdatetime())", "DF_Table_1_UpdateAt");
+        });
+
+        modelBuilder.Entity<Customer>(entity =>
+        {
+            entity.Property(e => e.CreatedAt).HasDefaultValueSql("(sysdatetime())", "DF_Customer_CreatedAt");
+            entity.Property(e => e.UpdatedAt).HasDefaultValueSql("(sysdatetime())", "DF_Customer_UpdatedAt");
+            entity.Property(e => e.isActive).HasDefaultValue(true, "DF_Customer_isActive");
+        });
+
+        modelBuilder.Entity<ItemCondition>(entity =>
+        {
+            entity.Property(e => e.UpdatedAt).HasDefaultValueSql("(sysdatetime())", "DF_ItemCondition_UpdatedAt");
+        });
+
+        modelBuilder.Entity<Location>(entity =>
+        {
+            entity.Property(e => e.CreatedAt).HasDefaultValueSql("(sysdatetime())", "DF_Location_CreatedAt");
+            entity.Property(e => e.UpdatedAt).HasDefaultValueSql("(sysdatetime())", "DF_Location_UpdatedAt");
+            entity.Property(e => e.isActive).HasDefaultValue(true, "DF_Location_isActive");
+        });
+
         modelBuilder.Entity<Product>(entity =>
         {
             entity.Property(e => e.CreatedAt).HasDefaultValueSql("(sysdatetime())", "DF_Product_CreatedAt");
+            entity.Property(e => e.UpdatedAt).HasDefaultValueSql("(sysdatetime())", "DF_Product_UpdatedAt");
             entity.Property(e => e.isActive).HasDefaultValue(true, "DF_Product_isActive");
         });
 
-        modelBuilder.Entity<Product_Stock>(entity =>
+        modelBuilder.Entity<ProductStock>(entity =>
         {
+            entity.HasKey(e => e.ProductID).HasName("PK_Product_Stock");
+
             entity.Property(e => e.ProductID).ValueGeneratedNever();
             entity.Property(e => e.UpdatedAt).HasDefaultValueSql("(sysdatetime())", "DF_Product_Stock_UpdatedAt");
 
-            entity.HasOne(d => d.Product).WithOne(p => p.Product_Stock)
+            entity.HasOne(d => d.Location).WithMany(p => p.ProductStocks)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("FK_Product_Stock_Location");
+
+            entity.HasOne(d => d.Product).WithOne(p => p.ProductStock)
                 .OnDelete(DeleteBehavior.ClientSetNull)
                 .HasConstraintName("FK_Product_Stock_Product");
+        });
+
+        modelBuilder.Entity<PurchaseOrder>(entity =>
+        {
+            entity.Property(e => e.CreatedAt).HasDefaultValueSql("(sysdatetime())", "DF_PurchaseOrder_CreatedAt");
+            entity.Property(e => e.OrderDate).HasDefaultValueSql("(sysdatetime())", "DF_PurchaseOrder_OrderDate");
+            entity.Property(e => e.UpdatedAt).HasDefaultValueSql("(sysdatetime())", "DF_PurchaseOrder_UpdatedAt");
+
+            entity.HasOne(d => d.Supplier).WithMany(p => p.PurchaseOrders)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("FK_PurchaseOrder_Supplier");
+        });
+
+        modelBuilder.Entity<PurchaseOrderDetail>(entity =>
+        {
+            entity.HasOne(d => d.Product).WithMany(p => p.PurchaseOrderDetails)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("FK_PurchaseOrderDetail_Product");
+
+            entity.HasOne(d => d.PurchaseOrder).WithMany(p => p.PurchaseOrderDetails)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("FK_PurchaseOrderDetail_PurchaseOrder");
+        });
+
+        modelBuilder.Entity<PurchaseReceipt>(entity =>
+        {
+            entity.Property(e => e.CreatedAt).HasDefaultValueSql("(sysdatetime())", "DF_Purchase_CreatedAt");
+            entity.Property(e => e.UpdatedAt).HasDefaultValueSql("(sysdatetime())", "DF_Purchase_UpdatedAt");
+
+            entity.HasOne(d => d.Location).WithMany(p => p.PurchaseReceipts)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("FK_PurchaseReceipt_Location");
+
+            entity.HasOne(d => d.PurchaseOrder).WithMany(p => p.PurchaseReceipts).HasConstraintName("FK_PurchaseReceipt_PurchaseOrder");
+
+            entity.HasOne(d => d.Supplier).WithMany(p => p.PurchaseReceipts)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("FK_PurchaseReceipt_Supplier");
+        });
+
+        modelBuilder.Entity<PurchaseReceiptDetail>(entity =>
+        {
+            entity.HasOne(d => d.Product).WithMany(p => p.PurchaseReceiptDetails)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("FK_PurchaseReceiptDetail_Product");
+
+            entity.HasOne(d => d.PurchaseReceipt).WithMany(p => p.PurchaseReceiptDetails)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("FK_PurchaseReceiptDetail_PurchaseReceipt");
+        });
+
+        modelBuilder.Entity<PurchaseReturn>(entity =>
+        {
+            entity.Property(e => e.PurchaseReturnID).ValueGeneratedNever();
+            entity.Property(e => e.CreatedAt).HasDefaultValueSql("(sysdatetime())", "DF_PurchaseReturn_CreatedAt");
+
+            entity.HasOne(d => d.Location).WithMany(p => p.PurchaseReturns)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("FK_PurchaseReturn_Location");
+
+            entity.HasOne(d => d.Purchase).WithMany(p => p.PurchaseReturns).HasConstraintName("FK_PurchaseReturn_PurchaseReceipt");
+
+            entity.HasOne(d => d.Reason).WithMany(p => p.PurchaseReturns)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("FK_PurchaseReturn_Reason");
+
+            entity.HasOne(d => d.Supplier).WithMany(p => p.PurchaseReturns)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("FK_PurchaseReturn_Supplier");
+        });
+
+        modelBuilder.Entity<PurchaseReturnDetail>(entity =>
+        {
+            entity.HasOne(d => d.Product).WithMany(p => p.PurchaseReturnDetails)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("FK_PurchaseReturnDetail_Product");
+
+            entity.HasOne(d => d.PurchaseReturn).WithMany(p => p.PurchaseReturnDetails)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("FK_PurchaseReturnDetail_PurchaseReturn");
+        });
+
+        modelBuilder.Entity<Reason>(entity =>
+        {
+            entity.Property(e => e.UpdatedAt).HasDefaultValueSql("(sysdatetime())", "DF_Reason_UpdatedAt");
         });
 
         modelBuilder.Entity<Role>(entity =>
         {
             entity.Property(e => e.CreatedAt).HasDefaultValueSql("(sysdatetime())", "DF_Role_CreatedAt");
+            entity.Property(e => e.UpdatedAt).HasDefaultValueSql("(sysdatetime())", "DF_Role_UpdatedAt");
             entity.Property(e => e.isActive).HasDefaultValue(true, "DF_Role_isActive");
         });
 
-        modelBuilder.Entity<Stock_Movement>(entity =>
+        modelBuilder.Entity<Sale>(entity =>
         {
+            entity.Property(e => e.CreatedAt).HasDefaultValueSql("(sysdatetime())", "DF_Sales_CreatedAt");
+            entity.Property(e => e.UpdatedAt).HasDefaultValueSql("(sysdatetime())", "DF_Sales_UpdatedAt");
+
+            entity.HasOne(d => d.Customer).WithMany(p => p.Sales).HasConstraintName("FK_Sales_Customer");
+
+            entity.HasOne(d => d.Location).WithMany(p => p.Sales)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("FK_Sales_Location");
+        });
+
+        modelBuilder.Entity<SalesDetail>(entity =>
+        {
+            entity.HasOne(d => d.Product).WithMany(p => p.SalesDetails)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("FK_SalesDetail_Product");
+
+            entity.HasOne(d => d.Sales).WithMany(p => p.SalesDetails)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("FK_SalesDetail_Sales");
+        });
+
+        modelBuilder.Entity<SalesReturn>(entity =>
+        {
+            entity.Property(e => e.CreatedAt).HasDefaultValueSql("(sysdatetime())", "DF_SalesReturn_CreatedAt");
+
+            entity.HasOne(d => d.Customer).WithMany(p => p.SalesReturns).HasConstraintName("FK_SalesReturn_Customer");
+
+            entity.HasOne(d => d.Location).WithMany(p => p.SalesReturns)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("FK_SalesReturn_Location");
+
+            entity.HasOne(d => d.Reason).WithMany(p => p.SalesReturns)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("FK_SalesReturn_Reason");
+
+            entity.HasOne(d => d.Sales).WithMany(p => p.SalesReturns).HasConstraintName("FK_SalesReturn_Sales");
+        });
+
+        modelBuilder.Entity<SalesReturnDetail>(entity =>
+        {
+            entity.HasOne(d => d.Product).WithMany(p => p.SalesReturnDetails)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("FK_SalesReturnDetail_Product");
+
+            entity.HasOne(d => d.SalesReturn).WithMany(p => p.SalesReturnDetails)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("FK_SalesReturnDetail_SalesReturn");
+        });
+
+        modelBuilder.Entity<StockAdjustment>(entity =>
+        {
+            entity.Property(e => e.CreatedAt).HasDefaultValueSql("(sysdatetime())", "DF_StockAdjustment_CreatedAt");
+
+            entity.HasOne(d => d.Location).WithMany(p => p.StockAdjustments)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("FK_StockAdjustment_Location");
+
+            entity.HasOne(d => d.Reason).WithMany(p => p.StockAdjustments)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("FK_StockAdjustment_Reason");
+        });
+
+        modelBuilder.Entity<StockAdjustmentDetail>(entity =>
+        {
+            entity.HasOne(d => d.Product).WithMany(p => p.StockAdjustmentDetails)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("FK_StockAdjustmentDetail_Product");
+
+            entity.HasOne(d => d.StockAdjustment).WithMany(p => p.StockAdjustmentDetails)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("FK_StockAdjustmentDetail_StockAdjustment");
+        });
+
+        modelBuilder.Entity<StockMovement>(entity =>
+        {
+            entity.HasKey(e => e.MovementID).HasName("PK_Stock_Movement");
+
             entity.Property(e => e.MovementID).ValueGeneratedNever();
             entity.Property(e => e.CreatedAt).HasDefaultValueSql("(sysdatetime())", "DF_Stock_Movement_CreatedAt");
 
-            entity.HasOne(d => d.Product).WithMany(p => p.Stock_Movement)
+            entity.HasOne(d => d.Location).WithMany(p => p.StockMovements)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("FK_StockMovement_Location");
+
+            entity.HasOne(d => d.Product).WithMany(p => p.StockMovements)
                 .OnDelete(DeleteBehavior.ClientSetNull)
                 .HasConstraintName("FK_Stock_Movement_Product");
+
+            entity.HasOne(d => d.TransactionType).WithMany(p => p.StockMovements)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("FK_StockMovement_TransactionType");
+        });
+
+        modelBuilder.Entity<Supplier>(entity =>
+        {
+            entity.Property(e => e.SupplierID).ValueGeneratedNever();
+            entity.Property(e => e.CreatedAt).HasDefaultValueSql("(sysdatetime())", "DF_Supplier_CreatedAt");
+            entity.Property(e => e.UpdatedAt).HasDefaultValueSql("(sysdatetime())", "DF_Supplier_UpdatedAt");
+            entity.Property(e => e.isActive).HasDefaultValue(true, "DF_Supplier_isActive");
+        });
+
+        modelBuilder.Entity<TransactionType>(entity =>
+        {
+            entity.Property(e => e.CreatedAt).HasDefaultValueSql("(sysdatetime())", "DF_TransactionType_CreatedAt");
+            entity.Property(e => e.UpdatedAt).HasDefaultValueSql("(sysdatetime())", "DF_TransactionType_UpdatedAt");
         });
 
         modelBuilder.Entity<User>(entity =>
         {
             entity.Property(e => e.UserID).ValueGeneratedNever();
             entity.Property(e => e.CreatedAt).HasDefaultValueSql("(sysdatetime())", "DF_User_CreatedAt");
+            entity.Property(e => e.UpdatedAt).HasDefaultValueSql("(sysdatetime())", "DF_User_UpdatedAt");
             entity.Property(e => e.isActive).HasDefaultValue(true, "DF_User_isActive");
 
-            entity.HasOne(d => d.Role).WithMany(p => p.User)
+            entity.HasOne(d => d.Role).WithMany(p => p.Users)
                 .OnDelete(DeleteBehavior.ClientSetNull)
                 .HasConstraintName("FK_User_Role");
         });

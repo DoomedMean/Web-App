@@ -1,0 +1,68 @@
+﻿using System;
+using System.Collections.Generic;
+using System.ComponentModel.DataAnnotations;
+using System.ComponentModel.DataAnnotations.Schema;
+using Microsoft.EntityFrameworkCore;
+
+namespace JC.Server.Models;
+
+[Table("PurchaseReceipt")]
+[Index("PurchaseReceiptNo", Name = "UQ_PurchaseReceipt_PurchaseReceiptNo", IsUnique = true)]
+public partial class PurchaseReceipt
+{
+    [Key]
+    public int PurchaseReceiptID { get; set; }
+
+    [StringLength(20)]
+    [Unicode(false)]
+    public string PurchaseReceiptNo { get; set; } = null!;
+
+    public int? PurchaseOrderID { get; set; }
+
+    public int LocationID { get; set; }
+
+    public int SupplierID { get; set; }
+
+    [StringLength(20)]
+    [Unicode(false)]
+    public string? SupplierInvoiceNo { get; set; }
+
+    [Column(TypeName = "decimal(18, 2)")]
+    public decimal TotalAmount { get; set; }
+
+    [StringLength(10)]
+    [Unicode(false)]
+    public string Status { get; set; } = null!;
+
+    [Precision(3)]
+    public DateTime CreatedAt { get; set; }
+
+    [StringLength(50)]
+    [Unicode(false)]
+    public string CreatedBy { get; set; } = null!;
+
+    [Precision(3)]
+    public DateTime UpdatedAt { get; set; }
+
+    [StringLength(50)]
+    [Unicode(false)]
+    public string UpdatedBy { get; set; } = null!;
+
+    [ForeignKey("LocationID")]
+    [InverseProperty("PurchaseReceipts")]
+    public virtual Location Location { get; set; } = null!;
+
+    [ForeignKey("PurchaseOrderID")]
+    [InverseProperty("PurchaseReceipts")]
+    public virtual PurchaseOrder? PurchaseOrder { get; set; }
+
+    [InverseProperty("PurchaseReceipt")]
+    public virtual ICollection<PurchaseReceiptDetail> PurchaseReceiptDetails { get; set; } = new List<PurchaseReceiptDetail>();
+
+    [InverseProperty("Purchase")]
+    public virtual ICollection<PurchaseReturn> PurchaseReturns { get; set; } = new List<PurchaseReturn>();
+
+    [ForeignKey("SupplierID")]
+    [InverseProperty("PurchaseReceipts")]
+    public virtual Supplier Supplier { get; set; } = null!;
+}

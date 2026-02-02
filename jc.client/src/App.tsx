@@ -1,35 +1,172 @@
-import { useState } from 'react'
-import reactLogo from './assets/react.svg'
-import viteLogo from '/vite.svg'
-import './App.css'
+import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
+import Login from './pages/Login';
+import Home from './pages/Home';
+import ProductMaster from './pages/ProductMaster';
+import UserManagement from './pages/UserManagement';
+import PurchaseOrder from './pages/PurchaseOrder';
+import PurchaseReceipt from './pages/PurchaseReceipt';
+import PurchaseReturn from './pages/PurchaseReturn';
+import SupplierMaster from './pages/SupplierMaster';
+import CustomerMaster from './pages/CustomerMaster';
+import LocationMaster from './pages/LocationMaster';
+import CategoryMaster from './pages/CategoryMaster';
+import RoleMaster from './pages/RoleMaster';
+import ReasonMaster from './pages/ReasonMaster';
+import ItemConditionMaster from './pages/ItemConditionMaster';
+import TransactionTypeMaster from './pages/TransactionTypeMaster';
+import Layout from './components/Layout';
+import ProtectedRoute from './components/ProtectedRoute';
+import './App.css';
 
 function App() {
-  const [count, setCount] = useState(0)
-
   return (
-    <>
-      <div>
-        <a href="https://vite.dev" target="_blank">
-          <img src={viteLogo} className="logo" alt="Vite logo" />
-        </a>
-        <a href="https://react.dev" target="_blank">
-          <img src={reactLogo} className="logo react" alt="React logo" />
-        </a>
-      </div>
-      <h1>Vite + React</h1>
-      <div className="card">
-        <button onClick={() => setCount((count) => count + 1)}>
-          count is {count}
-        </button>
-        <p>
-          Edit <code>src/App.tsx</code> and save to test HMR
-        </p>
-      </div>
-      <p className="read-the-docs">
-        Click on the Vite and React logos to learn more
-      </p>
-    </>
-  )
+    <Router>
+      <Routes>
+        <Route path="/login" element={<Login />} />
+        <Route
+          path="/home"
+          element={
+            <ProtectedRoute>
+              <Layout>
+                <Home />
+              </Layout>
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/products"
+          element={
+            <ProtectedRoute>
+              <Layout>
+                <ProductMaster />
+              </Layout>
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/users"
+          element={
+            <ProtectedRoute>
+              <Layout>
+                <UserManagement />
+              </Layout>
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/purchase-orders"
+          element={
+            <ProtectedRoute>
+              <Layout>
+                <PurchaseOrder />
+              </Layout>
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/purchase-receipts"
+          element={
+            <ProtectedRoute>
+              <Layout>
+                <PurchaseReceipt />
+              </Layout>
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/purchase-returns"
+          element={
+            <ProtectedRoute>
+              <Layout>
+                <PurchaseReturn />
+              </Layout>
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/suppliers"
+          element={
+            <ProtectedRoute>
+              <Layout>
+                <SupplierMaster />
+              </Layout>
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/customers"
+          element={
+            <ProtectedRoute>
+              <Layout>
+                <CustomerMaster />
+              </Layout>
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/locations"
+          element={
+            <ProtectedRoute>
+              <Layout>
+                <LocationMaster />
+              </Layout>
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/categories"
+          element={
+            <ProtectedRoute>
+              <Layout>
+                <CategoryMaster />
+              </Layout>
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/roles"
+          element={
+            <ProtectedRoute>
+              <Layout>
+                <RoleMaster />
+              </Layout>
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/reasons"
+          element={
+            <ProtectedRoute>
+              <Layout>
+                <ReasonMaster />
+              </Layout>
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/item-conditions"
+          element={
+            <ProtectedRoute>
+              <Layout>
+                <ItemConditionMaster />
+              </Layout>
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/transaction-types"
+          element={
+            <ProtectedRoute>
+              <Layout>
+                <TransactionTypeMaster />
+              </Layout>
+            </ProtectedRoute>
+          }
+        />
+        <Route path="/" element={<Navigate to="/login" replace />} />
+      </Routes>
+    </Router>
+  );
 }
 
-export default App
+export default App;

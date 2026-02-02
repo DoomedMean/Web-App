@@ -7,6 +7,7 @@ using Microsoft.EntityFrameworkCore;
 namespace JC.Server.Models;
 
 [Table("Role", Schema = "master")]
+[Index("RoleName", Name = "UQ_Role_RoleName", IsUnique = true)]
 public partial class Role
 {
     [Key]
@@ -37,5 +38,5 @@ public partial class Role
     public string UpdatedBy { get; set; } = null!;
 
     [InverseProperty("Role")]
-    public virtual ICollection<User> User { get; set; } = new List<User>();
+    public virtual ICollection<User> Users { get; set; } = new List<User>();
 }

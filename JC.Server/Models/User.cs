@@ -39,6 +39,6 @@ public partial class User
     public string UpdatedBy { get; set; } = null!;
 
     [ForeignKey("RoleID")]
-    [InverseProperty("User")]
+    [InverseProperty("Users")]
     public virtual Role Role { get; set; } = null!;
 }

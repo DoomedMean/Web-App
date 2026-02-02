@@ -1,6 +1,9 @@
-using Microsoft.EntityFrameworkCore;
-using System.Diagnostics;
 using JC.Server.Data;
+using JC.Server.Services;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.IdentityModel.Tokens;
+using System.Diagnostics;
 
 var builder = WebApplication.CreateBuilder(args);
 var activeKey = builder.Configuration.GetConnectionString("Active");
@@ -18,6 +21,57 @@ builder.Services.AddDbContext<AppDbContext>(options =>
 });
 
 builder.Services.AddControllers();
+// Configure authentication (default scheme) to satisfy [Authorize] usage
+builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
+    .AddJwtBearer(options =>
+    {
+        // Minimal configuration for development. Adjust TokenValidationParameters for production.
+        options.RequireHttpsMetadata = false;
+        options.SaveToken = true;
+        options.TokenValidationParameters = new TokenValidationParameters
+        {
+            ValidateIssuer = false,
+            ValidateAudience = false,
+            ValidateIssuerSigningKey = false
+        };
+    });
+//// Register users repository and service
+//builder.Services.AddScoped<JC.Server.Modules.Users.IUserRepository, JC.Server.Modules.Users.UserRepository>();
+//builder.Services.AddScoped<JC.Server.Modules.Users.IUserService, JC.Server.Modules.Users.UserService>();
+//// Register roles repository and service
+//builder.Services.AddScoped<JC.Server.Modules.Roles.IRoleRepository, JC.Server.Modules.Roles.RoleRepository>();
+//builder.Services.AddScoped<JC.Server.Modules.Roles.IRoleService, JC.Server.Modules.Roles.RoleService>();
+
+builder.Services.AddModuleServices();
+
+builder.Services.AddCors(options =>
+{
+    options.AddPolicy("AllowReact",
+        policy =>
+        {
+            if (builder.Environment.IsDevelopment())
+            {
+                policy
+                    .WithOrigins("http://localhost:60404")
+                    .AllowAnyHeader()
+                    .AllowAnyMethod();
+            }
+            else
+            {
+                policy
+                    .WithOrigins(
+                        "https://yourdomain.com",
+                        "https://www.yourdomain.com"
+                    )
+                    .AllowAnyHeader()
+                    .AllowAnyMethod();
+            }
+        });
+});
+// Register CurrentUserService and IHttpContextAccessor for getting authenticated user info
+builder.Services.AddHttpContextAccessor();
+builder.Services.AddScoped<JC.Server.Services.ICurrentUserService, JC.Server.Services.CurrentUserService>();
+
 // Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
 builder.Services.AddOpenApi();
 
@@ -33,6 +87,10 @@ if (app.Environment.IsDevelopment())
 }
 
 app.UseHttpsRedirection();
+
+app.UseCors("AllowReact");
+
+app.UseAuthentication();
 
 app.UseAuthorization();
 

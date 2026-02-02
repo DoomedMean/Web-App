@@ -75,3 +75,7 @@ coverage/
 
 agent_docs/
 .github/copilot-instructions.md
+agent_client_doc/
+agent_server_doc/
+AGENT_DOCS_STRUCTURE.md
+.vite-cache/

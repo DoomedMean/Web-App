@@ -7,10 +7,15 @@ using Microsoft.EntityFrameworkCore;
 namespace JC.Server.Models;
 
 [Table("Product", Schema = "master")]
+[Index("ProductCode", Name = "UQ_Product_ProductCode", IsUnique = true)]
 public partial class Product
 {
     [Key]
     public int ProductID { get; set; }
+
+    [StringLength(10)]
+    [Unicode(false)]
+    public string ProductCode { get; set; } = null!;
 
     [StringLength(150)]
     [Unicode(false)]
@@ -47,8 +52,26 @@ public partial class Product
     public string UpdatedBy { get; set; } = null!;
 
     [InverseProperty("Product")]
-    public virtual Product_Stock? Product_Stock { get; set; }
+    public virtual ProductStock? ProductStock { get; set; }
 
     [InverseProperty("Product")]
-    public virtual ICollection<Stock_Movement> Stock_Movement { get; set; } = new List<Stock_Movement>();
+    public virtual ICollection<PurchaseOrderDetail> PurchaseOrderDetails { get; set; } = new List<PurchaseOrderDetail>();
+
+    [InverseProperty("Product")]
+    public virtual ICollection<PurchaseReceiptDetail> PurchaseReceiptDetails { get; set; } = new List<PurchaseReceiptDetail>();
+
+    [InverseProperty("Product")]
+    public virtual ICollection<PurchaseReturnDetail> PurchaseReturnDetails { get; set; } = new List<PurchaseReturnDetail>();
+
+    [InverseProperty("Product")]
+    public virtual ICollection<SalesDetail> SalesDetails { get; set; } = new List<SalesDetail>();
+
+    [InverseProperty("Product")]
+    public virtual ICollection<SalesReturnDetail> SalesReturnDetails { get; set; } = new List<SalesReturnDetail>();
+
+    [InverseProperty("Product")]
+    public virtual ICollection<StockAdjustmentDetail> StockAdjustmentDetails { get; set; } = new List<StockAdjustmentDetail>();
+
+    [InverseProperty("Product")]
+    public virtual ICollection<StockMovement> StockMovements { get; set; } = new List<StockMovement>();
 }
