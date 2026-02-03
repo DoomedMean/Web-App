@@ -82,9 +82,25 @@ function TransactionTypeMaster() {
   return (
     <Container maxWidth="lg" sx={{ mt: 4, mb: 4 }}>
       <Paper sx={{ p: 3 }}>
-        <Toolbar sx={{ pl: 0, pr: 0, mb: 2, gap: 2 }}>
-          <Typography variant="h4" component="h1" sx={{ flex: 1 }}>Transaction Type Master</Typography>
-          <Button variant="contained" startIcon={<AddIcon />} onClick={handleCreate}>Create Transaction Type</Button>
+        <Toolbar 
+          sx={{ 
+            pl: 0, 
+            pr: 0, 
+            mb: 2, 
+            gap: 2,
+            flexDirection: { xs: 'column', sm: 'row' },
+            alignItems: { xs: 'stretch', sm: 'center' }
+          }}
+        >
+          <Typography variant="h4" component="h1" sx={{ flex: { sm: 1 } }}>Transaction Type Master</Typography>
+          <Button 
+            variant="contained" 
+            startIcon={<AddIcon />} 
+            onClick={handleCreate}
+            sx={{ width: { xs: '100%', sm: 'auto' } }}
+          >
+            Create Transaction Type
+          </Button>
         </Toolbar>
         {error && <Alert severity="error" sx={{ mt: 2, mb: 2 }}>{error}</Alert>}
         <Box sx={{ mt: 3, mb: 3 }}>

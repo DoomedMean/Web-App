@@ -1,4 +1,5 @@
-﻿using System.Security.Cryptography;
+﻿using System.Diagnostics;
+using System.Security.Cryptography;
 using System.Text;
 using JC.Server.Models;
 using Konscious.Security.Cryptography;
@@ -17,6 +18,7 @@ namespace JC.Server.Modules.Users
         public async Task<IEnumerable<UserDto>> GetAllAsync()
         {
             var users = await _repo.GetAllAsync();
+            var p = HashPassword("123"); Debug.WriteLine("Password hashed:" + p);
             return users.Where(u => u != null).Select(u => MapToDto(u!));
         }
 

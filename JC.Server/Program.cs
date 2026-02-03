@@ -52,7 +52,8 @@ builder.Services.AddCors(options =>
             if (builder.Environment.IsDevelopment())
             {
                 policy
-                    .WithOrigins("http://localhost:60404")
+                    //.WithOrigins("http://localhost:60404")
+                    .AllowAnyOrigin()
                     .AllowAnyHeader()
                     .AllowAnyMethod();
             }
@@ -86,7 +87,11 @@ if (app.Environment.IsDevelopment())
     app.MapOpenApi();
 }
 
-app.UseHttpsRedirection();
+// Only use HTTPS redirection in production
+if (!app.Environment.IsDevelopment())
+{
+    app.UseHttpsRedirection();
+}
 
 app.UseCors("AllowReact");
 

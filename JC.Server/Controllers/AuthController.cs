@@ -15,14 +15,14 @@ namespace JC.Server.Controllers
             _authService = authService;
         }
 
-        [HttpPost("login")]
+        [HttpPost]
         [AllowAnonymous]
         public async Task<IActionResult> Login([FromBody] LoginDto dto)
         {
-            //var tokenResult = await _authService.LoginAsync(dto);
-            //if (tokenResult == null) return Unauthorized();
-            //return Ok(tokenResult);
-            return Ok();
+            var tokenResult = await _authService.LoginAsync(dto);
+            if (tokenResult == null) return Unauthorized();
+            else if (!tokenResult.isActive) return Forbid();
+            return Ok(tokenResult);
         }
 
         [HttpPost("refresh")]

@@ -17,7 +17,8 @@ import type {
   PurchaseReturn
 } from '../types';
 
-const API_BASE_URL = 'https://localhost:7017';
+// Use environment variable or fallback to localhost
+const API_BASE_URL = import.meta.env.VITE_API_BASE_URL;
 
 const api = axios.create({
   baseURL: API_BASE_URL,
@@ -38,7 +39,7 @@ api.interceptors.request.use((config) => {
 // Auth API
 export const authAPI = {
   login: async (credentials: LoginRequest): Promise<LoginResponse> => {
-    const response = await api.post<LoginResponse>('/api/User/login', credentials);
+    const response = await api.post<LoginResponse>('/api/Auth/Login', credentials);
     return response.data;
   },
   

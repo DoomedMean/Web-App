@@ -96,8 +96,17 @@ function PurchaseReceiptPage() {
   return (
     <Container maxWidth="lg" sx={{ mt: 4, mb: 4 }}>
       <Paper sx={{ p: 3 }}>
-        <Toolbar sx={{ pl: 0, pr: 0, mb: 2, gap: 2 }}>
-          <Box sx={{ flex: 1 }}>
+        <Toolbar 
+          sx={{ 
+            pl: 0, 
+            pr: 0, 
+            mb: 2, 
+            gap: 2,
+            flexDirection: { xs: 'column', sm: 'row' },
+            alignItems: { xs: 'stretch', sm: 'center' }
+          }}
+        >
+          <Box sx={{ flex: { sm: 1 } }}>
             <Typography variant="h4" component="h1">
               Purchase Receipts
             </Typography>
@@ -109,6 +118,7 @@ function PurchaseReceiptPage() {
             variant="contained"
             startIcon={<AddIcon />}
             onClick={() => alert('Create Receipt feature coming soon!')}
+            sx={{ width: { xs: '100%', sm: 'auto' } }}
           >
             Create New Receipt
           </Button>
