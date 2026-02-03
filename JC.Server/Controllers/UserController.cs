@@ -17,18 +17,15 @@ namespace JC.Server.Controllers
         }
 
         // GET: api/User
-    [HttpGet]
-    [AllowAnonymous]
+        [HttpGet]
         public async Task<IActionResult> GetAll()
         {
-            System.Diagnostics.Debug.WriteLine("inside");
             var users = await _service.GetAllAsync();
             return Ok(users);
         }
 
         // GET: api/User/{id}
-    [HttpGet("{id}")]
-    [AllowAnonymous]
+        [HttpGet("{id}")]
         public async Task<IActionResult> GetById(int id)
         {
             var user = await _service.GetByIdAsync(id);
@@ -37,7 +34,6 @@ namespace JC.Server.Controllers
         }
 
         [HttpPost]
-        [AllowAnonymous]
         public async Task<IActionResult> Create([FromBody] CreateUserDto dto)
         {
             var created = await _service.CreateAsync(dto);

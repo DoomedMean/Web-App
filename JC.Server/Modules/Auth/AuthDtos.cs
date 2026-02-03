@@ -2,38 +2,21 @@ using System;
 
 namespace JC.Server.Modules.Auths
 {
-    public class AuthDto
+    public record LoginRequestDto(string userName, string password, bool forceLogin = false);
+    public record RefreshDto(string RefreshToken);
+
+    public class LoginResponseDto
     {
         public int UserID { get; set; }
         public string UserName { get; set; } = null!;
-        public string? Password { get; set; }
         public int RoleID { get; set; }
         public string RoleName { get; set; } = null!;
-        public bool isActive { get; set; }
-        public DateTime CreatedAt { get; set; }
-        public string CreatedBy { get; set; } = null!;
-        public DateTime UpdatedAt { get; set; }
-        public string UpdatedBy { get; set; } = null!;
+        public bool IsActive { get; set; }
+        public string Token { get; set; } = null!;
+        public string? RefreshToken { get; set; }
+        public bool RequiresConfirmation { get; set; }
+        public string? WarningMessage { get; set; }
+        public DateTime? LastActiveSessionAt { get; set; }
+        public string? LastActiveSessionIp { get; set; }
     }
-
-    //public class CreateAuthDto
-    //{
-    //    public string UserName { get; set; } = null!;
-    //    public string Password { get; set; } = null!;
-    //    public int RoleID { get; set; }
-    //    public bool IsActive { get; set; } = true;
-    //    public string? CreatedBy { get; set; }
-    //}
-
-    //public class UpdateAuthDto
-    //{
-    //    public string? UserName { get; set; }
-    //    public string? Password { get; set; }
-    //    public int? RoleID { get; set; }
-    //    public bool? IsActive { get; set; }
-    //    public string? UpdatedBy { get; set; }
-    //}
-
-    public record LoginDto(string userName, string password);
-    public record RefreshDto(string RefreshToken);
 }

@@ -9,7 +9,8 @@ namespace JC.Server.Modules.Auths
         //Task<AuthDto> CreateAsync(CreateAuthDto dto);
         //Task UpdateAsync(int id, UpdateAuthDto dto);
         //Task DeleteAsync(int id);
-        Task<AuthDto?> LoginAsync(LoginDto dto);
-
+        Task<LoginResponseDto?> LoginAsync(LoginRequestDto dto, string? ipAddress);
+        Task<LoginResponseDto?> RefreshTokenAsync(string refreshToken, string? ipAddress);
+        Task RevokeTokenAsync(string refreshToken, string? ipAddress);
     }
 }

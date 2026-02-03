@@ -11,31 +11,63 @@ import {
   Button, 
   Typography, 
   Alert,
-  CircularProgress 
+  CircularProgress,
+  Dialog,
+  DialogTitle,
+  DialogContent,
+  DialogContentText,
+  DialogActions
 } from '@mui/material';
-import { Login as LoginIcon } from '@mui/icons-material';
+import { Login as LoginIcon, Warning as WarningIcon } from '@mui/icons-material';
 
 function Login() {
   const [userName, setUserName] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
+  const [showWarning, setShowWarning] = useState(false);
+  const [warningData, setWarningData] = useState<{
+    message: string;
+    lastActiveAt?: string;
+    lastActiveIp?: string;
+  } | null>(null);
   const navigate = useNavigate();
 
-  const handleSubmit = async (e: FormEvent) => {
+  const handleSubmit = async (e: FormEvent, forceLogin = false) => {
     e.preventDefault();
     setError('');
     setLoading(true);
 
     try {
-      const response = await authAPI.login({ userName, password });
+      const response = await authAPI.login({ userName, password, forceLogin });
       
-      if (response.success && response.user && response.token) {
+      // Check if requires confirmation
+      if (response.requiresConfirmation && !forceLogin) {
+        setWarningData({
+            message: response.warningMessage || "You're already logged in on another device.Logging in here will log you out on other device.Continue ? ",
+          lastActiveAt: response.lastActiveSessionAt,
+          lastActiveIp: response.lastActiveSessionIp
+        });
+        setShowWarning(true);
+        setLoading(false);
+        return;
+      }
+      
+      if (response.userID && response.token) {
         localStorage.setItem('token', response.token);
-        localStorage.setItem('user', JSON.stringify(response.user));
+        localStorage.setItem('user', JSON.stringify({
+          userID: response.userID,
+          userName: response.userName,
+          roleID: response.roleID,
+          roleName: response.roleName,
+          isActive: response.isActive
+        }));
+        if (response.refreshToken) {
+          localStorage.setItem('refreshToken', response.refreshToken);
+        }
         navigate('/home');
       } else {
-        setError(response.message || 'Login failed');
+        setError('Login failed');
       }
     } catch (err: unknown) {
         if (axios.isAxiosError(err)) {
@@ -46,6 +78,17 @@ function Login() {
     } finally {
       setLoading(false);
     }
+  };
+
+  const handleForceLogin = async () => {
+    setShowWarning(false);
+    const fakeEvent = { preventDefault: () => {} } as FormEvent;
+    await handleSubmit(fakeEvent, true);
+  };
+
+  const handleCancelForceLogin = () => {
+    setShowWarning(false);
+    setWarningData(null);
   };
 
   const handleDevBypass = () => {
@@ -149,6 +192,44 @@ function Login() {
             )}
           </form>
         </Paper>
+
+        {/* Multi-Device Warning Dialog */}
+        <Dialog
+          open={showWarning}
+          onClose={handleCancelForceLogin}
+          maxWidth="sm"
+          fullWidth
+        >
+          <DialogTitle sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+            <WarningIcon color="warning" />
+            Warning Session Active
+          </DialogTitle>
+          <DialogContent>
+            <DialogContentText>
+              {warningData?.message}
+            </DialogContentText>
+            {warningData?.lastActiveAt && (
+              <Box sx={{ mt: 2, p: 2, bgcolor: 'grey.100', borderRadius: 1 }}>
+                <Typography variant="body2" color="text.secondary">
+                  <strong>Last Active Session:</strong> {new Date(warningData.lastActiveAt).toLocaleString('id-ID')}
+                </Typography>
+                {warningData?.lastActiveIp && (
+                  <Typography variant="body2" color="text.secondary">
+                    <strong>IP Address:</strong> {warningData.lastActiveIp}
+                  </Typography>
+                )}
+              </Box>
+            )}
+          </DialogContent>
+          <DialogActions>
+            <Button onClick={handleCancelForceLogin} color="inherit">
+              Cancel
+            </Button>
+            <Button onClick={handleForceLogin} variant="contained" color="warning" autoFocus>
+              Yes, Logout Other Device
+            </Button>
+          </DialogActions>
+        </Dialog>
       </Container>
     </Box>
   );

@@ -1,9 +1,10 @@
 using JC.Server.Data;
+using JC.Server.Middlewares;
 using JC.Server.Services;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
-using System.Diagnostics;
+using System.Text;
 
 var builder = WebApplication.CreateBuilder(args);
 var activeKey = builder.Configuration.GetConnectionString("Active");
@@ -21,18 +22,38 @@ builder.Services.AddDbContext<AppDbContext>(options =>
 });
 
 builder.Services.AddControllers();
-// Configure authentication (default scheme) to satisfy [Authorize] usage
+
+// Get JWT Settings
+var jwtSettings = builder.Configuration.GetSection("JwtSettings");
+var secretKey = jwtSettings["SecretKey"];
+var issuer = jwtSettings["Issuer"];
+var audience = jwtSettings["Audience"];
+
+// Validate JWT SecretKey
+if (string.IsNullOrWhiteSpace(secretKey))
+{
+    throw new InvalidOperationException(
+        "JWT SecretKey is not configured! " +
+        "Please set it in appsettings.Development.json for development " +
+        "or use Environment Variables for production.");
+}
+
+// Configure authentication with proper JWT validation
 builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
     .AddJwtBearer(options =>
     {
-        // Minimal configuration for development. Adjust TokenValidationParameters for production.
         options.RequireHttpsMetadata = false;
         options.SaveToken = true;
         options.TokenValidationParameters = new TokenValidationParameters
         {
-            ValidateIssuer = false,
-            ValidateAudience = false,
-            ValidateIssuerSigningKey = false
+            ValidateIssuer = true,
+            ValidateAudience = true,
+            ValidateLifetime = true,
+            ValidateIssuerSigningKey = true,
+            ValidIssuer = issuer,
+            ValidAudience = audience,
+            IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(secretKey!)),
+            ClockSkew = TimeSpan.Zero
         };
     });
 //// Register users repository and service
@@ -71,7 +92,12 @@ builder.Services.AddCors(options =>
 });
 // Register CurrentUserService and IHttpContextAccessor for getting authenticated user info
 builder.Services.AddHttpContextAccessor();
-builder.Services.AddScoped<JC.Server.Services.ICurrentUserService, JC.Server.Services.CurrentUserService>();
+builder.Services.AddScoped<ICurrentUserService, CurrentUserService>();
+builder.Services.AddScoped<IJwtTokenService, JwtTokenService>();
+
+// Register background services
+builder.Services.AddHostedService<TokenCleanupService>();
+//builder.Services.AddHostedService<DatabaseMaintenanceService>();
 
 // Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
 builder.Services.AddOpenApi();
@@ -96,6 +122,9 @@ if (!app.Environment.IsDevelopment())
 app.UseCors("AllowReact");
 
 app.UseAuthentication();
+
+// Add token validation middleware after authentication
+app.UseTokenValidation();
 
 app.UseAuthorization();
 

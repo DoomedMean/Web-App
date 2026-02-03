@@ -16,6 +16,11 @@ import type {
   PurchaseReceipt,
   PurchaseReturn
 } from '../types';
+import { 
+  showSessionReplacedNotification, 
+  showSessionExpiredNotification, 
+  showSessionTerminatedNotification 
+} from '../utils/notifications';
 
 // Use environment variable or fallback to localhost
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL;
@@ -27,6 +32,21 @@ const api = axios.create({
   },
 });
 
+// Track if refresh is in progress
+let isRefreshing = false;
+let refreshSubscribers: ((token: string) => void)[] = [];
+
+// Function to add subscriber waiting for token refresh
+const subscribeTokenRefresh = (cb: (token: string) => void) => {
+  refreshSubscribers.push(cb);
+};
+
+// Function to notify all subscribers when token is refreshed
+const onTokenRefreshed = (token: string) => {
+  refreshSubscribers.forEach((cb) => cb(token));
+  refreshSubscribers = [];
+};
+
 // Add token to requests if available
 api.interceptors.request.use((config) => {
   const token = localStorage.getItem('token');
@@ -36,11 +56,133 @@ api.interceptors.request.use((config) => {
   return config;
 });
 
+// Handle 401 errors and refresh token
+api.interceptors.response.use(
+  (response) => response,
+  async (error) => {
+    const originalRequest = error.config;
+
+    // Check if error has specific session termination codes
+    if (error.response?.status === 401 && error.response?.data?.code) {
+      const { code, details } = error.response.data;
+      
+      // Logout handler - will be called after user clicks OK on notification
+      const handleLogoutAndRedirect = () => {
+        authAPI.logout();
+        window.location.href = '/';
+      };
+      
+      // Handle different session termination scenarios
+      switch (code) {
+        case 'SESSION_REPLACED':
+          // Show notification that someone logged in from another device
+          showSessionReplacedNotification(details, handleLogoutAndRedirect);
+          break;
+          
+        case 'SESSION_EXPIRED':
+          // Show notification that session expired
+          showSessionExpiredNotification(details, handleLogoutAndRedirect);
+          break;
+          
+        case 'SESSION_TERMINATED':
+          // Show notification that session was terminated
+          showSessionTerminatedNotification(details, handleLogoutAndRedirect);
+          break;
+          
+        default:
+          // Unknown code, logout immediately
+          handleLogoutAndRedirect();
+          break;
+      }
+      
+      return Promise.reject(error);
+    }
+
+    // If error is 401 and we haven't tried to refresh yet
+    if (error.response?.status === 401 && !originalRequest._retry) {
+      if (isRefreshing) {
+        // Wait for token to be refreshed
+        return new Promise((resolve) => {
+          subscribeTokenRefresh((token: string) => {
+            originalRequest.headers.Authorization = `Bearer ${token}`;
+            resolve(api(originalRequest));
+          });
+        });
+      }
+
+      originalRequest._retry = true;
+      isRefreshing = true;
+
+      try {
+        const refreshToken = localStorage.getItem('refreshToken');
+        
+        if (!refreshToken) {
+          // No refresh token, logout
+          authAPI.logout();
+          window.location.href = '/';
+          return Promise.reject(error);
+        }
+
+        // Call refresh endpoint
+        const response = await axios.post<LoginResponse>(
+          `${API_BASE_URL}/api/Auth/refresh`,
+          { refreshToken }
+        );
+
+        const { token, refreshToken: newRefreshToken } = response.data;
+
+        // Store new tokens
+        localStorage.setItem('token', token);
+        if (newRefreshToken) {
+          localStorage.setItem('refreshToken', newRefreshToken);
+        }
+
+        // Update user data
+        localStorage.setItem('user', JSON.stringify({
+          userID: response.data.userID,
+          userName: response.data.userName,
+          roleID: response.data.roleID,
+          roleName: response.data.roleName,
+          isActive: response.data.isActive
+        }));
+
+        // Notify all subscribers
+        onTokenRefreshed(token);
+
+        // Retry original request with new token
+        originalRequest.headers.Authorization = `Bearer ${token}`;
+        return api(originalRequest);
+      } catch (refreshError) {
+        // Refresh failed, logout user
+        authAPI.logout();
+        window.location.href = '/';
+        return Promise.reject(refreshError);
+      } finally {
+        isRefreshing = false;
+      }
+    }
+
+    return Promise.reject(error);
+  }
+);
+
 // Auth API
 export const authAPI = {
   login: async (credentials: LoginRequest): Promise<LoginResponse> => {
     const response = await api.post<LoginResponse>('/api/Auth/Login', credentials);
     return response.data;
+  },
+
+  refresh: async (refreshToken: string): Promise<LoginResponse> => {
+    const response = await axios.post<LoginResponse>(
+      `${API_BASE_URL}/api/Auth/refresh`,
+      { refreshToken }
+    );
+    return response.data;
+  },
+
+  revoke: async (refreshToken: string): Promise<void> => {
+    await api.post('/api/Auth/revoke', { refreshToken });
   },
   
   getCurrentUser: async (): Promise<User | null> => {
@@ -49,7 +191,18 @@ export const authAPI = {
   },
   
   logout: () => {
+    const refreshToken = localStorage.getItem('refreshToken');
+    
+    // Revoke refresh token on server
+    if (refreshToken) {
+      authAPI.revoke(refreshToken).catch(() => {
+        // Ignore errors during logout
+      });
+    }
+
+    // Clear local storage
     localStorage.removeItem('token');
+    localStorage.removeItem('refreshToken');
     localStorage.removeItem('user');
   },
 };

@@ -22,7 +22,6 @@ namespace JC.Server.Controllers
 
         // GET: api/Role
         [HttpGet]
-        [AllowAnonymous]
         public async Task<IActionResult> GetAll()
         {
             var roles = await _service.GetAllAsync();

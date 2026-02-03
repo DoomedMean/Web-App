@@ -44,8 +44,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <Folder Include="Models\" />
-    <Folder Include="Modules\Auth\" />
+    <Folder Include="Middleware\" />
   </ItemGroup>
 
 </Project>

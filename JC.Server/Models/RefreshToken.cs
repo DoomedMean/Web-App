@@ -1,0 +1,48 @@
+using System;
+using System.ComponentModel.DataAnnotations;
+using System.ComponentModel.DataAnnotations.Schema;
+using Microsoft.EntityFrameworkCore;
+
+namespace JC.Server.Models;
+
+[Table("RefreshToken")]
+public class RefreshToken
+{
+    [Key]
+    public int RefreshTokenID { get; set; }
+
+    public int UserID { get; set; }
+
+    [StringLength(500)]
+    [Unicode(false)]
+    public string Token { get; set; } = null!;
+
+    [Precision(3)]
+    public DateTime ExpiresAt { get; set; }
+
+    [Precision(3)]
+    public DateTime CreatedAt { get; set; }
+
+    public bool IsRevoked { get; set; }
+
+    [StringLength(100)]
+    [Unicode(false)]
+    public string? CreatedByIp { get; set; }
+
+    [Precision(3)]
+    public DateTime? RevokedAt { get; set; }
+
+    [StringLength(100)]
+    [Unicode(false)]
+    public string? RevokedByIp { get; set; }
+
+    [StringLength(500)]
+    [Unicode(false)]
+    public string? ReplacedByToken { get; set; }
+
+    [ForeignKey("UserID")]
+    public virtual User? User { get; set; }
+
+    public bool IsExpired => DateTime.UtcNow >= ExpiresAt;
+    public bool IsActive => !IsRevoked && !IsExpired;
+}
