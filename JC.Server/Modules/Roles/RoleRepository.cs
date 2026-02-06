@@ -24,6 +24,18 @@ namespace JC.Server.Modules.Roles
             return role;
         }
 
+        public async Task<bool> ExistsByNameAsync(string roleName, int? excludeRoleId = null)
+        {
+            var query = _context.Roles.Where(r => r.RoleName.ToUpper() == roleName.ToUpper());
+            
+            if (excludeRoleId.HasValue)
+            {
+                query = query.Where(r => r.RoleID != excludeRoleId.Value);
+            }
+            
+            return await query.AnyAsync();
+        }
+
         public async Task AddAsync(Role entity)
         {
             await _context.Roles.AddAsync(entity);
@@ -34,6 +46,16 @@ namespace JC.Server.Modules.Roles
         {
             _context.Roles.Update(entity);
             await _context.SaveChangesAsync();
+        }
+
+        public async Task DeleteAsync(int id)
+        {
+            var role = await _context.Roles.FindAsync(id);
+            if (role != null)
+            {
+                _context.Roles.Remove(role);
+                await _context.SaveChangesAsync();
+            }
         }
     }
 }

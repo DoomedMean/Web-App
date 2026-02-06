@@ -20,18 +20,33 @@ namespace JC.Server.Modules.Roles
             return roles.Where(r => r != null).Select(r => MapToDto(r!));
         }
 
+        public async Task<RoleDto?> GetByIdAsync(int id)
+        {
+            var role = await _repo.GetByIdAsync(id);
+            if (role == null) return null;
+            return MapToDto(role);
+        }
+
         public async Task<RoleDto> CreateAsync(CreateRoleDto dto)
         {
+            var roleName = dto.RoleName.Trim().ToUpperInvariant();
+            
+            // Check if role name already exists
+            if (await _repo.ExistsByNameAsync(roleName))
+            {
+                throw new InvalidOperationException($"Role with name '{roleName}' already exists");
+            }
+
             var now = DateTime.UtcNow;
             var role = new Role
             {
-                RoleName = dto.RoleName.Trim(),
+                RoleName = roleName,
                 Description = dto.Description?.Trim(),
                 isActive = dto.IsActive,
                 CreatedAt = now,
-                CreatedBy = _currentUser.GetUserNameOrDefault(),
+                CreatedBy = _currentUser.GetUserName(),
                 UpdatedAt = now,
-                UpdatedBy = _currentUser.GetUserNameOrDefault(),
+                UpdatedBy = _currentUser.GetUserName(),
             };
 
             await _repo.AddAsync(role);
@@ -45,13 +60,31 @@ namespace JC.Server.Modules.Roles
             var role = await _repo.GetByIdAsync(id);
             if (role == null) throw new KeyNotFoundException("Role not found");
 
-            role.RoleName = dto.RoleName?.Trim() ?? role.RoleName;
+            // Check if the new role name already exists (excluding current role)
+            if (dto.RoleName != null)
+            {
+                var newRoleName = dto.RoleName.Trim().ToUpperInvariant();
+                if (newRoleName != role.RoleName && await _repo.ExistsByNameAsync(newRoleName, id))
+                {
+                    throw new InvalidOperationException($"Role with name '{newRoleName}' already exists");
+                }
+                role.RoleName = newRoleName;
+            }
+
             role.Description = dto.Description?.Trim() ?? role.Description;
             role.isActive = dto.IsActive ?? role.isActive;
             role.UpdatedAt = DateTime.UtcNow;
-            role.UpdatedBy = _currentUser.GetUserNameOrDefault();
+            role.UpdatedBy = _currentUser.GetUserName();
 
             await _repo.UpdateAsync(role);
+        }
+
+        public async Task DeleteAsync(int id)
+        {
+            var role = await _repo.GetByIdAsync(id);
+            if (role == null) throw new KeyNotFoundException("Role not found");
+
+            await _repo.DeleteAsync(id);
         }
 
         private static RoleDto MapToDto(Role r)

@@ -8,11 +8,12 @@ interface LayoutProps {
 }
 
 function Layout({ children }: LayoutProps) {
-  const navigate = useNavigate();
-  const location = useLocation();
-  const [showMasterDropdown, setShowMasterDropdown] = useState(false);
-  const [showPurchaseDropdown, setShowPurchaseDropdown] = useState(false);
-  const [showMobileMenu, setShowMobileMenu] = useState(false);
+const navigate = useNavigate();
+const location = useLocation();
+const [showMasterDropdown, setShowMasterDropdown] = useState(false);
+const [showPurchaseDropdown, setShowPurchaseDropdown] = useState(false);
+const [showUserDropdown, setShowUserDropdown] = useState(false);
+const [showMobileMenu, setShowMobileMenu] = useState(false);
 
   const handleLogout = () => {
     authAPI.logout();
@@ -33,10 +34,16 @@ function Layout({ children }: LayoutProps) {
     return purchasePaths.some(path => location.pathname === path);
   };
 
+  const isUserActive = () => {
+    const userPaths = ['/users', '/change-password'];
+    return userPaths.some(path => location.pathname === path);
+  };
+
   const closeMobileMenu = () => {
     setShowMobileMenu(false);
     setShowMasterDropdown(false);
     setShowPurchaseDropdown(false);
+    setShowUserDropdown(false);
   };
 
   return (
@@ -116,9 +123,28 @@ function Layout({ children }: LayoutProps) {
             )}
           </div>
           
-          <Link to="/users" className={`nav-link ${isActive('/users')}`} onClick={closeMobileMenu}>
-            Users
-          </Link>
+          <div 
+            className={`nav-dropdown ${showUserDropdown ? 'dropdown-open' : ''}`}
+            onMouseEnter={() => !showMobileMenu && setShowUserDropdown(true)}
+            onMouseLeave={() => !showMobileMenu && setShowUserDropdown(false)}
+          >
+            <button 
+              className={`nav-link dropdown-toggle ${isUserActive() ? 'active' : ''}`}
+              onClick={(e) => {
+                e.stopPropagation();
+                setShowUserDropdown(!showUserDropdown);
+              }}
+            >
+              User <span className={`arrow-down ${showUserDropdown ? 'rotated' : ''}`}></span>
+            </button>
+            {showUserDropdown && (
+              <div className="dropdown-menu" onClick={(e) => e.stopPropagation()}>
+                <Link to="/users" className="dropdown-item" onClick={closeMobileMenu}>User Management</Link>
+                <Link to="/change-password" className="dropdown-item" onClick={closeMobileMenu}>Change Password</Link>
+              </div>
+            )}
+          </div>
+          
           <button onClick={() => { handleLogout(); closeMobileMenu(); }} className="nav-link logout-btn">
             Logout
           </button>

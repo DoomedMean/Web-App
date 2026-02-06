@@ -1,23 +1,28 @@
-import { type ReactNode } from 'react';
+import { type ReactNode, useEffect, useState } from 'react';
 import { Navigate } from 'react-router-dom';
+import { validateLocalStorageUser } from '../utils/auth';
 
 interface ProtectedRouteProps {
   children: ReactNode;
 }
 
 function ProtectedRoute({ children }: ProtectedRouteProps) {
-    const userStr = localStorage.getItem('user');
-    let isValidUser = false;
+    const [isValidating, setIsValidating] = useState(true);
+    const [isValidUser, setIsValidUser] = useState(false);
 
-    if (userStr) {
-        try {
-            const user = JSON.parse(userStr);
-            if (user && user.userID) {
-                isValidUser = true;
-            }
-        } catch {
-            // Invalid JSON, isValidUser remains false
-        }
+    useEffect(() => {
+        const validateUser = async () => {
+            const isValid = await validateLocalStorageUser();
+            setIsValidUser(isValid);
+            setIsValidating(false);
+        };
+
+        validateUser();
+    }, []);
+
+    // Show loading state while validating
+    if (isValidating) {
+        return <div>Loading...</div>;
     }
 
     if (!isValidUser) {

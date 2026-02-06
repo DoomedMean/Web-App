@@ -6,7 +6,9 @@ namespace JC.Server.Modules.Roles
     {
         Task<IEnumerable<Role?>> GetAllAsync();
         Task<Role?> GetByIdAsync(int id);
+        Task<bool> ExistsByNameAsync(string roleName, int? excludeRoleId = null);
         Task AddAsync(Role entity);
         Task UpdateAsync(Role entity);
+        Task DeleteAsync(int id);
     }
 }

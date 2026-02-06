@@ -1,30 +1,74 @@
 import { useState, useEffect } from 'react';
 import type { Role } from '../types';
-import { userAPI } from '../services/api';
+import { roleAPI } from '../services/api';
 import {
   Box, Container, Typography, Button, TextField, Table, TableBody, TableCell,
   TableContainer, TableHead, TableRow, Paper, Dialog, DialogTitle, DialogContent,
-  DialogActions, IconButton, Alert, CircularProgress, Toolbar, Card, CardContent, Stack
+  DialogActions, IconButton, Alert, CircularProgress, Toolbar, Card, CardContent, Stack, Chip, FormControlLabel, Switch, Tooltip,
+  FormControl, InputLabel, Select, MenuItem, TableSortLabel
 } from '@mui/material';
-import { Add as AddIcon, Edit as EditIcon, Delete as DeleteIcon, Search as SearchIcon } from '@mui/icons-material';
+import { Add as AddIcon, Edit as EditIcon, Search as SearchIcon, Block as BlockIcon, CheckCircle as ActivateIcon } from '@mui/icons-material';
+
+type SortField = 'roleName' | 'status';
+type SortDirection = 'asc' | 'desc';
 
 function RoleMaster() {
   const [roles, setRoles] = useState<Role[]>([]);
   const [filteredRoles, setFilteredRoles] = useState<Role[]>([]);
   const [searchTerm, setSearchTerm] = useState('');
+  const [statusFilter, setStatusFilter] = useState<'all' | 'active' | 'inactive'>('all');
+  const [sortField, setSortField] = useState<SortField>('roleName');
+  const [sortDirection, setSortDirection] = useState<SortDirection>('asc');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [showModal, setShowModal] = useState(false);
   const [editingRole, setEditingRole] = useState<Role | null>(null);
-  const [formData, setFormData] = useState({ roleName: '', description: '' });
+  const [formData, setFormData] = useState({ roleName: '', description: '', isActive: true });
+
+  // Get current user to check if admin
+  const currentUser = JSON.parse(localStorage.getItem('user') || '{}');
+  const isAdmin = currentUser.roleID === 1;
 
   useEffect(() => { loadRoles(); }, []);
   useEffect(() => {
-    const filtered = searchTerm
-      ? roles.filter(r => r.roleName.toLowerCase().includes(searchTerm.toLowerCase()))
-      : roles;
+    let filtered = roles;
+
+    // Apply search filter
+    if (searchTerm) {
+      filtered = filtered.filter(r => r.roleName.toLowerCase().includes(searchTerm.toLowerCase()));
+    }
+
+    // Apply status filter
+    if (statusFilter === 'active') {
+      filtered = filtered.filter(r => r.isActive);
+    } else if (statusFilter === 'inactive') {
+      filtered = filtered.filter(r => !r.isActive);
+    }
+
+    // Apply sorting
+    filtered = [...filtered].sort((a, b) => {
+      let compareResult = 0;
+      
+      if (sortField === 'roleName') {
+        compareResult = a.roleName.localeCompare(b.roleName);
+      } else if (sortField === 'status') {
+        compareResult = (a.isActive === b.isActive) ? 0 : a.isActive ? -1 : 1;
+      }
+
+      return sortDirection === 'asc' ? compareResult : -compareResult;
+    });
+
     setFilteredRoles(filtered);
-  }, [searchTerm, roles]);
+  }, [searchTerm, statusFilter, sortField, sortDirection, roles]);
+
+  const handleSort = (field: SortField) => {
+    if (sortField === field) {
+      setSortDirection(sortDirection === 'asc' ? 'desc' : 'asc');
+    } else {
+      setSortField(field);
+      setSortDirection('asc');
+    }
+  };
 
   const loadRoles = async () => {
     setLoading(true);
@@ -33,8 +77,8 @@ function RoleMaster() {
       const data = await roleAPI.getAll();
       setRoles(data);
       setFilteredRoles(data);
-    } catch (err) {
-      setError('Failed to load roles');
+    } catch (err: any) {
+      setError(err.response?.data?.message || 'Failed to load roles');
     } finally {
       setLoading(false);
     }
@@ -42,23 +86,38 @@ function RoleMaster() {
 
   const handleCreate = () => {
     setEditingRole(null);
-    setFormData({ roleName: '', description: '' });
+    setFormData({ roleName: '', description: '', isActive: true });
     setShowModal(true);
   };
 
   const handleEdit = (role: Role) => {
     setEditingRole(role);
-    setFormData({ roleName: role.roleName, description: role.description || '' });
+    setFormData({ roleName: role.roleName, description: role.description || '', isActive: role.isActive });
     setShowModal(true);
   };
 
-  const handleDelete = async (id: number) => {
-    if (!confirm('Are you sure?')) return;
+  const handleToggleActive = async (role: Role) => {
+    const action = role.isActive ? 'deactivate' : 'activate';
+    if (!confirm(`Are you sure you want to ${action} this role?`)) return;
+
     try {
-      await roleAPI.delete(id);
+      await roleAPI.update(role.roleID, {
+        roleName: role.roleName,
+        description: role.description,
+        isActive: !role.isActive
+      });
+      setError('');
       await loadRoles();
-    } catch (err) {
-      setError('Failed to delete role');
+    } catch (err: any) {
+      // Handle specific error status codes
+      if (err.response?.status === 409) {
+        const errorMessage = err.response?.data?.message || 'Role name already exists';
+        setError(errorMessage);
+      } else if (err.response?.status === 404) {
+        setError('Role not found');
+      } else {
+        setError(err.response?.data?.message || `Failed to ${action} role`);
+      }
     }
   };
 
@@ -103,11 +162,31 @@ function RoleMaster() {
           </Button>
         </Toolbar>
         {error && <Alert severity="error" sx={{ mt: 2, mb: 2 }}>{error}</Alert>}
-        <Box sx={{ mt: 3, mb: 3 }}>
-          <TextField fullWidth placeholder="Search by role name..." value={searchTerm}
+        
+        <Box sx={{ display: 'flex', gap: 2, mb: 3, flexDirection: { xs: 'column', sm: 'row' } }}>
+          <TextField 
+            fullWidth 
+            placeholder="Search by role name..." 
+            value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
-            InputProps={{ startAdornment: <SearchIcon sx={{ mr: 1, color: 'action.active' }} /> }} />
+            InputProps={{ startAdornment: <SearchIcon sx={{ mr: 1, color: 'action.active' }} /> }} 
+            sx={{ flex: 1 }}
+          />
+          
+          <FormControl sx={{ minWidth: 150 }}>
+            <InputLabel>Status</InputLabel>
+            <Select
+              value={statusFilter}
+              label="Status"
+              onChange={(e) => setStatusFilter(e.target.value as 'all' | 'active' | 'inactive')}
+            >
+              <MenuItem value="all">All</MenuItem>
+              <MenuItem value="active">Active</MenuItem>
+              <MenuItem value="inactive">InActive</MenuItem>
+            </Select>
+          </FormControl>
         </Box>
+        
         {loading ? (
           <Box sx={{ display: 'flex', justifyContent: 'center', alignItems: 'center', minHeight: 200 }}>
             <Stack alignItems="center" spacing={2}><CircularProgress /><Typography>Loading...</Typography></Stack>
@@ -118,21 +197,65 @@ function RoleMaster() {
               <Table>
                 <TableHead>
                   <TableRow>
-                    <TableCell>Role Name</TableCell><TableCell>Description</TableCell><TableCell align="right">Actions</TableCell>
+                    <TableCell>
+                      <TableSortLabel
+                        active={sortField === 'roleName'}
+                        direction={sortField === 'roleName' ? sortDirection : 'asc'}
+                        onClick={() => handleSort('roleName')}
+                      >
+                        Role Name
+                      </TableSortLabel>
+                    </TableCell>
+                    <TableCell>Description</TableCell>
+                    <TableCell>
+                      <TableSortLabel
+                        active={sortField === 'status'}
+                        direction={sortField === 'status' ? sortDirection : 'asc'}
+                        onClick={() => handleSort('status')}
+                      >
+                        Status
+                      </TableSortLabel>
+                    </TableCell>
+                    {isAdmin && <TableCell align="right">Actions</TableCell>}
                   </TableRow>
                 </TableHead>
                 <TableBody>
                   {filteredRoles.length === 0 ? (
-                    <TableRow><TableCell colSpan={3} align="center"><Typography color="text.secondary" sx={{ py: 3 }}>No roles found</Typography></TableCell></TableRow>
+                    <TableRow>
+                      <TableCell colSpan={isAdmin ? 4 : 3} align="center">
+                        <Typography color="text.secondary" sx={{ py: 3 }}>No roles found</Typography>
+                      </TableCell>
+                    </TableRow>
                   ) : (
                     filteredRoles.map((role) => (
                       <TableRow key={role.roleID} hover>
                         <TableCell>{role.roleName}</TableCell>
                         <TableCell>{role.description || '-'}</TableCell>
-                        <TableCell align="right">
-                          <IconButton color="primary" onClick={() => handleEdit(role)} size="small"><EditIcon /></IconButton>
-                          <IconButton color="error" onClick={() => handleDelete(role.roleID)} size="small"><DeleteIcon /></IconButton>
+                        <TableCell>
+                          <Chip 
+                            label={role.isActive ? 'Active' : 'Inactive'} 
+                            color={role.isActive ? 'success' : 'default'}
+                            size="small"
+                          />
                         </TableCell>
+                        {isAdmin && (
+                          <TableCell align="right">
+                            <Tooltip title="Edit Role">
+                              <IconButton color="primary" onClick={() => handleEdit(role)} size="small">
+                                <EditIcon />
+                              </IconButton>
+                            </Tooltip>
+                            <Tooltip title={role.isActive ? 'Deactivate' : 'Activate'}>
+                              <IconButton
+                                color={role.isActive ? 'error' : 'success'}
+                                onClick={() => handleToggleActive(role)}
+                                size="small"
+                              >
+                                {role.isActive ? <BlockIcon /> : <ActivateIcon />}
+                              </IconButton>
+                            </Tooltip>
+                          </TableCell>
+                        )}
                       </TableRow>
                     ))
                   )}
@@ -147,12 +270,32 @@ function RoleMaster() {
                   {filteredRoles.map((role) => (
                     <Card key={role.roleID} variant="outlined">
                       <CardContent>
-                        <Typography variant="h6" sx={{ mb: 1 }}>{role.roleName}</Typography>
-                        {role.description && <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>{role.description}</Typography>}
-                        <Box sx={{ display: 'flex', gap: 1 }}>
-                          <Button variant="outlined" size="small" startIcon={<EditIcon />} onClick={() => handleEdit(role)} fullWidth>Edit</Button>
-                          <Button variant="outlined" color="error" size="small" startIcon={<DeleteIcon />} onClick={() => handleDelete(role.roleID)} fullWidth>Delete</Button>
+                        <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 1 }}>
+                          <Typography variant="h6">{role.roleName}</Typography>
+                          <Chip 
+                            label={role.isActive ? 'Active' : 'Inactive'} 
+                            color={role.isActive ? 'success' : 'default'}
+                            size="small"
+                          />
                         </Box>
+                        {role.description && <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>{role.description}</Typography>}
+                        {isAdmin && (
+                          <Box sx={{ display: 'flex', gap: 1 }}>
+                            <Button variant="outlined" size="small" startIcon={<EditIcon />} onClick={() => handleEdit(role)} fullWidth>
+                              Edit
+                            </Button>
+                            <Button
+                              variant="outlined"
+                              color={role.isActive ? 'error' : 'success'}
+                              size="small"
+                              startIcon={role.isActive ? <BlockIcon /> : <ActivateIcon />}
+                              onClick={() => handleToggleActive(role)}
+                              fullWidth
+                            >
+                              {role.isActive ? 'Deactivate' : 'Activate'}
+                            </Button>
+                          </Box>
+                        )}
                       </CardContent>
                     </Card>
                   ))}
@@ -169,6 +312,20 @@ function RoleMaster() {
             <Stack spacing={3}>
               <TextField fullWidth label="Role Name" value={formData.roleName} onChange={(e) => setFormData({ ...formData, roleName: e.target.value })} required />
               <TextField fullWidth label="Description" multiline rows={3} value={formData.description} onChange={(e) => setFormData({ ...formData, description: e.target.value })} />
+              
+              {/* Show isActive only when creating new role */}
+              {!editingRole && (
+                <FormControlLabel
+                  control={
+                    <Switch
+                      checked={formData.isActive}
+                      onChange={(e) => setFormData({ ...formData, isActive: e.target.checked })}
+                      color="primary"
+                    />
+                  }
+                  label={formData.isActive ? 'Active' : 'Inactive'}
+                />
+              )}
             </Stack>
           </DialogContent>
           <DialogActions>

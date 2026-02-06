@@ -27,9 +27,6 @@ import {
 // Vite proxy works for BOTH PC (localhost:60404) and Mobile (IP:60404)
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || '';
 
-console.log('?? API Base URL:', API_BASE_URL || '(using Vite proxy - same origin)');
-console.log('?? Current origin:', window.location.origin);
-
 const api = axios.create({
   baseURL: API_BASE_URL,
   headers: {
@@ -181,7 +178,7 @@ export const authAPI = {
       const localUser = await authAPI.getCurrentUser();
       
       if (localUser && localUser.userID !== response.data.userID) {
-        console.error('?? SECURITY: localStorage userID mismatch with token!');
+        console.error('SECURITY: localStorage userID mismatch with token!');
         console.error(`Token: ${response.data.userID}, localStorage: ${localUser.userID}`);
         
         // Update localStorage with correct data from token
@@ -236,9 +233,54 @@ export const userAPI = {
     return response.data;
   },
 
-    getRoles: async (): Promise<Role[]> => {
+  getRoles: async (): Promise<Role[]> => {
     const response = await api.get<Role[]>('/api/Role');
     return response.data;
+  },
+
+  changePassword: async (data: {
+    currentPassword: string;
+    newPassword: string;
+    confirmPassword: string;
+  }): Promise<{ message: string }> => {
+    const response = await api.post<{ message: string }>('/api/User/change-password', data);
+    return response.data;
+  },
+
+  resetPassword: async (data: {
+    userName: string;
+    newPassword: string;
+    confirmPassword: string;
+  }): Promise<{ message: string }> => {
+    const response = await api.post<{ message: string }>('/api/User/reset-password', data);
+    return response.data;
+  },
+};
+
+// Role API
+export const roleAPI = {
+  getAll: async (): Promise<Role[]> => {
+    const response = await api.get<Role[]>('/api/Role');
+    return response.data;
+  },
+  
+  getById: async (id: number): Promise<Role> => {
+    const response = await api.get<Role>(`/api/Role/${id}`);
+    return response.data;
+  },
+  
+  create: async (role: Partial<Role>): Promise<Role> => {
+    const response = await api.post<Role>('/api/Role', role);
+    return response.data;
+  },
+  
+  update: async (id: number, role: Partial<Role>): Promise<Role> => {
+    const response = await api.put<Role>(`/api/Role/${id}`, role);
+    return response.data;
+  },
+  
+  delete: async (id: number): Promise<void> => {
+    await api.delete(`/api/Role/${id}`);
   },
 };
 

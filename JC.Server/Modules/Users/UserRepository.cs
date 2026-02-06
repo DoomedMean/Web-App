@@ -49,10 +49,16 @@ namespace JC.Server.Modules.Users
             await _context.SaveChangesAsync();
         }
 
-        public async Task<bool> ExistsAsync(string userName)
+        public async Task<bool> ExistsByNameAsync(string userName, int? excludeUserId = null)
         {
-            return await _context.Users
-                .AnyAsync(u => u.UserName == userName);
+            var query = _context.Users.Where(u => u.UserName.ToLower() == userName.ToLower());
+            
+            if (excludeUserId.HasValue)
+            {
+                query = query.Where(u => u.UserID != excludeUserId.Value);
+            }
+            
+            return await query.AnyAsync();
         }
     }
 }

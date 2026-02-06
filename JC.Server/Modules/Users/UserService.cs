@@ -10,18 +10,17 @@ namespace JC.Server.Modules.Users
     public class UserService : IUserService
     {
         private readonly IUserRepository _repo;
-        private readonly ICurrentUserService _currentUserService;
+        private readonly ICurrentUserService _currentUser;
 
-        public UserService(IUserRepository repo, ICurrentUserService currentUserService)
+        public UserService(IUserRepository repo, ICurrentUserService currentUser)
         {
             _repo = repo;
-            _currentUserService = currentUserService;
+            _currentUser = currentUser;
         }
 
         public async Task<IEnumerable<UserDto>> GetAllAsync()
         {
             var users = await _repo.GetAllAsync();
-            var p = HashPassword("123");
             return users.Where(u => u != null).Select(u => MapToDto(u!));
         }
 
@@ -34,45 +33,33 @@ namespace JC.Server.Modules.Users
 
         public async Task<UserDto> CreateAsync(CreateUserDto dto)
         {
-            var now = DateTime.UtcNow;
-
-            // Get current authenticated user ID from JWT token claims
-            var currentUserId = _currentUserService.UserId;
-
-            var exists = await _repo.ExistsAsync(dto.UserName);
-            if (exists)
+            var userName = dto.UserName.Trim().ToLowerInvariant();
+            
+            // Check if username already exists
+            if (await _repo.ExistsByNameAsync(userName))
             {
-                throw new InvalidOperationException($"Username '{dto.UserName}' already exists");
+                throw new InvalidOperationException($"Username '{userName}' already exists");
             }
+
+            var now = DateTime.UtcNow;
+            var currentUserId = _currentUser.UserId;
 
             var user = new User
             {
-                UserName = dto.UserName,
+                UserName = userName,
                 Password = HashPassword(dto.Password),
                 RoleID = dto.RoleID,
                 isActive = dto.IsActive,
                 CreatedAt = now,
-                CreatedBy = currentUserId!,
+                CreatedBy = currentUserId,
                 UpdatedAt = now,
-                UpdatedBy = currentUserId!,
+                UpdatedBy = currentUserId,
             };
-            try
-            {
-                await _repo.AddAsync(user);
 
-                // After save, user.UserID should be set by EF
-                return MapToDto(user);
-            }
-            catch (DbUpdateException ex) when (IsUniqueConstraintViolation(ex))
-            {
-                throw new InvalidOperationException($"Username '{dto.UserName}' already exists");
+            await _repo.AddAsync(user);
 
-            }
-            catch (Exception ex)
-            {
-                // Log the exception (not shown here for brevity)
-                throw new Exception("An error occurred while creating the user.", ex);
-            }
+            // After save, user.UserID should be set by EF
+            return MapToDto(user);
         }
 
         public async Task UpdateAsync(int id, UpdateUserDto dto)
@@ -80,7 +67,17 @@ namespace JC.Server.Modules.Users
             var user = await _repo.GetByIdAsync(id);
             if (user == null) throw new KeyNotFoundException("User not found");
 
-            user.UserName = dto.UserName ?? user.UserName;
+            // Check if the new username already exists (excluding current user)
+            if (dto.UserName != null)
+            {
+                var newUserName = dto.UserName.Trim().ToLowerInvariant();
+                if (newUserName != user.UserName && await _repo.ExistsByNameAsync(newUserName, id))
+                {
+                    throw new InvalidOperationException($"Username '{newUserName}' already exists");
+                }
+                user.UserName = newUserName;
+            }
+
             if (!string.IsNullOrWhiteSpace(dto.Password))
             {
                 user.Password = HashPassword(dto.Password);
@@ -88,7 +85,7 @@ namespace JC.Server.Modules.Users
             user.RoleID = dto.RoleID ?? user.RoleID;
             user.isActive = dto.IsActive ?? user.isActive;
             user.UpdatedAt = DateTime.UtcNow;
-            user.UpdatedBy = dto.UpdatedBy ?? user.UpdatedBy;
+            user.UpdatedBy = _currentUser.UserId;
 
             await _repo.UpdateAsync(user);
         }
@@ -99,6 +96,68 @@ namespace JC.Server.Modules.Users
             if (user == null) throw new KeyNotFoundException("User not found");
 
             await _repo.DeleteAsync(id);
+        }
+
+        public async Task ChangePasswordAsync(int userId, ChangePasswordDto dto)
+        {
+            // Validate new password matches confirmation
+            if (dto.NewPassword != dto.ConfirmPassword)
+            {
+                throw new InvalidOperationException("New password and confirmation password do not match");
+            }
+
+            // Get the user
+            var user = await _repo.GetByIdAsync(userId);
+            if (user == null)
+            {
+                throw new KeyNotFoundException("User not found");
+            }
+
+            // Verify current password
+            if (!VerifyPassword(user.Password, dto.CurrentPassword))
+            {
+                throw new InvalidOperationException("Current password is incorrect");
+            }
+
+            // Validate new password is different from current
+            if (dto.CurrentPassword == dto.NewPassword)
+            {
+                throw new InvalidOperationException("New password must be different from current password");
+            }
+
+            var currentUserId = _currentUser.UserId;
+
+            // Update password
+            user.Password = HashPassword(dto.NewPassword);
+            user.UpdatedAt = DateTime.UtcNow;
+            user.UpdatedBy = currentUserId;
+
+            await _repo.UpdateAsync(user);
+        }
+
+        public async Task ResetPasswordAsync(ResetPasswordDto dto)
+        {
+            // Validate new password matches confirmation
+            if (dto.NewPassword != dto.ConfirmPassword)
+            {
+                throw new InvalidOperationException("New password and confirmation password do not match");
+            }
+
+            // Get the user by username
+            var users = await _repo.GetAllAsync();
+            var user = users.FirstOrDefault(u => u.UserName.Equals(dto.UserName, StringComparison.OrdinalIgnoreCase));
+            
+            if (user == null)
+            {
+                throw new KeyNotFoundException("User not found");
+            }
+
+            // Update password
+            user.Password = HashPassword(dto.NewPassword);
+            user.UpdatedAt = DateTime.UtcNow;
+            user.UpdatedBy = _currentUser.UserId;
+
+            await _repo.UpdateAsync(user);
         }
 
         private static UserDto MapToDto(User u)
@@ -173,13 +232,6 @@ namespace JC.Server.Modules.Users
             var attempted = argon.GetBytes(key.Length);
 
             return CryptographicOperations.FixedTimeEquals(attempted, key);
-        }
-        private static bool IsUniqueConstraintViolation(DbUpdateException ex)
-        {
-            var message = ex.InnerException?.Message ?? ex.Message;
-            return message.Contains("UNIQUE", StringComparison.OrdinalIgnoreCase) ||
-                   message.Contains("duplicate", StringComparison.OrdinalIgnoreCase) ||
-                   message.Contains("IX_", StringComparison.OrdinalIgnoreCase);
         }
     }
 }

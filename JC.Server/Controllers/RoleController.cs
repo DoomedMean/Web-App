@@ -29,16 +29,35 @@ namespace JC.Server.Controllers
             return Ok(roles);
         }
 
+        // GET: api/Role/5
+        [HttpGet("{id}")]
+        public async Task<IActionResult> GetById(int id)
+        {
+            var role = await _service.GetByIdAsync(id);
+            
+            if (role == null)
+                return NotFound();
+            
+            return Ok(role);
+        }
+
         // POST: api/Role
         [HttpPost]
         public async Task<IActionResult> Create([FromBody] CreateRoleDto dto)
         {
             if (dto == null) return BadRequest();
 
-            var created = await _service.CreateAsync(dto);
+            try
+            {
+                var created = await _service.CreateAsync(dto);
 
-            // Return 201 Created with the created role
-            return CreatedAtAction(nameof(GetAll), new { }, created);
+                // Return 201 Created with the created role
+                return CreatedAtAction(nameof(GetAll), new { }, created);
+            }
+            catch (InvalidOperationException ex)
+            {
+                return Conflict(new { message = ex.Message });
+            }
         }
 
         // PUT: api/Role/5
@@ -53,6 +72,26 @@ namespace JC.Server.Controllers
             try
             {
                 await _service.UpdateAsync(id, dto);
+            }
+            catch (KeyNotFoundException)
+            {
+                return NotFound();
+            }
+            catch (InvalidOperationException ex)
+            {
+                return Conflict(new { message = ex.Message });
+            }
+
+            return NoContent();
+        }
+
+        // DELETE: api/Role/5
+        [HttpDelete("{id}")]
+        public async Task<IActionResult> Delete(int id)
+        {
+            try
+            {
+                await _service.DeleteAsync(id);
             }
             catch (KeyNotFoundException)
             {

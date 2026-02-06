@@ -5,6 +5,6 @@ namespace JC.Server.Modules.Users
 {
     public interface IUserRepository : IGenericRepository<User>
     {
-        Task<bool> ExistsAsync(string userName);
+        Task<bool> ExistsByNameAsync(string userName, int? excludeUserId = null);
     }
 }

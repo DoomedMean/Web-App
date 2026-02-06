@@ -3,6 +3,7 @@ export interface User {
   userName: string;
   password?: string;
   roleID: number;
+  roleName?: string; // Added for display purposes
   isActive: boolean;
   createdAt: string;
   createdBy: string;
@@ -14,6 +15,8 @@ export interface User {
 export interface Role {
   roleID: number;
   roleName: string;
+  description?: string;
+  isActive: boolean;
 }
 
 export interface Product {

@@ -7,5 +7,7 @@
         Task<UserDto> CreateAsync(CreateUserDto dto);
         Task UpdateAsync(int id, UpdateUserDto dto);
         Task DeleteAsync(int id);
+        Task ChangePasswordAsync(int userId, ChangePasswordDto dto);
+        Task ResetPasswordAsync(ResetPasswordDto dto);
     }
 }

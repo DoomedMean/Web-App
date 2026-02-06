@@ -44,8 +44,9 @@ export const getTokenFromCookie = (cookieName: string): string | null => {
 };
 
 /**
- * Validate localStorage user data with JWT token
- * Returns true if user on localStorage match with token
+ * Validate localStorage user data structure
+ * Note: Real authentication is handled by HttpOnly cookies on the backend.
+ * This is just a client-side check for UX purposes.
  */
 export const validateLocalStorageUser = async (): Promise<boolean> => {
   try {
@@ -56,40 +57,46 @@ export const validateLocalStorageUser = async (): Promise<boolean> => {
       return false;
     }
     
+    // Parse and validate structure
     const localUser = JSON.parse(userStr);
     
-    // Try to get token from cookie (won't work for HttpOnly, but good for dev)
-    // In production, we'll validate on server side
-    const token = getTokenFromCookie('token');
-    
-    if (!token) {
-      // Cannot validate client-side with HttpOnly cookies
-      // This is actually GOOD for security!
-      // Validation will happen on server side automatically
-      return true;
-    }
-    
-    // Decode token to check userID
-    const payload = decodeJwtPayload(token);
-    if (!payload) {
-      return false;
-    }
-    
-    const tokenUserId = parseInt(String(payload.sub || payload.nameid || '0'));
-    const localUserId = parseInt(localUser.userID || '0');
-    
-    if (tokenUserId !== localUserId) {
-      console.error('SECURITY WARNING: localStorage userID does not match token!');
-      console.error(`Token UserID: ${tokenUserId}, localStorage UserID: ${localUserId}`);
-      
-      // Clear localStorage and force re-login
+    // Check if required fields exist
+    if (!localUser.userID || !localUser.userName) {
+      console.warn('Invalid user data structure in localStorage');
       localStorage.removeItem('user');
       return false;
     }
     
+    // Try to get token from cookie (only works in development without HttpOnly)
+    const token = getTokenFromCookie('token');
+    
+    // If we can read the token (dev mode), do additional validation
+    if (token) {
+      const payload = decodeJwtPayload(token);
+      if (!payload) {
+        console.warn('Invalid JWT token format');
+        localStorage.removeItem('user');
+        return false;
+      }
+      
+      const tokenUserId = parseInt(String(payload.sub || payload.nameid || '0'));
+      const localUserId = parseInt(localUser.userID || '0');
+      
+      if (tokenUserId !== localUserId) {
+        console.error('SECURITY WARNING: localStorage userID does not match token!');
+        console.error(`Token UserID: ${tokenUserId}, localStorage UserID: ${localUserId}`);
+        localStorage.removeItem('user');
+        return false;
+      }
+    }
+    
+    // If token is HttpOnly (production), we can't validate here
+    // Real validation happens on backend with every API call
+    // This just ensures localStorage has proper structure
     return true;
   } catch (error) {
     console.error('Error validating user:', error);
+    localStorage.removeItem('user');
     return false;
   }
 };

@@ -16,14 +16,42 @@ public class CurrentUserService : ICurrentUserService
 
     public bool IsAuthenticated => User?.Identity?.IsAuthenticated == true;
 
-    public string? UserId =>
-        User?.FindFirst(ClaimTypes.NameIdentifier)?.Value
-        ?? User?.FindFirst("sub")?.Value;
-
-    public string GetUserNameOrDefault(string defaultValue = "system")
+    public string UserId
     {
+        get
+        {
+            if (!IsAuthenticated)
+            {
+                throw new UnauthorizedAccessException("User is not authenticated");
+            }
+
+            var userId = User?.FindFirst(ClaimTypes.NameIdentifier)?.Value
+                         ?? User?.FindFirst("sub")?.Value;
+
+            if (string.IsNullOrWhiteSpace(userId))
+            {
+                throw new InvalidOperationException("User ID claim not found");
+            }
+
+            return userId;
+        }
+    }
+
+    public string GetUserName()
+    {
+        if (!IsAuthenticated)
+        {
+            throw new UnauthorizedAccessException("User is not authenticated");
+        }
+
         var name = User?.FindFirst(ClaimTypes.Name)?.Value
                    ?? UserId;
-        return string.IsNullOrWhiteSpace(name) ? defaultValue : name!;
+
+        if (string.IsNullOrWhiteSpace(name))
+        {
+            throw new InvalidOperationException("User name claim not found");
+        }
+
+        return name;
     }
 }

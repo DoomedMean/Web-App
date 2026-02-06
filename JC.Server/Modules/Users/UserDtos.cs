@@ -32,4 +32,18 @@ namespace JC.Server.Modules.Users
         public bool? IsActive { get; set; }
         public string? UpdatedBy { get; set; }
     }
+
+    public class ChangePasswordDto
+    {
+        public string CurrentPassword { get; set; } = null!;
+        public string NewPassword { get; set; } = null!;
+        public string ConfirmPassword { get; set; } = null!;
+    }
+
+    public class ResetPasswordDto
+    {
+        public string UserName { get; set; } = null!;
+        public string NewPassword { get; set; } = null!;
+        public string ConfirmPassword { get; set; } = null!;
+    }
 }

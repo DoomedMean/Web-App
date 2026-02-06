@@ -29,7 +29,9 @@ namespace JC.Server.Services
             var claims = new List<Claim>
             {
                 new Claim(JwtRegisteredClaimNames.Sub, userId.ToString()),
+                new Claim(ClaimTypes.NameIdentifier, userId.ToString()),
                 new Claim(JwtRegisteredClaimNames.UniqueName, userName),
+                new Claim(ClaimTypes.Name, userName),
                 new Claim(ClaimTypes.Role, roleName),
                 new Claim("RoleId", roleId.ToString()),
                 new Claim(JwtRegisteredClaimNames.Jti, Guid.NewGuid().ToString()),
