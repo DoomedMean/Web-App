@@ -200,3 +200,10 @@ export interface PurchaseReturn {
   reason?: Reason;
   purchaseReturnDetails?: PurchaseReturnDetail[];
 }
+
+export interface LocalStorageUser {
+    userID?: string | number;
+    username?: string;
+    email?: string;
+    [key: string]: unknown;
+}

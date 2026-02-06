@@ -1,17 +1,21 @@
-﻿using System.Security.Cryptography;
-using System.Text;
-using JC.Server.Models;
+﻿using JC.Server.Models;
+using JC.Server.Services;
 using Konscious.Security.Cryptography;
+using Microsoft.EntityFrameworkCore;
+using System.Security.Cryptography;
+using System.Text;
 
 namespace JC.Server.Modules.Users
 {
     public class UserService : IUserService
     {
         private readonly IUserRepository _repo;
+        private readonly ICurrentUserService _currentUserService;
 
-        public UserService(IUserRepository repo)
+        public UserService(IUserRepository repo, ICurrentUserService currentUserService)
         {
             _repo = repo;
+            _currentUserService = currentUserService;
         }
 
         public async Task<IEnumerable<UserDto>> GetAllAsync()
@@ -31,6 +35,16 @@ namespace JC.Server.Modules.Users
         public async Task<UserDto> CreateAsync(CreateUserDto dto)
         {
             var now = DateTime.UtcNow;
+
+            // Get current authenticated user ID from JWT token claims
+            var currentUserId = _currentUserService.UserId;
+
+            var exists = await _repo.ExistsAsync(dto.UserName);
+            if (exists)
+            {
+                throw new InvalidOperationException($"Username '{dto.UserName}' already exists");
+            }
+
             var user = new User
             {
                 UserName = dto.UserName,
@@ -38,15 +52,27 @@ namespace JC.Server.Modules.Users
                 RoleID = dto.RoleID,
                 isActive = dto.IsActive,
                 CreatedAt = now,
-                CreatedBy = dto.CreatedBy ?? "system",
+                CreatedBy = currentUserId!,
                 UpdatedAt = now,
-                UpdatedBy = dto.CreatedBy ?? "system",
+                UpdatedBy = currentUserId!,
             };
+            try
+            {
+                await _repo.AddAsync(user);
 
-            await _repo.AddAsync(user);
+                // After save, user.UserID should be set by EF
+                return MapToDto(user);
+            }
+            catch (DbUpdateException ex) when (IsUniqueConstraintViolation(ex))
+            {
+                throw new InvalidOperationException($"Username '{dto.UserName}' already exists");
 
-            // After save, user.UserID should be set by EF
-            return MapToDto(user);
+            }
+            catch (Exception ex)
+            {
+                // Log the exception (not shown here for brevity)
+                throw new Exception("An error occurred while creating the user.", ex);
+            }
         }
 
         public async Task UpdateAsync(int id, UpdateUserDto dto)
@@ -147,6 +173,13 @@ namespace JC.Server.Modules.Users
             var attempted = argon.GetBytes(key.Length);
 
             return CryptographicOperations.FixedTimeEquals(attempted, key);
+        }
+        private static bool IsUniqueConstraintViolation(DbUpdateException ex)
+        {
+            var message = ex.InnerException?.Message ?? ex.Message;
+            return message.Contains("UNIQUE", StringComparison.OrdinalIgnoreCase) ||
+                   message.Contains("duplicate", StringComparison.OrdinalIgnoreCase) ||
+                   message.Contains("IX_", StringComparison.OrdinalIgnoreCase);
         }
     }
 }

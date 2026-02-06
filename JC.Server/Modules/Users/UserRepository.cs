@@ -48,5 +48,11 @@ namespace JC.Server.Modules.Users
             _context.Users.Update(entity);
             await _context.SaveChangesAsync();
         }
+
+        public async Task<bool> ExistsAsync(string userName)
+        {
+            return await _context.Users
+                .AnyAsync(u => u.UserName == userName);
+        }
     }
 }

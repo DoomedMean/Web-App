@@ -6,13 +6,25 @@ interface ProtectedRouteProps {
 }
 
 function ProtectedRoute({ children }: ProtectedRouteProps) {
-  const token = localStorage.getItem('token');
+    const userStr = localStorage.getItem('user');
+    let isValidUser = false;
 
-  if (!token) {
-    return <Navigate to="/login" replace />;
-  }
+    if (userStr) {
+        try {
+            const user = JSON.parse(userStr);
+            if (user && user.userID) {
+                isValidUser = true;
+            }
+        } catch {
+            // Invalid JSON, isValidUser remains false
+        }
+    }
 
-  return <>{children}</>;
+    if (!isValidUser) {
+        return <Navigate to="/login" replace />;
+    }
+
+    return <>{children}</>;
 }
 
 export default ProtectedRoute;

@@ -16,15 +16,12 @@ namespace JC.Server.Middlewares
 
         public async Task InvokeAsync(HttpContext context, IRefreshTokenRepository refreshTokenRepo)
         {
-            _logger.LogInformation("?? TokenValidationMiddleware: Request to {Path}", context.Request.Path);
-
             // Skip validation for anonymous endpoints
             var endpoint = context.GetEndpoint();
             var allowAnonymous = endpoint?.Metadata?.GetMetadata<Microsoft.AspNetCore.Authorization.IAllowAnonymous>() != null;
             
             if (allowAnonymous)
             {
-                _logger.LogInformation("? Skipping validation - AllowAnonymous endpoint");
                 await _next(context);
                 return;
             }
@@ -32,12 +29,8 @@ namespace JC.Server.Middlewares
             // Check if user is authenticated
             if (context.User?.Identity?.IsAuthenticated == true)
             {
-                _logger.LogInformation("?? User is authenticated");
-                
                 var userIdClaim = context.User.FindFirst(ClaimTypes.NameIdentifier)?.Value 
                     ?? context.User.FindFirst("sub")?.Value;
-                
-                _logger.LogInformation("?? User ID Claim: {UserId}", userIdClaim);
                 
                 if (int.TryParse(userIdClaim, out var userId))
                 {
@@ -49,27 +42,16 @@ namespace JC.Server.Middlewares
                         // Check if THIS SPECIFIC refresh token is still active
                         var specificToken = await refreshTokenRepo.GetByTokenAsync(refreshTokenIdClaim);
                         
-                        _logger.LogInformation("?? Refresh token from claim: {TokenPreview}", 
-                            refreshTokenIdClaim.Substring(0, Math.Min(20, refreshTokenIdClaim.Length)) + "...");
-                        _logger.LogInformation("?? Specific refresh token found: {Found}, Active: {Active}", 
-                            specificToken != null, 
-                            specificToken?.IsActive ?? false);
-                        
                         if (specificToken == null || !specificToken.IsActive)
                         {
-                            _logger.LogWarning("?? Token inactive. IsRevoked: {IsRevoked}, ExpiresAt: {ExpiresAt}, ReplacedByToken: {Replaced}", 
-                                specificToken?.IsRevoked, 
-                                specificToken?.ExpiresAt, 
-                                !string.IsNullOrEmpty(specificToken?.ReplacedByToken));
                             
                             // Check if token was replaced (force login from another device)
                             if (specificToken?.IsRevoked == true && !string.IsNullOrEmpty(specificToken.ReplacedByToken))
                             {
+                                _logger.LogWarning("Session replaced for user {UserId} - new login detected", userId);
+                                
                                 // Get the new token info to show who logged in
                                 var newToken = await refreshTokenRepo.GetByTokenAsync(specificToken.ReplacedByToken);
-                                
-                                _logger.LogWarning("? Session replaced by new login for user {UserId}. New login from IP: {IP} at {Time}", 
-                                    userId, newToken?.CreatedByIp, newToken?.CreatedAt);
                                 
                                 context.Response.StatusCode = StatusCodes.Status401Unauthorized;
                                 context.Response.ContentType = "application/json";
@@ -89,8 +71,6 @@ namespace JC.Server.Middlewares
                             else if (specificToken?.ExpiresAt <= DateTime.UtcNow)
                             {
                                 // Token expired naturally
-                                _logger.LogWarning("? Refresh token expired for user {UserId}", userId);
-                                
                                 context.Response.StatusCode = StatusCodes.Status401Unauthorized;
                                 context.Response.ContentType = "application/json";
                                 await context.Response.WriteAsJsonAsync(new 
@@ -107,7 +87,7 @@ namespace JC.Server.Middlewares
                             else
                             {
                                 // Token was manually revoked or other reason
-                                _logger.LogWarning("? Refresh token revoked for user {UserId}", userId);
+                                _logger.LogWarning("Session terminated for user {UserId}", userId);
                                 
                                 context.Response.StatusCode = StatusCodes.Status401Unauthorized;
                                 context.Response.ContentType = "application/json";
@@ -124,21 +104,15 @@ namespace JC.Server.Middlewares
                                 return;
                             }
                         }
-                        
-                        _logger.LogInformation("? Specific refresh token validated for user {UserId}", userId);
                     }
                     else
                     {
                         // Fallback: Old tokens without rtid claim - check if user has ANY active token
-                        _logger.LogWarning("?? No refresh token ID in JWT claims (old token). Checking user has any active token...");
-                        
                         var hasActiveToken = await refreshTokenRepo.GetActiveByUserIdAsync(userId);
-                        
-                        _logger.LogInformation("?? Active refresh token found: {HasToken}", hasActiveToken != null);
                         
                         if (hasActiveToken == null)
                         {
-                            _logger.LogWarning("? No active refresh token for user {UserId}. Terminating session.", userId);
+                            _logger.LogWarning("No active token for user {UserId} - session terminated", userId);
                             
                             context.Response.StatusCode = StatusCodes.Status401Unauthorized;
                             context.Response.ContentType = "application/json";
@@ -149,18 +123,12 @@ namespace JC.Server.Middlewares
                             });
                             return;
                         }
-                        
-                        _logger.LogInformation("? Active token validated for user {UserId}", userId);
                     }
                 }
                 else
                 {
-                    _logger.LogWarning("?? Could not parse user ID from claim");
+                    _logger.LogWarning("Invalid user ID claim in token");
                 }
-            }
-            else
-            {
-                _logger.LogWarning("?? User not authenticated but endpoint requires authorization");
             }
 
             await _next(context);

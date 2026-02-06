@@ -22,14 +22,20 @@ import {
   showSessionTerminatedNotification 
 } from '../utils/notifications';
 
-// Use environment variable or fallback to localhost
-const API_BASE_URL = import.meta.env.VITE_API_BASE_URL;
+// API Base URL
+// Empty = use Vite proxy (same-origin requests)
+// Vite proxy works for BOTH PC (localhost:60404) and Mobile (IP:60404)
+const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || '';
+
+console.log('?? API Base URL:', API_BASE_URL || '(using Vite proxy - same origin)');
+console.log('?? Current origin:', window.location.origin);
 
 const api = axios.create({
   baseURL: API_BASE_URL,
   headers: {
     'Content-Type': 'application/json',
   },
+  withCredentials: true, // Enable sending cookies with requests
 });
 
 // Track if refresh is in progress
@@ -47,12 +53,7 @@ const onTokenRefreshed = (token: string) => {
   refreshSubscribers = [];
 };
 
-// Add token to requests if available
 api.interceptors.request.use((config) => {
-  const token = localStorage.getItem('token');
-  if (token) {
-    config.headers.Authorization = `Bearer ${token}`;
-  }
   return config;
 });
 
@@ -103,8 +104,7 @@ api.interceptors.response.use(
       if (isRefreshing) {
         // Wait for token to be refreshed
         return new Promise((resolve) => {
-          subscribeTokenRefresh((token: string) => {
-            originalRequest.headers.Authorization = `Bearer ${token}`;
+          subscribeTokenRefresh(() => {
             resolve(api(originalRequest));
           });
         });
@@ -114,30 +114,13 @@ api.interceptors.response.use(
       isRefreshing = true;
 
       try {
-        const refreshToken = localStorage.getItem('refreshToken');
-        
-        if (!refreshToken) {
-          // No refresh token, logout
-          authAPI.logout();
-          window.location.href = '/';
-          return Promise.reject(error);
-        }
-
-        // Call refresh endpoint
         const response = await axios.post<LoginResponse>(
           `${API_BASE_URL}/api/Auth/refresh`,
-          { refreshToken }
+          {}, // Empty body - server reads refreshToken from cookie
+          { withCredentials: true } // Send cookies
         );
 
-        const { token, refreshToken: newRefreshToken } = response.data;
-
-        // Store new tokens
-        localStorage.setItem('token', token);
-        if (newRefreshToken) {
-          localStorage.setItem('refreshToken', newRefreshToken);
-        }
-
-        // Update user data
+        // Update user data in localStorage
         localStorage.setItem('user', JSON.stringify({
           userID: response.data.userID,
           userName: response.data.userName,
@@ -147,10 +130,9 @@ api.interceptors.response.use(
         }));
 
         // Notify all subscribers
-        onTokenRefreshed(token);
+        onTokenRefreshed('refreshed');
 
-        // Retry original request with new token
-        originalRequest.headers.Authorization = `Bearer ${token}`;
+        // Retry original request
         return api(originalRequest);
       } catch (refreshError) {
         // Refresh failed, logout user
@@ -173,16 +155,13 @@ export const authAPI = {
     return response.data;
   },
 
-  refresh: async (refreshToken: string): Promise<LoginResponse> => {
-    const response = await axios.post<LoginResponse>(
-      `${API_BASE_URL}/api/Auth/refresh`,
-      { refreshToken }
-    );
+  refresh: async (): Promise<LoginResponse> => {
+    const response = await api.post<LoginResponse>('/api/Auth/refresh');
     return response.data;
   },
 
-  revoke: async (refreshToken: string): Promise<void> => {
-    await api.post('/api/Auth/revoke', { refreshToken });
+  revoke: async (): Promise<void> => {
+    await api.post('/api/Auth/revoke');
   },
   
   getCurrentUser: async (): Promise<User | null> => {
@@ -190,19 +169,38 @@ export const authAPI = {
     return userStr ? JSON.parse(userStr) : null;
   },
   
-  logout: () => {
-    const refreshToken = localStorage.getItem('refreshToken');
-    
-    // Revoke refresh token on server
-    if (refreshToken) {
-      authAPI.revoke(refreshToken).catch(() => {
-        // Ignore errors during logout
-      });
+  /**
+   * Validate session and get user info from JWT token
+   * This ensures localStorage is in sync with actual token
+   */
+  validateSession: async (): Promise<User | null> => {
+    try {
+      const response = await api.get<User>('/api/Auth/validate-session');
+      
+      // Compare with localStorage
+      const localUser = await authAPI.getCurrentUser();
+      
+      if (localUser && localUser.userID !== response.data.userID) {
+        console.error('?? SECURITY: localStorage userID mismatch with token!');
+        console.error(`Token: ${response.data.userID}, localStorage: ${localUser.userID}`);
+        
+        // Update localStorage with correct data from token
+        localStorage.setItem('user', JSON.stringify(response.data));
+      }
+      
+      return response.data;
+    } catch (error) {
+      console.error('Session validation failed:', error);
+      return null;
     }
+  },
+  
+  logout: () => {
+    // Revoke refresh token on server (will clear cookies)
+    authAPI.revoke().catch(() => {
+      // Ignore errors during logout
+    });
 
-    // Clear local storage
-    localStorage.removeItem('token');
-    localStorage.removeItem('refreshToken');
     localStorage.removeItem('user');
   },
 };

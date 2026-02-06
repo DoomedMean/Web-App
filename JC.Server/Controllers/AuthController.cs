@@ -25,31 +25,77 @@ namespace JC.Server.Controllers
             var loginResult = await _authService.LoginAsync(dto, ipAddress);
             if (loginResult == null) return Unauthorized(new { message = "Invalid username or password" });
             if (!loginResult.IsActive) return Forbid();
-            return Ok(loginResult);
+            
+            // If login requires confirmation, don't set cookies yet
+            if (loginResult.RequiresConfirmation)
+            {
+                return Ok(loginResult);
+            }
+            
+            // Set HttpOnly cookies for tokens
+            SetAuthCookies(loginResult.Token, loginResult.RefreshToken);
+            
+            return Ok(new 
+            {
+                loginResult.UserID,
+                loginResult.UserName,
+                loginResult.RoleID,
+                loginResult.RoleName,
+                loginResult.IsActive,
+                loginResult.RequiresConfirmation,
+                loginResult.WarningMessage,
+                loginResult.LastActiveSessionAt,
+                loginResult.LastActiveSessionIp
+            });
         }
 
         [HttpPost("refresh")]
         [AllowAnonymous]
-        public async Task<IActionResult> Refresh([FromBody] RefreshDto dto)
+        public async Task<IActionResult> Refresh()
         {
+            var refreshToken = Request.Cookies["refreshToken"];
+            
+            if (string.IsNullOrEmpty(refreshToken))
+            {
+                return Unauthorized(new { message = "No refresh token provided" });
+            }
+            
             var ipAddress = HttpContext.Connection.RemoteIpAddress?.ToString();
-            var result = await _authService.RefreshTokenAsync(dto.RefreshToken, ipAddress);
+            var result = await _authService.RefreshTokenAsync(refreshToken, ipAddress);
             
             if (result == null)
             {
                 return Unauthorized(new { message = "Invalid or expired refresh token" });
             }
 
-            return Ok(result);
+            SetAuthCookies(result.Token, result.RefreshToken);
+
+            return Ok(new 
+            {
+                result.UserID,
+                result.UserName,
+                result.RoleID,
+                result.RoleName,
+                result.IsActive
+            });
         }
 
         [HttpPost("revoke")]
         [AllowAnonymous]
-        public async Task<IActionResult> Revoke([FromBody] RefreshDto dto)
+        public async Task<IActionResult> Revoke()
         {
-            var ipAddress = HttpContext.Connection.RemoteIpAddress?.ToString();
-            await _authService.RevokeTokenAsync(dto.RefreshToken, ipAddress);
-            return Ok(new { message = "Token revoked successfully" });
+            var refreshToken = Request.Cookies["refreshToken"];
+            
+            if (!string.IsNullOrEmpty(refreshToken))
+            {
+                var ipAddress = HttpContext.Connection.RemoteIpAddress?.ToString();
+                await _authService.RevokeTokenAsync(refreshToken, ipAddress);
+            }
+            
+            // Clear cookies
+            ClearAuthCookies();
+            
+            return Ok(new { message = "Logged out successfully" });
         }
 
         [HttpPost("logout-all-devices")]
@@ -69,7 +115,61 @@ namespace JC.Server.Controllers
             
             await refreshTokenRepo.RevokeAllByUserIdAsync(userId, ipAddress);
             
+            // Clear cookies
+            ClearAuthCookies();
+            
             return Ok(new { message = "All devices logged out successfully" });
+        }
+        
+        private void SetAuthCookies(string accessToken, string? refreshToken)
+        {
+            var jwtSettings = _configuration.GetSection("JwtSettings");
+            var accessTokenExpMinutes = int.Parse(jwtSettings["AccessTokenExpirationMinutes"] ?? "60");
+            var refreshTokenExpDays = int.Parse(jwtSettings["RefreshTokenExpirationDays"] ?? "7");
+            
+            // Set access token cookie (matches JWT token expiry)
+            Response.Cookies.Append("token", accessToken, new CookieOptions
+            {
+                HttpOnly = true,
+                Secure = false, // Allow HTTP (no certificate issues)
+                SameSite = SameSiteMode.Lax, // Works when both frontend & API use same origin
+                Expires = DateTimeOffset.UtcNow.AddMinutes(accessTokenExpMinutes),
+                Path = "/"
+            });
+            
+            // Set refresh token cookie if provided (matches refresh token expiry)
+            if (!string.IsNullOrEmpty(refreshToken))
+            {
+                Response.Cookies.Append("refreshToken", refreshToken, new CookieOptions
+                {
+                    HttpOnly = true,
+                    Secure = false, // Allow HTTP (no certificate issues)
+                    SameSite = SameSiteMode.Lax, // Works when both frontend & API use same origin
+                    Expires = DateTimeOffset.UtcNow.AddDays(refreshTokenExpDays),
+                    Path = "/"
+                });
+            }
+        }
+        
+        private void ClearAuthCookies()
+        {
+            var isDevelopment = Environment.GetEnvironmentVariable("ASPNETCORE_ENVIRONMENT") == "Development";
+            
+            Response.Cookies.Delete("token", new CookieOptions
+            {
+                HttpOnly = true,
+                Secure = !isDevelopment,
+                SameSite = SameSiteMode.Lax,
+                Path = "/"
+            });
+            
+            Response.Cookies.Delete("refreshToken", new CookieOptions
+            {
+                HttpOnly = true,
+                Secure = !isDevelopment,
+                SameSite = SameSiteMode.Lax,
+                Path = "/"
+            });
         }
 
 #if DEBUG
@@ -124,5 +224,38 @@ namespace JC.Server.Controllers
             });
         }
 #endif
+
+        /// <summary>
+        /// Validate current session and return user info from token
+        /// This ensures localStorage userID matches token userID
+        /// </summary>
+        [HttpGet("validate-session")]
+        [Authorize]
+        public IActionResult ValidateSession()
+        {
+            // Extract user info from JWT token claims
+            var userIdClaim = User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value 
+                ?? User.FindFirst("sub")?.Value;
+            var userNameClaim = User.FindFirst(System.Security.Claims.ClaimTypes.Name)?.Value 
+                ?? User.FindFirst(System.IdentityModel.Tokens.Jwt.JwtRegisteredClaimNames.UniqueName)?.Value;
+            var roleIdClaim = User.FindFirst("RoleId")?.Value;
+            var roleClaim = User.FindFirst(System.Security.Claims.ClaimTypes.Role)?.Value;
+            
+            if (!int.TryParse(userIdClaim, out var userId))
+            {
+                return Unauthorized(new { message = "Invalid token" });
+            }
+            
+            // Return user info from token
+            return Ok(new
+            {
+                userID = userId,
+                userName = userNameClaim,
+                roleID = int.TryParse(roleIdClaim, out var roleId) ? roleId : 0,
+                roleName = roleClaim,
+                isActive = true,
+                message = "Session valid"
+            });
+        }
     }
 }

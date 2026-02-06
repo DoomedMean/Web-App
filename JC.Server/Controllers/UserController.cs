@@ -33,6 +33,7 @@ namespace JC.Server.Controllers
             return Ok(user);
         }
 
+        // POST: api/User
         [HttpPost]
         public async Task<IActionResult> Create([FromBody] CreateUserDto dto)
         {

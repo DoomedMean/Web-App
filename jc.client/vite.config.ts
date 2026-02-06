@@ -9,6 +9,22 @@ export default defineConfig({
     port: 60404,
     hmr: {
       overlay: true
+    },
+    // Proxy API requests to backend server
+    // CRITICAL: Must configure cookie handling for authentication to work!
+    proxy: {
+      '/api': {
+        target: 'http://localhost:5142',
+        changeOrigin: false, // Preserve original Host header
+        secure: false,
+        // CRITICAL: Rewrite cookies so they work through the proxy
+        cookieDomainRewrite: {
+          '*': '' // Remove domain from cookies (makes them work for any domain)
+        },
+        cookiePathRewrite: {
+          '*': '/' // Ensure cookies are valid for root path
+        },
+      }
     }
   },
   build: {

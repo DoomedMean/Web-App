@@ -53,8 +53,7 @@ function Login() {
         return;
       }
       
-      if (response.userID && response.token) {
-        localStorage.setItem('token', response.token);
+      if (response.userID) {
         localStorage.setItem('user', JSON.stringify({
           userID: response.userID,
           userName: response.userName,
@@ -62,9 +61,6 @@ function Login() {
           roleName: response.roleName,
           isActive: response.isActive
         }));
-        if (response.refreshToken) {
-          localStorage.setItem('refreshToken', response.refreshToken);
-        }
         navigate('/home');
       } else {
         setError('Login failed');
@@ -99,9 +95,7 @@ function Login() {
       isActive: true
     };
     
-    const mockToken = 'dev-bypass-token-' + Date.now();
-    
-    localStorage.setItem('token', mockToken);
+    // Store only user info (no token needed for dev bypass)
     localStorage.setItem('user', JSON.stringify(mockUser));
     navigate('/home');
   };
