@@ -18,12 +18,27 @@ namespace JC.Server.Services
         public string GenerateAccessToken(int userId, string userName, int roleId, string roleName, string? refreshTokenId = null, string? ipAddress = null)
         {
             var jwtSettings = _configuration.GetSection("JwtSettings");
-            var secretKey = jwtSettings["SecretKey"];
+            
+            // Read secret key from environment variable first, then fallback to appsettings
+            var secretKey = _configuration["SecretKey"];
+            if (string.IsNullOrWhiteSpace(secretKey))
+            {
+                secretKey = jwtSettings["SecretKey"];
+            }
+            
             var issuer = jwtSettings["Issuer"];
             var audience = jwtSettings["Audience"];
             var expirationMinutes = int.Parse(jwtSettings["AccessTokenExpirationMinutes"] ?? "15");
 
-            var key = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(secretKey!));
+            // Validate secret key before using it
+            if (string.IsNullOrWhiteSpace(secretKey))
+            {
+                throw new InvalidOperationException(
+                    "JWT SecretKey is not configured! " +
+                    "Please set it in appsettings.json or as an environment variable 'SecretKey'.");
+            }
+
+            var key = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(secretKey));
             var credentials = new SigningCredentials(key, SecurityAlgorithms.HmacSha256);
 
             var claims = new List<Claim>
@@ -72,7 +87,21 @@ namespace JC.Server.Services
         public ClaimsPrincipal? GetPrincipalFromExpiredToken(string token)
         {
             var jwtSettings = _configuration.GetSection("JwtSettings");
-            var secretKey = jwtSettings["SecretKey"];
+            
+            // Read secret key from environment variable first, then fallback to appsettings
+            var secretKey = _configuration["SecretKey"];
+            if (string.IsNullOrWhiteSpace(secretKey))
+            {
+                secretKey = jwtSettings["SecretKey"];
+            }
+
+            // Validate secret key before using it
+            if (string.IsNullOrWhiteSpace(secretKey))
+            {
+                throw new InvalidOperationException(
+                    "JWT SecretKey is not configured! " +
+                    "Please set it in appsettings.json or as an environment variable 'SecretKey'.");
+            }
 
             var tokenValidationParameters = new TokenValidationParameters
             {
@@ -82,7 +111,7 @@ namespace JC.Server.Services
                 ValidateIssuerSigningKey = true,
                 ValidIssuer = jwtSettings["Issuer"],
                 ValidAudience = jwtSettings["Audience"],
-                IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(secretKey!))
+                IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(secretKey))
             };
 
             var tokenHandler = new JwtSecurityTokenHandler();

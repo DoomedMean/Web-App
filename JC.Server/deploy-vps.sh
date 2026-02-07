@@ -126,7 +126,7 @@ echo ""
 cat > $CONFIG_DIR/production.env <<EOF
 ASPNETCORE_ENVIRONMENT=Production
 ASPNETCORE_URLS=http://localhost:5000
-JwtSettings__SecretKey=$SECRET_KEY
+SecretKey=$SECRET_KEY
 JwtSettings__Issuer=JCSystem
 JwtSettings__Audience=JCSystemClient
 JwtSettings__AccessTokenExpirationMinutes=15

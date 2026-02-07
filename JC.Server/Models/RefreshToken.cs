@@ -1,4 +1,5 @@
-using System;
+﻿using System;
+using System.Collections.Generic;
 using System.ComponentModel.DataAnnotations;
 using System.ComponentModel.DataAnnotations.Schema;
 using Microsoft.EntityFrameworkCore;
@@ -6,7 +7,10 @@ using Microsoft.EntityFrameworkCore;
 namespace JC.Server.Models;
 
 [Table("RefreshToken")]
-public class RefreshToken
+[Index("ExpiresAt", Name = "IX_RefreshToken_ExpiresAt")]
+[Index("Token", Name = "IX_RefreshToken_Token")]
+[Index("UserID", Name = "IX_RefreshToken_UserID")]
+public partial class RefreshToken
 {
     [Key]
     public int RefreshTokenID { get; set; }
@@ -41,8 +45,6 @@ public class RefreshToken
     public string? ReplacedByToken { get; set; }
 
     [ForeignKey("UserID")]
-    public virtual User? User { get; set; }
-
-    public bool IsExpired => DateTime.UtcNow >= ExpiresAt;
-    public bool IsActive => !IsRevoked && !IsExpired;
+    [InverseProperty("RefreshTokens")]
+    public virtual User User { get; set; } = null!;
 }

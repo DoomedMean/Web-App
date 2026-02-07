@@ -120,7 +120,7 @@ public class SystemHealthController : ControllerBase
             if (maxId == 0) maxId = 1;
 
             await _context.Database.ExecuteSqlRawAsync(
-                $"DBCC CHECKIDENT ('RefreshToken', RESEED, {maxId})");
+                $"DBCC CHECKIDENT ('RefreshToken', RESEED, {0})", maxId);
 
             _logger.LogWarning("IDENTITY manually reseeded to {NewSeed} by admin", maxId + 1);
 

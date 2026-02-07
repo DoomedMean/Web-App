@@ -38,6 +38,9 @@ public partial class User
     [Unicode(false)]
     public string UpdatedBy { get; set; } = null!;
 
+    [InverseProperty("User")]
+    public virtual ICollection<RefreshToken> RefreshTokens { get; set; } = new List<RefreshToken>();
+
     [ForeignKey("RoleID")]
     [InverseProperty("Users")]
     public virtual Role Role { get; set; } = null!;

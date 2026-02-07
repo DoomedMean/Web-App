@@ -42,7 +42,7 @@ namespace JC.Server.Modules.Users
             }
 
             var now = DateTime.UtcNow;
-            var currentUserId = _currentUser.UserId;
+            var currentUserName = _currentUser.GetUserName();
 
             var user = new User
             {
@@ -51,9 +51,9 @@ namespace JC.Server.Modules.Users
                 RoleID = dto.RoleID,
                 isActive = dto.IsActive,
                 CreatedAt = now,
-                CreatedBy = currentUserId,
+                CreatedBy = currentUserName,
                 UpdatedAt = now,
-                UpdatedBy = currentUserId,
+                UpdatedBy = currentUserName,
             };
 
             await _repo.AddAsync(user);
@@ -85,7 +85,7 @@ namespace JC.Server.Modules.Users
             user.RoleID = dto.RoleID ?? user.RoleID;
             user.isActive = dto.IsActive ?? user.isActive;
             user.UpdatedAt = DateTime.UtcNow;
-            user.UpdatedBy = _currentUser.UserId;
+            user.UpdatedBy = _currentUser.GetUserName();
 
             await _repo.UpdateAsync(user);
         }
@@ -125,12 +125,12 @@ namespace JC.Server.Modules.Users
                 throw new InvalidOperationException("New password must be different from current password");
             }
 
-            var currentUserId = _currentUser.UserId;
+            var currentUserName = _currentUser.GetUserName();
 
             // Update password
             user.Password = HashPassword(dto.NewPassword);
             user.UpdatedAt = DateTime.UtcNow;
-            user.UpdatedBy = currentUserId;
+            user.UpdatedBy = currentUserName;
 
             await _repo.UpdateAsync(user);
         }
@@ -155,7 +155,7 @@ namespace JC.Server.Modules.Users
             // Update password
             user.Password = HashPassword(dto.NewPassword);
             user.UpdatedAt = DateTime.UtcNow;
-            user.UpdatedBy = _currentUser.UserId;
+            user.UpdatedBy = _currentUser.GetUserName();
 
             await _repo.UpdateAsync(user);
         }

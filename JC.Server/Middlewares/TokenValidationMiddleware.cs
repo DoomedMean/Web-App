@@ -42,7 +42,7 @@ namespace JC.Server.Middlewares
                         // Check if THIS SPECIFIC refresh token is still active
                         var specificToken = await refreshTokenRepo.GetByTokenAsync(refreshTokenIdClaim);
                         
-                        if (specificToken == null || !specificToken.IsActive)
+                        if (specificToken == null || specificToken.IsRevoked)
                         {
                             
                             // Check if token was replaced (force login from another device)

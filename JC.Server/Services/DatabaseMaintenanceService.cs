@@ -114,7 +114,7 @@ public class DatabaseMaintenanceService : BackgroundService
 
         // Reseed IDENTITY ke max ID + 1
         await context.Database.ExecuteSqlRawAsync(
-            $"DBCC CHECKIDENT ('RefreshToken', RESEED, {maxId})");
+            $"DBCC CHECKIDENT ('RefreshToken', RESEED, {0})", maxId);
 
         _logger.LogInformation("IDENTITY reseeded to {NewSeed}", maxId + 1);
     }
@@ -153,7 +153,7 @@ public class DatabaseMaintenanceService : BackgroundService
                 index.IndexName, index.Fragmentation);
 
             await context.Database.ExecuteSqlRawAsync(
-                $"ALTER INDEX [{index.IndexName}] ON RefreshToken REBUILD");
+                $"ALTER INDEX [{0}] ON RefreshToken REBUILD", index.IndexName);
         }
 
         if (fragmentedIndexes.Count > 0)

@@ -110,7 +110,7 @@ namespace JC.Server.Modules.Auths
             var token = await _refreshTokenRepo.GetByTokenAsync(refreshToken);
 
             // Validate refresh token
-            if (token == null || !token.IsActive)
+            if (token == null || token.IsRevoked)
             {
                 return null;
             }

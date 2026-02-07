@@ -51,7 +51,7 @@ namespace JC.Server.Modules.Auths
         public async Task RevokeAsync(string token, string? revokedByIp = null)
         {
             var refreshToken = await GetByTokenAsync(token);
-            if (refreshToken != null && refreshToken.IsActive)
+            if (refreshToken != null && !refreshToken.IsRevoked)
             {
                 refreshToken.IsRevoked = true;
                 refreshToken.RevokedAt = DateTime.UtcNow;
