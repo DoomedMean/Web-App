@@ -123,16 +123,25 @@ namespace JC.Server.Controllers
         
         private void SetAuthCookies(string accessToken, string? refreshToken)
         {
+            var isDevelopment = Environment.GetEnvironmentVariable("ASPNETCORE_ENVIRONMENT") == "Development";
             var jwtSettings = _configuration.GetSection("JwtSettings");
             var accessTokenExpMinutes = int.Parse(jwtSettings["AccessTokenExpirationMinutes"] ?? "60");
             var refreshTokenExpDays = int.Parse(jwtSettings["RefreshTokenExpirationDays"] ?? "7");
+            
+            // Detect if running behind a proxy (like ngrok)
+            var isSecure = HttpContext.Request.IsHttps || 
+                           HttpContext.Request.Headers["X-Forwarded-Proto"].ToString().Equals("https", StringComparison.OrdinalIgnoreCase);
+            
+            // In development: use Lax (works on HTTP), in production: use None with Secure (for cross-origin)
+            var sameSiteMode = isDevelopment ? SameSiteMode.Lax : SameSiteMode.None; // Required for cross-origin with credentials (ngrok scenarios)
+            var secureFlag = isDevelopment ? false : isSecure;
             
             // Set access token cookie (matches JWT token expiry)
             Response.Cookies.Append("token", accessToken, new CookieOptions
             {
                 HttpOnly = true,
-                Secure = false, // Allow HTTP (no certificate issues)
-                SameSite = SameSiteMode.Lax, // Works when both frontend & API use same origin
+                Secure = secureFlag,
+                SameSite = sameSiteMode,
                 Expires = DateTimeOffset.UtcNow.AddMinutes(accessTokenExpMinutes),
                 Path = "/"
             });
@@ -143,8 +152,8 @@ namespace JC.Server.Controllers
                 Response.Cookies.Append("refreshToken", refreshToken, new CookieOptions
                 {
                     HttpOnly = true,
-                    Secure = false, // Allow HTTP (no certificate issues)
-                    SameSite = SameSiteMode.Lax, // Works when both frontend & API use same origin
+                    Secure = secureFlag,
+                    SameSite = sameSiteMode,
                     Expires = DateTimeOffset.UtcNow.AddDays(refreshTokenExpDays),
                     Path = "/"
                 });
@@ -155,19 +164,27 @@ namespace JC.Server.Controllers
         {
             var isDevelopment = Environment.GetEnvironmentVariable("ASPNETCORE_ENVIRONMENT") == "Development";
             
+            // Detect if running behind a proxy (like ngrok)
+            var isSecure = HttpContext.Request.IsHttps || 
+                           HttpContext.Request.Headers["X-Forwarded-Proto"].ToString().Equals("https", StringComparison.OrdinalIgnoreCase);
+            
             Response.Cookies.Delete("token", new CookieOptions
             {
                 HttpOnly = true,
-                Secure = !isDevelopment,
-                SameSite = SameSiteMode.Lax,
+                //Secure = !isDevelopment,
+                //SameSite = SameSiteMode.Lax,
+                Secure = isSecure,
+                SameSite = SameSiteMode.None, // Match the setting used when cookie was created
                 Path = "/"
             });
             
             Response.Cookies.Delete("refreshToken", new CookieOptions
             {
                 HttpOnly = true,
-                Secure = !isDevelopment,
-                SameSite = SameSiteMode.Lax,
+                //Secure = !isDevelopment,
+                //SameSite = SameSiteMode.Lax,
+                Secure = isSecure,
+                SameSite = SameSiteMode.None, // Match the setting used when cookie was created
                 Path = "/"
             });
         }

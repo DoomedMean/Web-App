@@ -21,7 +21,7 @@ function ItemConditionMaster() {
   useEffect(() => { loadItemConditions(); }, []);
   useEffect(() => {
     const filtered = searchTerm
-      ? itemConditions.filter(ic => ic.conditionName.toLowerCase().includes(searchTerm.toLowerCase()))
+        ? itemConditions.filter(ic => ic.itemConditionName.toLowerCase().includes(searchTerm.toLowerCase()))
       : itemConditions;
     setFilteredItemConditions(filtered);
   }, [searchTerm, itemConditions]);
@@ -48,7 +48,7 @@ function ItemConditionMaster() {
 
   const handleEdit = (itemCondition: ItemCondition) => {
     setEditingItemCondition(itemCondition);
-    setFormData({ conditionName: itemCondition.conditionName, description: itemCondition.description || '' });
+    setFormData({ conditionName: itemCondition.itemConditionName, description: itemCondition.description || '' });
     setShowModal(true);
   };
 
@@ -127,7 +127,7 @@ function ItemConditionMaster() {
                   ) : (
                     filteredItemConditions.map((itemCondition) => (
                       <TableRow key={itemCondition.itemConditionID} hover>
-                        <TableCell>{itemCondition.conditionName}</TableCell>
+                        <TableCell>{itemCondition.itemConditionName}</TableCell>
                         <TableCell>{itemCondition.description || '-'}</TableCell>
                         <TableCell align="right">
                           <IconButton color="primary" onClick={() => handleEdit(itemCondition)} size="small"><EditIcon /></IconButton>
@@ -147,7 +147,7 @@ function ItemConditionMaster() {
                   {filteredItemConditions.map((itemCondition) => (
                     <Card key={itemCondition.itemConditionID} variant="outlined">
                       <CardContent>
-                        <Typography variant="h6" sx={{ mb: 1 }}>{itemCondition.conditionName}</Typography>
+                        <Typography variant="h6" sx={{ mb: 1 }}>{itemCondition.itemConditionName}</Typography>
                         {itemCondition.description && <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>{itemCondition.description}</Typography>}
                         <Box sx={{ display: 'flex', gap: 1 }}>
                           <Button variant="outlined" size="small" startIcon={<EditIcon />} onClick={() => handleEdit(itemCondition)} fullWidth>Edit</Button>

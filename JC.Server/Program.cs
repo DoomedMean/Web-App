@@ -2,11 +2,23 @@ using JC.Server.Data;
 using JC.Server.Middlewares;
 using JC.Server.Services;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
-using System.Text;
 using Serilog;
 using Serilog.Events;
+using System.Text;
+
+// Helper method to get MongoDB connection string (environment variable or appsettings)
+static string GetMongoConnectionString(IConfiguration configuration)
+{
+    var mongoConnectionString = configuration["JCLog"];
+    if (string.IsNullOrWhiteSpace(mongoConnectionString))
+    {
+        mongoConnectionString = configuration["MongoDB:ConnectionStrings"];
+    }
+    return mongoConnectionString ?? string.Empty;
+}
 
 // Configure Serilog BEFORE creating the builder (Bootstrap logger - Console + File)
 Log.Logger = new LoggerConfiguration()
@@ -50,10 +62,10 @@ try
             outputTemplate: "[{Timestamp:yyyy-MM-dd HH:mm:ss} {Level:u3}] {Message:lj}{NewLine}{Exception}"
         )
         .WriteTo.MongoDB(
-            databaseUrl: context.Configuration["MongoDB:ConnectionString"] + "/" + context.Configuration["MongoDB:DatabaseName"],
+            databaseUrl: GetMongoConnectionString(context.Configuration) + "/" + context.Configuration["MongoDB:DatabaseName"],
             collectionName: context.Configuration["MongoDB:CollectionName"] ?? "ApplicationLogs",
-            batchPostingLimit: 10,  // Flush after just 5 logs (default is 50)
-            period: TimeSpan.FromSeconds(2)  // Flush every 1 second (default is 2)
+            batchPostingLimit: 10,  // Flush after just 10 logs (default is 50)
+            period: TimeSpan.FromSeconds(2)  // Flush every 2 seconds (default is 2)
         )
     );
     
@@ -62,7 +74,20 @@ try
     // Test MongoDB Connection
     try
     {
-        var mongoConnectionString = builder.Configuration["MongoDB:ConnectionString"];
+        // Read MongoDB connection string from environment variable or configuration
+        // Priority: Environment Variable (JCLog) > appsettings
+        var mongoConnectionString = builder.Configuration["JCLog"];
+        if (string.IsNullOrWhiteSpace(mongoConnectionString))
+        {
+            // Fallback to appsettings configuration
+            mongoConnectionString = builder.Configuration["MongoDB:ConnectionStrings"];
+            Log.Information("MongoDB Configuration - Using appsettings");
+        }
+        else
+        {
+            Log.Information("MongoDB Configuration - Using environment variable (JCLog)");
+        }
+        
         var mongoDatabase = builder.Configuration["MongoDB:DatabaseName"];
         
         Log.Information("Conneting to MongoDB...");
@@ -81,20 +106,36 @@ try
         Log.Warning(ex, "MongoDB connection failed - Logs will only go to Console and File");
     }
     
-    var activeKey = builder.Configuration.GetConnectionString("Active");
-if (string.IsNullOrWhiteSpace(activeKey))
-{
-    Log.Fatal("Connection string 'Active' key is missing in setting");
-    throw new InvalidOperationException($"Connection string for key '{activeKey}' is missing in setting");
-}
+    // Read connection string from environment variable or configuration
+    // Priority: Environment Variable (JC) > appsettings
+    var connectionString = builder.Configuration["JC"];
+    if (string.IsNullOrWhiteSpace(connectionString))
+    {
+        // Fallback to appsettings configuration
+        var activeKey = builder.Configuration.GetConnectionString("Active");
+        if (string.IsNullOrWhiteSpace(activeKey))
+        {
+            Log.Fatal("Connection string 'Active' key is missing in setting");
+            throw new InvalidOperationException("Connection string 'Active' key is missing in configuration");
+        }
+        connectionString = builder.Configuration.GetConnectionString(activeKey);
+        Log.Information("Database Configuration - Using appsettings");
+    }
+    else
+    {
+        Log.Information("Database Configuration - Using environment variable (JC)");
+    }
 
-Log.Information("Database Configuration - Active Key: {ActiveKey}", activeKey);
+    if (string.IsNullOrWhiteSpace(connectionString))
+    {
+        Log.Fatal("Connection string is missing or empty");
+        throw new InvalidOperationException("Connection string is missing or empty");
+    }
 
-// Add services to the container.
-builder.Services.AddDbContext<AppDbContext>(options =>
-{
-    var connectionString = builder.Configuration.GetConnectionString(activeKey);
-    Log.Information("Configuring Application Database");
+    // Add services to the container.
+    builder.Services.AddDbContext<AppDbContext>(options =>
+    {
+        Log.Information("Configuring Application Database");
     
     options.UseSqlServer(connectionString,
         sqlOptions => sqlOptions.EnableRetryOnFailure());
@@ -104,8 +145,20 @@ builder.Services.AddDbContext<AppDbContext>(options =>
 builder.Services.AddControllers();
 
 // Get JWT Settings
+// Priority: Environment Variable (SecretKey) > appsettings
 var jwtSettings = builder.Configuration.GetSection("JwtSettings");
-var secretKey = jwtSettings["SecretKey"];
+var secretKey = builder.Configuration["SecretKey"];
+if (string.IsNullOrWhiteSpace(secretKey))
+{
+    // Fallback to appsettings
+    secretKey = jwtSettings["SecretKey"];
+    Log.Information("JWT Configuration - Using appsettings");
+}
+else
+{
+    Log.Information("JWT Configuration - Using environment variable (SecretKey)");
+}
+
 var issuer = jwtSettings["Issuer"];
 var audience = jwtSettings["Audience"];
 
@@ -122,7 +175,7 @@ if (string.IsNullOrWhiteSpace(secretKey))
 builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
     .AddJwtBearer(options =>
     {
-        options.RequireHttpsMetadata = false;
+        options.RequireHttpsMetadata = true;
         options.SaveToken = true;
         options.TokenValidationParameters = new TokenValidationParameters
         {
@@ -182,29 +235,31 @@ builder.Services.AddCors(options =>
                     .AllowCredentials() // Required for cookies
                     .AllowAnyHeader()
                     .AllowAnyMethod();
-                
-                // Option 2: Explicit origins (uncomment if you want more control)
-                // policy
-                //     .WithOrigins(
-                //         "http://localhost:5173",       // React dev server (HTTP)
-                //         "https://localhost:7017",      // API server (HTTPS)
-                //         "http://192.168.1.7:5173",     // Mobile access
-                //         "https://192.168.1.7:7017"     // Mobile HTTPS
-                //     )
-                //     .AllowCredentials()
-                //     .AllowAnyHeader()
-                //     .AllowAnyMethod();
+
+                //Option 2: Explicit origins(uncomment if you want more control)
+                //policy
+                    //.WithOrigins(
+                        //"http://localhost:5173",       // React dev server (HTTP)
+                        //"https://localhost:7017",      // API server (HTTPS)
+                        //"http://192.168.1.7:5173",     // Mobile access
+                        //"https://192.168.1.7:7017"     // Mobile HTTPS
+                    //)
+                    //.AllowCredentials()
+                    //.AllowAnyHeader()
+                    //.AllowAnyMethod();
             }
             else
             {
+                // Production: Allow ngrok and specific domains
                 policy
-                    .WithOrigins(
-                        "https://yourdomain.com",
-                        "https://www.yourdomain.com"
-                    )
+                    .SetIsOriginAllowed(origin => 
+                        origin.EndsWith(".ngrok-free.dev") || 
+                        origin.EndsWith(".ngrok.io") ||
+                        origin.EndsWith(".ngrok-free.app"))
                     .AllowCredentials() // Required for cookies
                     .AllowAnyHeader()
-                    .AllowAnyMethod();
+                    .AllowAnyMethod()
+                    .WithExposedHeaders("Content-Disposition");
             }
         });
 });
@@ -258,9 +313,17 @@ if (app.Environment.IsDevelopment())
     Log.Information("Development mode: OpenAPI enabled");
 }
 
+app.UseForwardedHeaders(new ForwardedHeadersOptions
+{
+    ForwardedHeaders =
+        ForwardedHeaders.XForwardedFor |
+        ForwardedHeaders.XForwardedProto
+});
+
 // Only use HTTPS redirection in production
 if (!app.Environment.IsDevelopment())
 {
+    //app.UseHsts();
     app.UseHttpsRedirection();
     Log.Information("Production mode: HTTPS redirection enabled");
 }

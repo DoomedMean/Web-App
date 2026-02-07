@@ -65,9 +65,20 @@ api.interceptors.response.use(
       const { code, details } = error.response.data;
       
       // Logout handler - will be called after user clicks OK on notification
-      const handleLogoutAndRedirect = () => {
-        authAPI.logout();
-        window.location.href = '/';
+      const handleLogoutAndRedirect = async () => {
+        try {
+          // Clear cookies on server
+          await authAPI.revoke();
+        } catch (err) {
+          // Ignore errors during logout
+          console.error('Revoke failed, but continuing with logout:', err);
+        } finally {
+          // Clear local storage
+          localStorage.removeItem('user');
+          
+          // Force redirect to login page
+          window.location.replace('/');
+        }
       };
       
       // Handle different session termination scenarios
@@ -89,7 +100,7 @@ api.interceptors.response.use(
           
         default:
           // Unknown code, logout immediately
-          handleLogoutAndRedirect();
+          await handleLogoutAndRedirect();
           break;
       }
       
@@ -133,8 +144,9 @@ api.interceptors.response.use(
         return api(originalRequest);
       } catch (refreshError) {
         // Refresh failed, logout user
-        authAPI.logout();
-        window.location.href = '/';
+        await authAPI.logout();
+        // Use replace instead of href to prevent back button issues
+        window.location.replace('/');
         return Promise.reject(refreshError);
       } finally {
         isRefreshing = false;
@@ -192,13 +204,17 @@ export const authAPI = {
     }
   },
   
-  logout: () => {
-    // Revoke refresh token on server (will clear cookies)
-    authAPI.revoke().catch(() => {
+  logout: async () => {
+    try {
+      // Revoke refresh token on server (will clear cookies)
+      await authAPI.revoke();
+    } catch (error) {
       // Ignore errors during logout
-    });
-
-    localStorage.removeItem('user');
+      console.error('Revoke failed during logout:', error);
+    } finally {
+      // Always clear localStorage
+      localStorage.removeItem('user');
+    }
   },
 };
 

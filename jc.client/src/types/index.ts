@@ -82,6 +82,7 @@ export interface Reason {
   reasonCode: string;
   reasonName: string;
   reasonType: string;
+  description?: string;
   updatedAt?: string;
   updatedBy?: string;
 }
@@ -96,6 +97,7 @@ export interface Category {
 
 export interface Customer {
   customerID: number;
+  customerCode: string;
   customerName: string;
   description?: string;
   isActive: boolean;
@@ -109,6 +111,7 @@ export interface ItemCondition {
   itemConditionID: number;
   itemConditionCode: string;
   itemConditionName: string;
+  description?: string;
   updatedAt?: string;
   updatedBy?: string;
 }
@@ -117,6 +120,7 @@ export interface TransactionType {
   transactionTypeID: number;
   transactionTypeCode: string;
   transactionTypeName: string;
+  description?: string;
   affectStock: boolean;
   createdAt?: string;
   createdBy?: string;
