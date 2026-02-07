@@ -125,7 +125,7 @@ namespace JC.Server.Controllers
         {
             var isDevelopment = Environment.GetEnvironmentVariable("ASPNETCORE_ENVIRONMENT") == "Development";
             var jwtSettings = _configuration.GetSection("JwtSettings");
-            var accessTokenExpMinutes = int.Parse(jwtSettings["AccessTokenExpirationMinutes"] ?? "60");
+            var accessTokenExpMinutes = int.Parse(jwtSettings["AccessTokenExpirationMinutes"] ?? "15");
             var refreshTokenExpDays = int.Parse(jwtSettings["RefreshTokenExpirationDays"] ?? "7");
             
             // Detect if running behind a proxy (like ngrok)

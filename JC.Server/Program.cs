@@ -15,7 +15,11 @@ static string GetMongoConnectionString(IConfiguration configuration)
     var mongoConnectionString = configuration["JCLog"];
     if (string.IsNullOrWhiteSpace(mongoConnectionString))
     {
-        mongoConnectionString = configuration["MongoDB:ConnectionStrings"];
+        var activeKey = configuration["MongoDB:ConnectionStrings:Active"];
+        if (!string.IsNullOrWhiteSpace(activeKey))
+        {
+            mongoConnectionString = configuration[$"MongoDB:ConnectionStrings:{activeKey}"];
+        }
     }
     return mongoConnectionString ?? string.Empty;
 }
@@ -40,7 +44,7 @@ try
     Log.Information("=== JC.Server Application Starting ===");
 
     var builder = WebApplication.CreateBuilder(args);
-    
+
     // Replace default logging with Serilog (Full configuration)
     builder.Host.UseSerilog((context, services, configuration) => configuration
         .MinimumLevel.Debug()
@@ -57,7 +61,7 @@ try
             )
         .WriteTo.File(
             path: "Logs/log-.log",
-            rollingInterval: RollingInterval.Day, 
+            rollingInterval: RollingInterval.Day,
             retainedFileCountLimit: 30,
             outputTemplate: "[{Timestamp:yyyy-MM-dd HH:mm:ss} {Level:u3}] {Message:lj}{NewLine}{Exception}"
         )
@@ -68,44 +72,38 @@ try
             period: TimeSpan.FromSeconds(2)  // Flush every 2 seconds (default is 2)
         )
     );
-    
+
     Log.Information("Serilog configured successfully");
-    
+
     // Test MongoDB Connection
     try
     {
         // Read MongoDB connection string from environment variable or configuration
         // Priority: Environment Variable (JCLog) > appsettings
-        var mongoConnectionString = builder.Configuration["JCLog"];
+        var mongoConnectionString = GetMongoConnectionString(builder.Configuration);
         if (string.IsNullOrWhiteSpace(mongoConnectionString))
         {
-            // Fallback to appsettings configuration
-            mongoConnectionString = builder.Configuration["MongoDB:ConnectionStrings"];
-            Log.Information("MongoDB Configuration - Using appsettings");
+            Log.Warning("MongoDB connection string not configured - skipping connection test");
         }
         else
         {
-            Log.Information("MongoDB Configuration - Using environment variable (JCLog)");
+            var mongoDatabase = builder.Configuration["MongoDB:DatabaseName"];
+
+            var mongoClient = new MongoDB.Driver.MongoClient(mongoConnectionString);
+            var database = mongoClient.GetDatabase(mongoDatabase);
+
+            // Simple ping to test connection
+            var pingCommand = new MongoDB.Bson.BsonDocument("ping", 1);
+            await database.RunCommandAsync<MongoDB.Bson.BsonDocument>(pingCommand);
+
+            Log.Information("MongoDB connection successful!");
         }
-        
-        var mongoDatabase = builder.Configuration["MongoDB:DatabaseName"];
-        
-        Log.Information("Conneting to MongoDB...");
-        
-        var mongoClient = new MongoDB.Driver.MongoClient(mongoConnectionString);
-        var database = mongoClient.GetDatabase(mongoDatabase);
-        
-        // Simple ping to test connection
-        var pingCommand = new MongoDB.Bson.BsonDocument("ping", 1);
-        await database.RunCommandAsync<MongoDB.Bson.BsonDocument>(pingCommand);
-        
-        Log.Information("MongoDB connection successful!");
     }
     catch (Exception ex)
     {
         Log.Warning(ex, "MongoDB connection failed - Logs will only go to Console and File");
     }
-    
+
     // Read connection string from environment variable or configuration
     // Priority: Environment Variable (JC) > appsettings
     var connectionString = builder.Configuration["JC"];
@@ -135,259 +133,257 @@ try
     // Add services to the container.
     builder.Services.AddDbContext<AppDbContext>(options =>
     {
-        Log.Information("Configuring Application Database");
-    
-    options.UseSqlServer(connectionString,
-        sqlOptions => sqlOptions.EnableRetryOnFailure());
-    //options.EnableSensitiveDataLogging(); //Comment this for Production
-});
-
-builder.Services.AddControllers();
-
-// Get JWT Settings
-// Priority: Environment Variable (SecretKey) > appsettings
-var jwtSettings = builder.Configuration.GetSection("JwtSettings");
-var secretKey = builder.Configuration["SecretKey"];
-if (string.IsNullOrWhiteSpace(secretKey))
-{
-    // Fallback to appsettings
-    secretKey = jwtSettings["SecretKey"];
-    Log.Information("JWT Configuration - Using appsettings");
-}
-else
-{
-    Log.Information("JWT Configuration - Using environment variable (SecretKey)");
-}
-
-var issuer = jwtSettings["Issuer"];
-var audience = jwtSettings["Audience"];
-
-// Validate JWT SecretKey
-if (string.IsNullOrWhiteSpace(secretKey))
-{
-    throw new InvalidOperationException(
-        "JWT SecretKey is not configured! " +
-        "Please set it in appsettings.Development.json for development " +
-        "or use Environment Variables for production.");
-}
-
-// Configure authentication with proper JWT validation
-builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
-    .AddJwtBearer(options =>
-    {
-        options.RequireHttpsMetadata = true;
-        options.SaveToken = true;
-        options.TokenValidationParameters = new TokenValidationParameters
-        {
-            ValidateIssuer = true,
-            ValidateAudience = true,
-            ValidateLifetime = true,
-            ValidateIssuerSigningKey = true,
-            ValidIssuer = issuer,
-            ValidAudience = audience,
-            IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(secretKey!)),
-            ClockSkew = TimeSpan.Zero
-        };
-        
-        options.Events = new JwtBearerEvents
-        {
-            OnMessageReceived = context =>
-            {
-                var token = context.Request.Cookies["token"];
-                
-                if (string.IsNullOrEmpty(token))
-                {
-                    var authHeader = context.Request.Headers["Authorization"].ToString();
-                    if (!string.IsNullOrEmpty(authHeader) && authHeader.StartsWith("Bearer "))
-                    {
-                        token = authHeader[7..].Trim();
-                    }
-                }
-                
-                if (!string.IsNullOrEmpty(token))
-                {
-                    context.Token = token;
-                }
-                
-                return Task.CompletedTask;
-            }
-        };
+        options.UseSqlServer(connectionString,
+            sqlOptions => sqlOptions.EnableRetryOnFailure());
+        //options.EnableSensitiveDataLogging(); //Comment this for Production
     });
-//// Register users repository and service
-//builder.Services.AddScoped<JC.Server.Modules.Users.IUserRepository, JC.Server.Modules.Users.UserRepository>();
-//builder.Services.AddScoped<JC.Server.Modules.Users.IUserService, JC.Server.Modules.Users.UserService>();
-//// Register roles repository and service
-//builder.Services.AddScoped<JC.Server.Modules.Roles.IRoleRepository, JC.Server.Modules.Roles.RoleRepository>();
-//builder.Services.AddScoped<JC.Server.Modules.Roles.IRoleService, JC.Server.Modules.Roles.RoleService>();
 
-builder.Services.AddModuleServices();
+    builder.Services.AddControllers();
 
-builder.Services.AddCors(options =>
-{
-    options.AddPolicy("AllowReact",
-        policy =>
+    // Get JWT Settings
+    // Priority: Environment Variable (SecretKey) > appsettings
+    var jwtSettings = builder.Configuration.GetSection("JwtSettings");
+    var secretKey = builder.Configuration["SecretKey"];
+    if (string.IsNullOrWhiteSpace(secretKey))
+    {
+        // Fallback to appsettings
+        secretKey = jwtSettings["SecretKey"];
+        Log.Information("JWT Configuration - Using appsettings");
+    }
+    else
+    {
+        Log.Information("JWT Configuration - Using environment variable (SecretKey)");
+    }
+
+    var issuer = jwtSettings["Issuer"];
+    var audience = jwtSettings["Audience"];
+
+    // Validate JWT SecretKey
+    if (string.IsNullOrWhiteSpace(secretKey))
+    {
+        throw new InvalidOperationException(
+            "JWT SecretKey is not configured! " +
+            "Please set it in appsettings.Development.json for development " +
+            "or use Environment Variables for production.");
+    }
+
+    // Configure authentication with proper JWT validation
+    builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
+        .AddJwtBearer(options =>
         {
-            if (builder.Environment.IsDevelopment())
+            options.RequireHttpsMetadata = true;
+            options.SaveToken = true;
+            options.TokenValidationParameters = new TokenValidationParameters
             {
-                // Option 1: Allow all origins (easiest for development)
-                policy
-                    .SetIsOriginAllowed(origin => true) // Allow any origin in development
-                    .AllowCredentials() // Required for cookies
-                    .AllowAnyHeader()
-                    .AllowAnyMethod();
+                ValidateIssuer = true,
+                ValidateAudience = true,
+                ValidateLifetime = true,
+                ValidateIssuerSigningKey = true,
+                ValidIssuer = issuer,
+                ValidAudience = audience,
+                IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(secretKey!)),
+                ClockSkew = TimeSpan.Zero
+            };
 
-                //Option 2: Explicit origins(uncomment if you want more control)
-                //policy
+            options.Events = new JwtBearerEvents
+            {
+                OnMessageReceived = context =>
+                {
+                    var token = context.Request.Cookies["token"];
+
+                    if (string.IsNullOrEmpty(token))
+                    {
+                        var authHeader = context.Request.Headers["Authorization"].ToString();
+                        if (!string.IsNullOrEmpty(authHeader) && authHeader.StartsWith("Bearer "))
+                        {
+                            token = authHeader[7..].Trim();
+                        }
+                    }
+
+                    if (!string.IsNullOrEmpty(token))
+                    {
+                        context.Token = token;
+                    }
+
+                    return Task.CompletedTask;
+                }
+            };
+        });
+    //// Register users repository and service
+    //builder.Services.AddScoped<JC.Server.Modules.Users.IUserRepository, JC.Server.Modules.Users.UserRepository>();
+    //builder.Services.AddScoped<JC.Server.Modules.Users.IUserService, JC.Server.Modules.Users.UserService>();
+    //// Register roles repository and service
+    //builder.Services.AddScoped<JC.Server.Modules.Roles.IRoleRepository, JC.Server.Modules.Roles.RoleRepository>();
+    //builder.Services.AddScoped<JC.Server.Modules.Roles.IRoleService, JC.Server.Modules.Roles.RoleService>();
+
+    builder.Services.AddModuleServices();
+
+    builder.Services.AddCors(options =>
+    {
+        options.AddPolicy("AllowReact",
+            policy =>
+            {
+                if (builder.Environment.IsDevelopment())
+                {
+                    // Option 1: Allow all origins (easiest for development)
+                    policy
+                        .SetIsOriginAllowed(origin => true) // Allow any origin in development
+                        .AllowCredentials() // Required for cookies
+                        .AllowAnyHeader()
+                        .AllowAnyMethod();
+
+                    //Option 2: Explicit origins(uncomment if you want more control)
+                    //policy
                     //.WithOrigins(
-                        //"http://localhost:5173",       // React dev server (HTTP)
-                        //"https://localhost:7017",      // API server (HTTPS)
-                        //"http://192.168.1.7:5173",     // Mobile access
-                        //"https://192.168.1.7:7017"     // Mobile HTTPS
+                    //"http://localhost:5173",       // React dev server (HTTP)
+                    //"https://localhost:7017",      // API server (HTTPS)
+                    //"http://192.168.1.7:5173",     // Mobile access
+                    //"https://192.168.1.7:7017"     // Mobile HTTPS
                     //)
                     //.AllowCredentials()
                     //.AllowAnyHeader()
                     //.AllowAnyMethod();
-            }
-            else
-            {
-                // Production: Allow ngrok and specific domains
-                policy
-                    .SetIsOriginAllowed(origin => 
-                        origin.EndsWith(".ngrok-free.dev") || 
-                        origin.EndsWith(".ngrok.io") ||
-                        origin.EndsWith(".ngrok-free.app"))
-                    .AllowCredentials() // Required for cookies
-                    .AllowAnyHeader()
-                    .AllowAnyMethod()
-                    .WithExposedHeaders("Content-Disposition");
-            }
-        });
-});
-// Register CurrentUserService and IHttpContextAccessor for getting authenticated user info
-builder.Services.AddHttpContextAccessor();
-builder.Services.AddScoped<ICurrentUserService, CurrentUserService>();
-builder.Services.AddScoped<IJwtTokenService, JwtTokenService>();
+                }
+                else
+                {
+                    // Production: Allow ngrok and specific domains
+                    policy
+                        .SetIsOriginAllowed(origin =>
+                            origin.EndsWith(".ngrok-free.dev") ||
+                            origin.EndsWith(".ngrok.io") ||
+                            origin.EndsWith(".ngrok-free.app"))
+                        .AllowCredentials() // Required for cookies
+                        .AllowAnyHeader()
+                        .AllowAnyMethod()
+                        .WithExposedHeaders("Content-Disposition");
+                }
+            });
+    });
+    // Register CurrentUserService and IHttpContextAccessor for getting authenticated user info
+    builder.Services.AddHttpContextAccessor();
+    builder.Services.AddScoped<ICurrentUserService, CurrentUserService>();
+    builder.Services.AddScoped<IJwtTokenService, JwtTokenService>();
 
-Log.Information("Services configured successfully");
+    Log.Information("Services configured successfully");
 
-// Register background services
-builder.Services.AddHostedService<TokenCleanupService>();
-//builder.Services.AddHostedService<DatabaseMaintenanceService>();
-Log.Information("Background services registered");
+    // Register background services
+    builder.Services.AddHostedService<TokenCleanupService>();
+    //builder.Services.AddHostedService<DatabaseMaintenanceService>();
+    Log.Information("Background services registered");
 
-// Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
-builder.Services.AddOpenApi();
+    // Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
+    builder.Services.AddOpenApi();
 
-Log.Information("Building application...");
-var app = builder.Build();
+    Log.Information("Building application...");
+    var app = builder.Build();
 
-// Test SQL Server connection
-Log.Information("Connecting to SQL Server...");
-try
-{
-    using (var scope = app.Services.CreateScope())
+    // Test SQL Server connection
+    Log.Information("Connecting to SQL Server...");
+    try
     {
-        var dbContext = scope.ServiceProvider.GetRequiredService<AppDbContext>();
-        await dbContext.Database.CanConnectAsync();
-        Log.Information("SQL Server connection successful!");
+        using (var scope = app.Services.CreateScope())
+        {
+            var dbContext = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+            await dbContext.Database.CanConnectAsync();
+            Log.Information("SQL Server connection successful!");
+        }
     }
-}
-catch (Exception ex)
-{
-    Log.Error(ex, "SQL Server connection failed!");
-    throw; // Stop application if database is not available
-}
-
-Log.Information("Application built successfully");
-
-app.UseDefaultFiles();
-app.MapStaticAssets();
-
-
-// Configure the HTTP request pipeline.
-Log.Information("Configuring HTTP request pipeline...");
-
-if (app.Environment.IsDevelopment())
-{
-    app.MapOpenApi();
-    Log.Information("Development mode: OpenAPI enabled");
-}
-
-app.UseForwardedHeaders(new ForwardedHeadersOptions
-{
-    ForwardedHeaders =
-        ForwardedHeaders.XForwardedFor |
-        ForwardedHeaders.XForwardedProto
-});
-
-// Only use HTTPS redirection in production
-if (!app.Environment.IsDevelopment())
-{
-    //app.UseHsts();
-    app.UseHttpsRedirection();
-    Log.Information("Production mode: HTTPS redirection enabled");
-}
-else
-{
-    Log.Information("Development mode: HTTPS redirection disabled");
-}
-
-app.UseCors("AllowReact");
-Log.Information("CORS policy 'AllowReact' configured");
-
-app.UseAuthentication();
-Log.Information("Authentication middleware configured");
-
-// Add token validation middleware after authentication
-app.UseTokenValidation();
-Log.Information("Token validation middleware configured");
-
-app.UseAuthorization();
-Log.Information("Authorization middleware configured");
-
-// Add Serilog request logging
-app.UseSerilogRequestLogging(options =>
-{
-    options.MessageTemplate = "HTTP {RequestMethod} {RequestPath} responded {StatusCode} in {Elapsed:0.0000} ms";
-    
-    // Development = all requests, Production = only errors & slow requests
-    options.GetLevel = (httpContext, elapsed, ex) =>
+    catch (Exception ex)
     {
-        // Development: log all requests for debugging
-        if (app.Environment.IsDevelopment())
-            return LogEventLevel.Information;
-        
-        // Production: only log errors and slow requests
-        if (ex != null || httpContext.Response.StatusCode >= 400)
-            return LogEventLevel.Warning;
-        
-        if (elapsed > 1000) // Slow request (> 1 second)
-            return LogEventLevel.Warning;
-        
-        return LogEventLevel.Debug; // Will not appear in production (minimum level is Information)
-    };
-    
-    options.EnrichDiagnosticContext = (diagnosticContext, httpContext) =>
+        Log.Error(ex, "SQL Server connection failed!");
+        throw; // Stop application if database is not available
+    }
+
+    Log.Information("Application built successfully");
+
+    app.UseDefaultFiles();
+    app.MapStaticAssets();
+
+
+    // Configure the HTTP request pipeline.
+    Log.Information("Configuring HTTP request pipeline...");
+
+    if (app.Environment.IsDevelopment())
     {
-        diagnosticContext.Set("RequestHost", httpContext.Request.Host.Value);
-        diagnosticContext.Set("RequestScheme", httpContext.Request.Scheme);
-        diagnosticContext.Set("UserAgent", httpContext.Request.Headers["User-Agent"].ToString());
-        diagnosticContext.Set("RemoteIP", httpContext.Connection.RemoteIpAddress?.ToString());
-    };
-});
-Log.Information("Request logging configured (Dev: all requests, Prod: errors & slow requests only)");
+        app.MapOpenApi();
+        Log.Information("Development mode: OpenAPI enabled");
+    }
 
-app.MapControllers();
-Log.Information("Controllers mapped");
+    app.UseForwardedHeaders(new ForwardedHeadersOptions
+    {
+        ForwardedHeaders =
+            ForwardedHeaders.XForwardedFor |
+            ForwardedHeaders.XForwardedProto
+    });
+
+    // Only use HTTPS redirection in production
+    if (!app.Environment.IsDevelopment())
+    {
+        //app.UseHsts();
+        app.UseHttpsRedirection();
+        Log.Information("Production mode: HTTPS redirection enabled");
+    }
+    else
+    {
+        Log.Information("Development mode: HTTPS redirection disabled");
+    }
+
+    app.UseCors("AllowReact");
+    Log.Information("CORS policy 'AllowReact' configured");
+
+    app.UseAuthentication();
+    Log.Information("Authentication middleware configured");
+
+    // Add token validation middleware after authentication
+    app.UseTokenValidation();
+    Log.Information("Token validation middleware configured");
+
+    app.UseAuthorization();
+    Log.Information("Authorization middleware configured");
+
+    // Add Serilog request logging
+    app.UseSerilogRequestLogging(options =>
+    {
+        options.MessageTemplate = "HTTP {RequestMethod} {RequestPath} responded {StatusCode} in {Elapsed:0.0000} ms";
+
+        // Development = all requests, Production = only errors & slow requests
+        options.GetLevel = (httpContext, elapsed, ex) =>
+        {
+            // Development: log all requests for debugging
+            if (app.Environment.IsDevelopment())
+                return LogEventLevel.Information;
+
+            // Production: only log errors and slow requests
+            if (ex != null || httpContext.Response.StatusCode >= 400)
+                return LogEventLevel.Warning;
+
+            if (elapsed > 1000) // Slow request (> 1 second)
+                return LogEventLevel.Warning;
+
+            return LogEventLevel.Debug; // Will not appear in production (minimum level is Information)
+        };
+
+        options.EnrichDiagnosticContext = (diagnosticContext, httpContext) =>
+        {
+            diagnosticContext.Set("RequestHost", httpContext.Request.Host.Value);
+            diagnosticContext.Set("RequestScheme", httpContext.Request.Scheme);
+            diagnosticContext.Set("UserAgent", httpContext.Request.Headers["User-Agent"].ToString());
+            diagnosticContext.Set("RemoteIP", httpContext.Connection.RemoteIpAddress?.ToString());
+        };
+    });
+    Log.Information("Request logging configured (Dev: all requests, Prod: errors & slow requests only)");
+
+    app.MapControllers();
+    Log.Information("Controllers mapped");
 
 
-app.MapFallbackToFile("/index.html");
-Log.Information("Fallback route configured");
+    app.MapFallbackToFile("/index.html");
+    Log.Information("Fallback route configured");
 
     Log.Information("=== JC.Server Application Started Successfully ===");
     Log.Information("Environment: {Environment}", app.Environment.EnvironmentName);
     Log.Information("Listening on: {Urls}", string.Join(", ", app.Urls));
-    
+
     app.Run();
 }
 catch (Exception ex)

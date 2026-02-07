@@ -129,7 +129,7 @@ ASPNETCORE_URLS=http://localhost:5000
 JwtSettings__SecretKey=$SECRET_KEY
 JwtSettings__Issuer=JCSystem
 JwtSettings__Audience=JCSystemClient
-JwtSettings__AccessTokenExpirationMinutes=60
+JwtSettings__AccessTokenExpirationMinutes=15
 JwtSettings__RefreshTokenExpirationDays=7
 ConnectionStrings__Active=JC
 ConnectionStrings__JC=Server=$DB_SERVER;Database=$DB_NAME;User Id=$DB_USER;Password=$DB_PASS;Encrypt=False;TrustServerCertificate=True
