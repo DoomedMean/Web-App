@@ -112,14 +112,46 @@ db[collectionName].createIndex(
     },
     { 
         name: "idx_exception",
-        background: true,
         sparse: true  // Only index documents with Exception field
     }
 );
 print("? Created: idx_exception (Properties.Exception - Sparse)");
 
 // ============================================================================
-// INDEX 7: TTL Index (Optional - Auto-delete old logs)
+// INDEX 8: ErrorCode Index
+// Purpose: Fast lookup by error code for support/debugging
+// Use Case: db.ApplicationLogs.find({ "Properties.ErrorCode": "REF-X5IT" })
+// ============================================================================
+db[collectionName].createIndex(
+    { 
+        "Properties.ErrorCode": 1 
+    },
+    { 
+        name: "idx_error_code",
+        background: true
+    }
+);
+print("? Created: idx_error_code (Properties.ErrorCode ASC)");
+
+// ============================================================================
+// INDEX 9: Compound Index - ErrorTime + ErrorCode
+// Purpose: Fast filtering by error time and code combination
+// Use Case: db.ApplicationLogs.find({ "Properties.ErrorTime": "11:21:56", "Properties.ErrorCode": "REF-X5IT" })
+// ============================================================================
+db[collectionName].createIndex(
+    { 
+        "Properties.ErrorTime": 1,
+        "Properties.ErrorCode": 1 
+    },
+    { 
+        name: "idx_error_time_code",
+        background: true
+    }
+);
+print("? Created: idx_error_time_code (Properties.ErrorTime + ErrorCode)");
+
+// ============================================================================
+// INDEX 10: TTL Index (Optional - Auto-delete old logs)
 // Purpose: Automatically delete logs older than 90 days
 // WARNING: Uncomment ONLY if you want automatic log deletion
 // ============================================================================
@@ -182,3 +214,18 @@ print('      count: { $sum: 1 }');
 print('  }},');
 print('  { $sort: { _id: -1 } }');
 print(']);\n');
+
+print("// 6. Search by Error Code (NEW - Optimized)");
+print('db.ApplicationLogs.find({ "Properties.ErrorCode": "REF-X5IT" });\n');
+
+print("// 7. Search by Error Time and Code (NEW - Optimized)");
+print('db.ApplicationLogs.find({ ');
+print('  "Properties.ErrorTime": "11:21:56",');
+print('  "Properties.ErrorCode": "REF-X5IT"');
+print('});\n');
+
+print("// 8. Search errors by time range (NEW)");
+print('db.ApplicationLogs.find({ ');
+print('  Level: "Error",');
+print('  "Properties.ErrorTime": { $gte: "11:00:00", $lte: "12:00:00" }');
+print('}).sort({ Timestamp: -1 });\n');

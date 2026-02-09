@@ -17,12 +17,14 @@ import TransactionTypeMaster from './pages/TransactionTypeMaster';
 import ChangePassword from './pages/ChangePassword';
 import Layout from './components/Layout';
 import ProtectedRoute from './components/ProtectedRoute';
+import ErrorBoundary from './components/ErrorBoundary';
 import './App.css';
 
 function App() {
   return (
-    <Router>
-      <Routes>
+    <ErrorBoundary>
+      <Router>
+        <Routes>
         <Route path="/login" element={<Login />} />
         <Route
           path="/home"
@@ -177,6 +179,7 @@ function App() {
         <Route path="/" element={<Navigate to="/login" replace />} />
       </Routes>
     </Router>
+    </ErrorBoundary>
   );
 }
 

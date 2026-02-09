@@ -64,7 +64,9 @@ function PurchaseReceiptPage() {
       setFilteredReceipts(data);
     } catch (err: unknown) {
       setError('Failed to load purchase receipts');
-      console.error(err);
+      if (import.meta.env.DEV) {
+        console.error(err);
+      }
     } finally {
       setLoading(false);
     }
@@ -78,7 +80,9 @@ function PurchaseReceiptPage() {
       await loadPurchaseReceipts();
     } catch (err: unknown) {
       setError('Failed to delete purchase receipt');
-      console.error(err);
+      if (import.meta.env.DEV) {
+        console.error(err);
+      }
     }
   };
 

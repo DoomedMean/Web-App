@@ -142,7 +142,9 @@ const isAdmin = currentUser.roleID === 1;
             setFilteredUsers(data);
         } catch (err: any) {
             setError(err.response?.data?.message || 'Failed to load users');
-            console.error(err);
+            if (import.meta.env.DEV) {
+                console.error(err);
+            }
         } finally {
             setLoading(false);
         }
@@ -156,7 +158,9 @@ const isAdmin = currentUser.roleID === 1;
             setRoles(data);
         } catch (err: unknown) {
             setRolesError('Failed to load roles');
-            console.error(err);
+            if (import.meta.env.DEV) {
+                console.error(err);
+            }
         } finally {
             setRolesLoading(false);
         }
@@ -205,7 +209,9 @@ const isAdmin = currentUser.roleID === 1;
             } else {
                 setError(err.response?.data?.message || `Failed to ${action} user`);
             }
-            console.error(err);
+            if (import.meta.env.DEV) {
+                console.error(err);
+            }
         }
     };
 
@@ -250,7 +256,9 @@ const isAdmin = currentUser.roleID === 1;
             await loadUsers();
         } catch (err: unknown) {
             setError('Failed to save user');
-            console.error(err);
+            if (import.meta.env.DEV) {
+                console.error(err);
+            }
         }
     };
 

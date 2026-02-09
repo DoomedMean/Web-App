@@ -70,8 +70,10 @@ api.interceptors.response.use(
           // Clear cookies on server
           await authAPI.revoke();
         } catch (err) {
-          // Ignore errors during logout
-          console.error('Revoke failed, but continuing with logout:', err);
+            // Ignore errors during logout
+            if (import.meta.env.DEV) {
+                console.error('Revoke failed, but continuing with logout:', err);
+            }
         } finally {
           // Clear local storage
           localStorage.removeItem('user');
@@ -190,8 +192,6 @@ export const authAPI = {
       const localUser = await authAPI.getCurrentUser();
       
       if (localUser && localUser.userID !== response.data.userID) {
-        console.error('SECURITY: localStorage userID mismatch with token!');
-        console.error(`Token: ${response.data.userID}, localStorage: ${localUser.userID}`);
         
         // Update localStorage with correct data from token
         localStorage.setItem('user', JSON.stringify(response.data));
@@ -199,7 +199,9 @@ export const authAPI = {
       
       return response.data;
     } catch (error) {
-      console.error('Session validation failed:', error);
+        if (import.meta.env.DEV) {
+            console.error('Session validation failed:', error);
+        }
       return null;
     }
   },
@@ -209,8 +211,10 @@ export const authAPI = {
       // Revoke refresh token on server (will clear cookies)
       await authAPI.revoke();
     } catch (error) {
-      // Ignore errors during logout
-      console.error('Revoke failed during logout:', error);
+        // Ignore errors during logout
+        if (import.meta.env.DEV) {
+            console.error('Revoke failed during logout:', error);
+        }
     } finally {
       // Always clear localStorage
       localStorage.removeItem('user');

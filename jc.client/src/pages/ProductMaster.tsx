@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import type { Product } from '../types';
 import { productAPI } from '../services/api';
+import { formatApiError, getUserErrorMessage } from '../utils/errorHandler';
 import {
   Box,
   Container,
@@ -77,8 +78,12 @@ function ProductMaster() {
       setProducts(data);
       setFilteredProducts(data);
     } catch (err: unknown) {
-      setError('Failed to load products');
-      console.error(err);
+      const apiError = formatApiError(err);
+      const errorMessage = getUserErrorMessage(apiError);
+      setError(errorMessage);
+      if (import.meta.env.DEV) {
+        console.error('Failed to load products:', apiError);
+      }
     } finally {
       setLoading(false);
     }
@@ -117,8 +122,12 @@ function ProductMaster() {
       await productAPI.delete(id);
       await loadProducts();
     } catch (err: unknown) {
-      setError('Failed to delete product');
-      console.error(err);
+      const apiError = formatApiError(err);
+      const errorMessage = getUserErrorMessage(apiError);
+      setError(errorMessage);
+      if (import.meta.env.DEV) {
+        console.error('Failed to delete product:', apiError);
+      }
     }
   };
 
@@ -143,8 +152,12 @@ function ProductMaster() {
       setShowModal(false);
       await loadProducts();
     } catch (err: unknown) {
-      setError('Failed to save product');
-      console.error(err);
+      const apiError = formatApiError(err);
+      const errorMessage = getUserErrorMessage(apiError);
+      setError(errorMessage);
+      if (import.meta.env.DEV) {
+        console.error('Failed to save product:', apiError);
+      }
     }
   };
 
@@ -175,21 +188,33 @@ function ProductMaster() {
         </Toolbar>
 
         {error && (
-          <Alert severity="error" sx={{ mt: 2, mb: 2 }}>
+          <Alert 
+            severity="error" 
+            sx={{ 
+              mt: 2, 
+              mb: 2,
+              whiteSpace: 'pre-wrap',
+              fontFamily: 'monospace',
+              fontSize: '0.875rem'
+            }}
+            onClose={() => setError('')}
+          >
             {error}
           </Alert>
         )}
 
         <Box sx={{ mt: 3, mb: 3 }}>
-          <TextField
-            fullWidth
-            placeholder="Search by product name or barcode..."
-            value={searchTerm}
-            onChange={(e) => setSearchTerm(e.target.value)}
-            InputProps={{
-              startAdornment: <SearchIcon sx={{ mr: 1, color: 'action.active' }} />
-            }}
-          />
+            <TextField
+                fullWidth
+                placeholder="Search by product name or barcode..."
+                value={searchTerm}
+                onChange={(e) => setSearchTerm(e.target.value)}
+                slotProps={{
+                    input: {
+                        startAdornment: <SearchIcon sx={{ mr: 1, color: 'action.active' }} />
+                    }
+                }}
+            />
         </Box>
 
         {loading ? (

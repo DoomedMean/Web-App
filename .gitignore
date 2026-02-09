@@ -51,6 +51,7 @@ dist-ssr/
 .env.test.local
 .env.production.local
 .env.mobile
+.env.production
 
 # OS files
 .DS_Store
@@ -77,9 +78,7 @@ coverage/
 
 agent_docs/
 .github/copilot-instructions.md
-agent_client_doc/
-agent_server_doc/
-AGENT_DOCS_STRUCTURE.md
 .vite-cache/
 # ASP.NET Core - Sensitive configuration files
 appsettings.Development.json
+[Dd]ocs

@@ -46,32 +46,70 @@ try
     var builder = WebApplication.CreateBuilder(args);
 
     // Replace default logging with Serilog (Full configuration)
-    builder.Host.UseSerilog((context, services, configuration) => configuration
-        .MinimumLevel.Debug()
-        .MinimumLevel.Override("Microsoft", LogEventLevel.Information)
-        .MinimumLevel.Override("Microsoft.AspNetCore", LogEventLevel.Warning)
-        .MinimumLevel.Override("Microsoft.EntityFrameworkCore.Database.Command", LogEventLevel.Warning)
-        .Enrich.FromLogContext()
-        .Enrich.WithMachineName()
-        .Enrich.WithThreadId()
-        .Enrich.WithProperty("Environment", context.HostingEnvironment.EnvironmentName)
-        .WriteTo.Console(
-            theme: Serilog.Sinks.SystemConsole.Themes.AnsiConsoleTheme.Code,
-            outputTemplate: "[{Timestamp:yyyy-MM-dd HH:mm:ss} {Level:u3}] {Message:lj}{NewLine}{Exception}"
+    builder.Host.UseSerilog((context, services, configuration) =>
+    {
+        var logConfig = configuration
+            .Enrich.FromLogContext()
+            .Enrich.WithMachineName()
+            .Enrich.WithThreadId()
+            .Enrich.WithProperty("Environment", context.HostingEnvironment.EnvironmentName);
+
+        // Apply environment-specific minimum level if not already set in appsettings
+        if (context.HostingEnvironment.IsProduction())
+        {
+            logConfig
+                .MinimumLevel.Information()
+                .MinimumLevel.Override("Microsoft", LogEventLevel.Warning)
+                .MinimumLevel.Override("Microsoft.AspNetCore", LogEventLevel.Warning)
+                .MinimumLevel.Override("Microsoft.EntityFrameworkCore", LogEventLevel.Warning)
+                .MinimumLevel.Override("System", LogEventLevel.Warning);
+        }
+        else if (context.HostingEnvironment.IsDevelopment())
+        {
+            logConfig
+                .MinimumLevel.Debug()
+                .MinimumLevel.Override("Microsoft", LogEventLevel.Information)
+                .MinimumLevel.Override("Microsoft.AspNetCore", LogEventLevel.Warning)
+                .MinimumLevel.Override("Microsoft.EntityFrameworkCore.Database.Command", LogEventLevel.Warning);
+        }
+
+        // Read MongoDB minimum log level from appsettings
+        var mongoMinLevelStr = context.Configuration["MongoDB:MinimumLogLevel"];
+        var mongoMinLevel = Enum.TryParse<LogEventLevel>(mongoMinLevelStr, out var parsedLevel)
+            ? parsedLevel
+            : LogEventLevel.Warning;
+
+        // Read MongoDB batch posting limit from appsettings
+        var batchLimitStr = context.Configuration["MongoDB:BatchPostingLimit"];
+        var batchLimit = int.TryParse(batchLimitStr, out var parsedBatchLimit)
+            ? parsedBatchLimit
+            : 10;
+
+        // Read MongoDB period (in seconds) from appsettings
+        var periodStr = context.Configuration["MongoDB:PeriodSeconds"];
+        var periodSeconds = int.TryParse(periodStr, out var parsedPeriod)
+            ? parsedPeriod
+            : 2;
+
+        logConfig
+            .WriteTo.Console(
+                theme: Serilog.Sinks.SystemConsole.Themes.AnsiConsoleTheme.Code,
+                outputTemplate: "[{Timestamp:yyyy-MM-dd HH:mm:ss} {Level:u3}] {Message:lj}{NewLine}{Exception}"
             )
-        .WriteTo.File(
-            path: "Logs/log-.log",
-            rollingInterval: RollingInterval.Day,
-            retainedFileCountLimit: 30,
-            outputTemplate: "[{Timestamp:yyyy-MM-dd HH:mm:ss} {Level:u3}] {Message:lj}{NewLine}{Exception}"
-        )
-        .WriteTo.MongoDB(
-            databaseUrl: GetMongoConnectionString(context.Configuration) + "/" + context.Configuration["MongoDB:DatabaseName"],
-            collectionName: context.Configuration["MongoDB:CollectionName"] ?? "ApplicationLogs",
-            batchPostingLimit: 10,  // Flush after just 10 logs (default is 50)
-            period: TimeSpan.FromSeconds(2)  // Flush every 2 seconds (default is 2)
-        )
-    );
+            .WriteTo.File(
+                path: "Logs/log-.log",
+                rollingInterval: RollingInterval.Day,
+                retainedFileCountLimit: 30,
+                outputTemplate: "[{Timestamp:yyyy-MM-dd HH:mm:ss} {Level:u3}] {Message:lj}{NewLine}{Exception}"
+            )
+            .WriteTo.MongoDB(
+                databaseUrl: GetMongoConnectionString(context.Configuration) + "/" + context.Configuration["MongoDB:DatabaseName"],
+                collectionName: context.Configuration["MongoDB:CollectionName"] ?? "ApplicationLogs",
+                restrictedToMinimumLevel: mongoMinLevel,
+                batchPostingLimit: batchLimit,
+                period: TimeSpan.FromSeconds(periodSeconds)
+            );
+    });
 
     Log.Information("Serilog configured successfully");
 
@@ -296,8 +334,9 @@ try
 
     Log.Information("Application built successfully");
 
+    // Configure static files for SPA
     app.UseDefaultFiles();
-    app.MapStaticAssets();
+    app.UseStaticFiles();
 
 
     // Configure the HTTP request pipeline.
@@ -376,9 +415,22 @@ try
     app.MapControllers();
     Log.Information("Controllers mapped");
 
+    // SPA Fallback - serve index.html for all non-API routes
+    // This ensures client-side routing works in production
+    app.MapFallback(context =>
+    {
+        // Don't fallback for API requests
+        if (context.Request.Path.StartsWithSegments("/api"))
+        {
+            context.Response.StatusCode = 404;
+            return Task.CompletedTask;
+        }
 
-    app.MapFallbackToFile("/index.html");
-    Log.Information("Fallback route configured");
+        // Serve index.html for all other routes (SPA routing)
+        context.Response.ContentType = "text/html";
+        return context.Response.SendFileAsync("wwwroot/index.html");
+    });
+    Log.Information("SPA Fallback route configured");
 
     Log.Information("=== JC.Server Application Started Successfully ===");
     Log.Information("Environment: {Environment}", app.Environment.EnvironmentName);

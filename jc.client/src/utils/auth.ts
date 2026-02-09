@@ -19,8 +19,8 @@ export const decodeJwtPayload = (token: string): JwtPayload | null => {
         .join('')
     );
     return JSON.parse(jsonPayload);
-  } catch (error) {
-    console.error('Failed to decode JWT:', error);
+  } catch (_) {
+
     return null;
   }
 };
@@ -83,8 +83,6 @@ export const validateLocalStorageUser = async (): Promise<boolean> => {
       const localUserId = parseInt(localUser.userID || '0');
       
       if (tokenUserId !== localUserId) {
-        console.error('SECURITY WARNING: localStorage userID does not match token!');
-        console.error(`Token UserID: ${tokenUserId}, localStorage UserID: ${localUserId}`);
         localStorage.removeItem('user');
         return false;
       }
@@ -94,8 +92,7 @@ export const validateLocalStorageUser = async (): Promise<boolean> => {
     // Real validation happens on backend with every API call
     // This just ensures localStorage has proper structure
     return true;
-  } catch (error) {
-    console.error('Error validating user:', error);
+  } catch (_) {
     localStorage.removeItem('user');
     return false;
   }

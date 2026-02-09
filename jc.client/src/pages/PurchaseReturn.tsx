@@ -63,7 +63,9 @@ function PurchaseReturnPage() {
       setFilteredReturns(data);
     } catch (err: unknown) {
       setError('Failed to load purchase returns');
-      console.error(err);
+      if (import.meta.env.DEV) {
+        console.error(err);
+      }
     } finally {
       setLoading(false);
     }
@@ -77,7 +79,9 @@ function PurchaseReturnPage() {
       await loadPurchaseReturns();
     } catch (err: unknown) {
       setError('Failed to delete purchase return');
-      console.error(err);
+      if (import.meta.env.DEV) {
+        console.error(err);
+      }
     }
   };
 

@@ -62,7 +62,9 @@ function PurchaseOrderPage() {
       setFilteredOrders(data);
     } catch (err: unknown) {
       setError('Failed to load purchase orders');
-      console.error(err);
+      if (import.meta.env.DEV) {
+        console.error(err);
+      }
     } finally {
       setLoading(false);
     }
@@ -76,7 +78,9 @@ function PurchaseOrderPage() {
       await loadPurchaseOrders();
     } catch (err: unknown) {
       setError('Failed to delete purchase order');
-      console.error(err);
+      if (import.meta.env.DEV) {
+        console.error(err);
+      }
     }
   };
 

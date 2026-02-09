@@ -4,6 +4,7 @@ import react from '@vitejs/plugin-react'
 // https://vite.dev/config/
 export default defineConfig({
   plugins: [react()],
+  base: '/', // CRITICAL: Ensure assets are loaded from root path in production
   server: {
     host: '0.0.0.0',
     port: 60404,
@@ -28,13 +29,18 @@ export default defineConfig({
     }
   },
   build: {
+    outDir: 'dist',
+    emptyOutDir: true,
     rollupOptions: {
       output: {
+        manualChunks: undefined, // Disable manual chunking to prevent chunk loading errors
         assetFileNames: 'assets/[name]-[hash][extname]'
       }
     },
     cssCodeSplit: true,
-    sourcemap: true
+    sourcemap: true,
+    // Increase chunk size warning limit
+    chunkSizeWarningLimit: 1000
   },
   css: {
     devSourcemap: true
