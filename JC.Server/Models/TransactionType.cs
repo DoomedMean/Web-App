@@ -21,6 +21,10 @@ public partial class TransactionType
     [Unicode(false)]
     public string TransactionTypeName { get; set; } = null!;
 
+    [StringLength(255)]
+    [Unicode(false)]
+    public string? Description { get; set; }
+
     public bool AffectStock { get; set; }
 
     [Precision(3)]

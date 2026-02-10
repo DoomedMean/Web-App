@@ -57,20 +57,5 @@ namespace JC.Server.Modules.Products
             
             return await query.AnyAsync();
         }
-
-        public async Task<bool> ExistsByBarcodeAsync(string barcode, int? excludeProductId = null)
-        {
-            if (string.IsNullOrWhiteSpace(barcode))
-                return false;
-                
-            var query = _context.Products.Where(p => p.Barcode != null && p.Barcode.ToLower() == barcode.ToLower());
-            
-            if (excludeProductId.HasValue)
-            {
-                query = query.Where(p => p.ProductID != excludeProductId.Value);
-            }
-            
-            return await query.AnyAsync();
-        }
     }
 }

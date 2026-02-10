@@ -4,34 +4,77 @@ import { locationAPI } from '../services/api';
 import {
   Box, Container, Typography, Button, TextField, Table, TableBody, TableCell,
   TableContainer, TableHead, TableRow, Paper, Dialog, DialogTitle, DialogContent,
-  DialogActions, Chip, IconButton, Alert, CircularProgress, FormControlLabel,
-  Checkbox, Toolbar, Card, CardContent, Stack
+  DialogActions, IconButton, Alert, CircularProgress, Toolbar, Card, CardContent, Stack, Chip, Tooltip,
+  FormControl, InputLabel, Select, MenuItem, TableSortLabel, FormControlLabel, Switch
 } from '@mui/material';
-import { Add as AddIcon, Edit as EditIcon, Delete as DeleteIcon, Search as SearchIcon } from '@mui/icons-material';
+import { Add as AddIcon, Edit as EditIcon, Search as SearchIcon, Block as BlockIcon, CheckCircle as ActivateIcon } from '@mui/icons-material';
+
+type SortField = 'locationCode' | 'locationName' | 'status';
+type SortDirection = 'asc' | 'desc';
 
 function LocationMaster() {
   const [locations, setLocations] = useState<Location[]>([]);
   const [filteredLocations, setFilteredLocations] = useState<Location[]>([]);
   const [searchTerm, setSearchTerm] = useState('');
+  const [statusFilter, setStatusFilter] = useState<'all' | 'active' | 'inactive'>('all');
+  const [sortField, setSortField] = useState<SortField>('locationCode');
+  const [sortDirection, setSortDirection] = useState<SortDirection>('asc');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [showModal, setShowModal] = useState(false);
   const [editingLocation, setEditingLocation] = useState<Location | null>(null);
-  const [formData, setFormData] = useState({
-    locationCode: '',
-    locationName: '',
-    description: '',
-    isActive: true,
+  const [formData, setFormData] = useState({ 
+    locationCode: '', 
+    locationName: '', 
+    description: '', 
+    isActive: true 
   });
+
+  const currentUser = JSON.parse(localStorage.getItem('user') || '{}');
+  const isAdmin = currentUser.roleID === 1;
 
   useEffect(() => { loadLocations(); }, []);
   useEffect(() => {
-    const filtered = searchTerm
-      ? locations.filter(l => l.locationCode.toLowerCase().includes(searchTerm.toLowerCase()) ||
-          l.locationName.toLowerCase().includes(searchTerm.toLowerCase()))
-      : locations;
+    let filtered = locations;
+
+    if (searchTerm) {
+      filtered = filtered.filter(loc => 
+        loc.locationCode.toLowerCase().includes(searchTerm.toLowerCase()) ||
+        loc.locationName.toLowerCase().includes(searchTerm.toLowerCase())
+      );
+    }
+
+    if (statusFilter === 'active') {
+      filtered = filtered.filter(loc => loc.isActive);
+    } else if (statusFilter === 'inactive') {
+      filtered = filtered.filter(loc => !loc.isActive);
+    }
+
+    filtered = [...filtered].sort((a, b) => {
+      let compareResult = 0;
+      
+      if (sortField === 'locationCode') {
+        compareResult = a.locationCode.localeCompare(b.locationCode);
+      } else if (sortField === 'locationName') {
+        compareResult = a.locationName.localeCompare(b.locationName);
+      } else if (sortField === 'status') {
+        compareResult = (a.isActive === b.isActive) ? 0 : a.isActive ? -1 : 1;
+      }
+
+      return sortDirection === 'asc' ? compareResult : -compareResult;
+    });
+
     setFilteredLocations(filtered);
-  }, [searchTerm, locations]);
+  }, [searchTerm, statusFilter, sortField, sortDirection, locations]);
+
+  const handleSort = (field: SortField) => {
+    if (sortField === field) {
+      setSortDirection(sortDirection === 'asc' ? 'desc' : 'asc');
+    } else {
+      setSortField(field);
+      setSortDirection('asc');
+    }
+  };
 
   const loadLocations = async () => {
     setLoading(true);
@@ -41,7 +84,8 @@ function LocationMaster() {
       setLocations(data);
       setFilteredLocations(data);
     } catch (err) {
-      setError('Failed to load locations');
+      const error = err as { response?: { data?: { message?: string } } };
+      setError(error.response?.data?.message || 'Failed to load locations');
     } finally {
       setLoading(false);
     }
@@ -55,22 +99,38 @@ function LocationMaster() {
 
   const handleEdit = (location: Location) => {
     setEditingLocation(location);
-    setFormData({
-      locationCode: location.locationCode,
-      locationName: location.locationName,
-      description: location.description || '',
-      isActive: location.isActive,
+    setFormData({ 
+      locationCode: location.locationCode, 
+      locationName: location.locationName, 
+      description: location.description || '', 
+      isActive: location.isActive 
     });
     setShowModal(true);
   };
 
-  const handleDelete = async (id: number) => {
-    if (!confirm('Are you sure?')) return;
+  const handleToggleActive = async (location: Location) => {
+    const action = location.isActive ? 'deactivate' : 'activate';
+    if (!confirm(`Are you sure you want to ${action} this location?`)) return;
+
     try {
-      await locationAPI.delete(id);
+      await locationAPI.update(location.locationID, {
+        locationCode: location.locationCode,
+        locationName: location.locationName,
+        description: location.description,
+        isActive: !location.isActive
+      });
+      setError('');
       await loadLocations();
     } catch (err) {
-      setError('Failed to delete location');
+      const error = err as { response?: { status?: number; data?: { message?: string } } };
+      if (error.response?.status === 409) {
+        const errorMessage = error.response?.data?.message || 'Location code already exists';
+        setError(errorMessage);
+      } else if (error.response?.status === 404) {
+        setError('Location not found');
+      } else {
+        setError(error.response?.data?.message || `Failed to ${action} location`);
+      }
     }
   };
 
@@ -78,7 +138,7 @@ function LocationMaster() {
     e.preventDefault();
     try {
       const user = JSON.parse(localStorage.getItem('user') || '{}');
-      const locationData = { ...formData, createdBy: user.userName || 'system', updatedBy: user.userName || 'system' };
+      const locationData = { ...formData, updatedBy: user.userName || 'system' };
       if (editingLocation?.locationID) {
         await locationAPI.update(editingLocation.locationID, locationData);
       } else {
@@ -86,7 +146,7 @@ function LocationMaster() {
       }
       setShowModal(false);
       await loadLocations();
-    } catch (err) {
+    } catch {
       setError('Failed to save location');
     }
   };
@@ -115,10 +175,29 @@ function LocationMaster() {
           </Button>
         </Toolbar>
         {error && <Alert severity="error" sx={{ mt: 2, mb: 2 }}>{error}</Alert>}
-        <Box sx={{ mt: 3, mb: 3 }}>
-          <TextField fullWidth placeholder="Search by code or name..." value={searchTerm}
+        
+        <Box sx={{ display: 'flex', gap: 2, mb: 3, flexDirection: { xs: 'column', sm: 'row' } }}>
+          <TextField 
+            fullWidth 
+            placeholder="Search by code or name..." 
+            value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
-            InputProps={{ startAdornment: <SearchIcon sx={{ mr: 1, color: 'action.active' }} /> }} />
+            InputProps={{ startAdornment: <SearchIcon sx={{ mr: 1, color: 'action.active' }} /> }} 
+            sx={{ flex: 1 }}
+          />
+          
+          <FormControl sx={{ minWidth: 150 }}>
+            <InputLabel>Status</InputLabel>
+            <Select
+              value={statusFilter}
+              label="Status"
+              onChange={(e) => setStatusFilter(e.target.value as 'all' | 'active' | 'inactive')}
+            >
+              <MenuItem value="all">All</MenuItem>
+              <MenuItem value="active">Active</MenuItem>
+              <MenuItem value="inactive">InActive</MenuItem>
+            </Select>
+          </FormControl>
         </Box>
         {loading ? (
           <Box sx={{ display: 'flex', justifyContent: 'center', alignItems: 'center', minHeight: 200 }}>
@@ -130,24 +209,75 @@ function LocationMaster() {
               <Table>
                 <TableHead>
                   <TableRow>
-                    <TableCell>Code</TableCell><TableCell>Location Name</TableCell><TableCell>Description</TableCell>
-                    <TableCell>Status</TableCell><TableCell align="right">Actions</TableCell>
+                    <TableCell>
+                      <TableSortLabel
+                        active={sortField === 'locationCode'}
+                        direction={sortField === 'locationCode' ? sortDirection : 'asc'}
+                        onClick={() => handleSort('locationCode')}
+                      >
+                        Code
+                      </TableSortLabel>
+                    </TableCell>
+                    <TableCell>
+                      <TableSortLabel
+                        active={sortField === 'locationName'}
+                        direction={sortField === 'locationName' ? sortDirection : 'asc'}
+                        onClick={() => handleSort('locationName')}
+                      >
+                        Name
+                      </TableSortLabel>
+                    </TableCell>
+                    <TableCell>Description</TableCell>
+                    <TableCell>
+                      <TableSortLabel
+                        active={sortField === 'status'}
+                        direction={sortField === 'status' ? sortDirection : 'asc'}
+                        onClick={() => handleSort('status')}
+                      >
+                        Status
+                      </TableSortLabel>
+                    </TableCell>
+                    {isAdmin && <TableCell align="right">Actions</TableCell>}
                   </TableRow>
                 </TableHead>
                 <TableBody>
                   {filteredLocations.length === 0 ? (
-                    <TableRow><TableCell colSpan={5} align="center"><Typography color="text.secondary" sx={{ py: 3 }}>No locations found</Typography></TableCell></TableRow>
+                    <TableRow>
+                      <TableCell colSpan={isAdmin ? 5 : 4} align="center">
+                        <Typography color="text.secondary" sx={{ py: 3 }}>No locations found</Typography>
+                      </TableCell>
+                    </TableRow>
                   ) : (
-                    filteredLocations.map((location) => (
-                      <TableRow key={location.locationID} hover>
-                        <TableCell>{location.locationCode}</TableCell>
-                        <TableCell>{location.locationName}</TableCell>
-                        <TableCell>{location.description || '-'}</TableCell>
-                        <TableCell><Chip label={location.isActive ? 'Active' : 'Inactive'} color={location.isActive ? 'success' : 'default'} size="small" /></TableCell>
-                        <TableCell align="right">
-                          <IconButton color="primary" onClick={() => handleEdit(location)} size="small"><EditIcon /></IconButton>
-                          <IconButton color="error" onClick={() => handleDelete(location.locationID)} size="small"><DeleteIcon /></IconButton>
+                    filteredLocations.map((loc) => (
+                      <TableRow key={loc.locationID} hover>
+                        <TableCell>{loc.locationCode}</TableCell>
+                        <TableCell>{loc.locationName}</TableCell>
+                        <TableCell>{loc.description || '-'}</TableCell>
+                        <TableCell>
+                          <Chip 
+                            label={loc.isActive ? 'Active' : 'Inactive'} 
+                            color={loc.isActive ? 'success' : 'default'}
+                            size="small"
+                          />
                         </TableCell>
+                        {isAdmin && (
+                          <TableCell align="right">
+                            <Tooltip title="Edit Location">
+                              <IconButton color="primary" onClick={() => handleEdit(loc)} size="small">
+                                <EditIcon />
+                              </IconButton>
+                            </Tooltip>
+                            <Tooltip title={loc.isActive ? 'Deactivate' : 'Activate'}>
+                              <IconButton
+                                color={loc.isActive ? 'error' : 'success'}
+                                onClick={() => handleToggleActive(loc)}
+                                size="small"
+                              >
+                                {loc.isActive ? <BlockIcon /> : <ActivateIcon />}
+                              </IconButton>
+                            </Tooltip>
+                          </TableCell>
+                        )}
                       </TableRow>
                     ))
                   )}
@@ -159,21 +289,35 @@ function LocationMaster() {
                 <Typography color="text.secondary" align="center" sx={{ py: 3 }}>No locations found</Typography>
               ) : (
                 <Stack spacing={2}>
-                  {filteredLocations.map((location) => (
-                    <Card key={location.locationID} variant="outlined">
+                  {filteredLocations.map((loc) => (
+                    <Card key={loc.locationID} variant="outlined">
                       <CardContent>
-                        <Box sx={{ display: 'flex', justifyContent: 'space-between', mb: 2 }}>
-                          <Box>
-                            <Typography variant="caption" color="text.secondary">{location.locationCode}</Typography>
-                            <Typography variant="h6">{location.locationName}</Typography>
+                        <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 1 }}>
+                          <Typography variant="h6">{loc.locationCode}</Typography>
+                          <Chip 
+                            label={loc.isActive ? 'Active' : 'Inactive'} 
+                            color={loc.isActive ? 'success' : 'default'}
+                            size="small"
+                          />
+                        </Box>
+                        <Typography variant="body1" sx={{ mb: 1 }}>{loc.locationName}</Typography>
+                        {loc.description && <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>{loc.description}</Typography>}
+                        {isAdmin && (
+                          <Box sx={{ display: 'flex', gap: 1 }}>
+                            <Button variant="outlined" size="small" startIcon={<EditIcon />} onClick={() => handleEdit(loc)} fullWidth>
+                              Edit
+                            </Button>
+                            <Button
+                              variant="outlined"
+                              color={loc.isActive ? 'error' : 'success'}
+                              size="small"
+                              startIcon={loc.isActive ? <BlockIcon /> : <ActivateIcon />}
+                              onClick={() => handleToggleActive(loc)}
+                              fullWidth>
+                              {loc.isActive ? 'Deactivate' : 'Activate'}
+                            </Button>
                           </Box>
-                          <Chip label={location.isActive ? 'Active' : 'Inactive'} color={location.isActive ? 'success' : 'default'} size="small" />
-                        </Box>
-                        {location.description && <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>{location.description}</Typography>}
-                        <Box sx={{ display: 'flex', gap: 1 }}>
-                          <Button variant="outlined" size="small" startIcon={<EditIcon />} onClick={() => handleEdit(location)} fullWidth>Edit</Button>
-                          <Button variant="outlined" color="error" size="small" startIcon={<DeleteIcon />} onClick={() => handleDelete(location.locationID)} fullWidth>Delete</Button>
-                        </Box>
+                        )}
                       </CardContent>
                     </Card>
                   ))}
@@ -184,19 +328,58 @@ function LocationMaster() {
         )}
       </Paper>
       <Dialog open={showModal} onClose={() => setShowModal(false)} maxWidth="sm" fullWidth>
-        <DialogTitle>{editingLocation ? 'Edit Location' : 'Create Location'}</DialogTitle>
+        <DialogTitle>
+          {editingLocation ? 'Edit Location' : 'Create Location'}
+        </DialogTitle>
         <form onSubmit={handleSubmit}>
           <DialogContent>
             <Stack spacing={3}>
-              <TextField fullWidth label="Location Code" value={formData.locationCode} onChange={(e) => setFormData({ ...formData, locationCode: e.target.value })} required />
-              <TextField fullWidth label="Location Name" value={formData.locationName} onChange={(e) => setFormData({ ...formData, locationName: e.target.value })} required />
-              <TextField fullWidth label="Description" multiline rows={3} value={formData.description} onChange={(e) => setFormData({ ...formData, description: e.target.value })} />
-              <FormControlLabel control={<Checkbox checked={formData.isActive} onChange={(e) => setFormData({ ...formData, isActive: e.target.checked })} />} label="Active" />
+              <TextField
+                label="Code"
+                value={formData.locationCode}
+                onChange={(e) => setFormData({ ...formData, locationCode: e.target.value })}
+                required
+                fullWidth
+                inputProps={{ maxLength: 10 }}
+              />
+              <TextField
+                label="Name"
+                value={formData.locationName}
+                onChange={(e) => setFormData({ ...formData, locationName: e.target.value })}
+                required
+                fullWidth
+                inputProps={{ maxLength: 100 }}
+              />
+              <TextField
+                label="Description"
+                value={formData.description}
+                onChange={(e) => setFormData({ ...formData, description: e.target.value })}
+                multiline
+                rows={3}
+                fullWidth
+                inputProps={{ maxLength: 255 }}
+              />
+              
+              {/* Show isActive toggle only when creating new location */}
+              {!editingLocation && (
+                <FormControlLabel
+                  control={
+                    <Switch
+                      checked={formData.isActive}
+                      onChange={(e) => setFormData({ ...formData, isActive: e.target.checked })}
+                      color="primary"
+                    />
+                  }
+                  label={formData.isActive ? 'Active' : 'Inactive'}
+                />
+              )}
             </Stack>
           </DialogContent>
           <DialogActions>
             <Button onClick={() => setShowModal(false)}>Cancel</Button>
-            <Button type="submit" variant="contained">{editingLocation ? 'Update' : 'Create'}</Button>
+            <Button type="submit" variant="contained">
+              {editingLocation ? 'Update' : 'Create'}
+            </Button>
           </DialogActions>
         </form>
       </Dialog>

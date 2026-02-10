@@ -21,6 +21,12 @@ public partial class Reason
     [Unicode(false)]
     public string ReasonName { get; set; } = null!;
 
+    [StringLength(255)]
+    [Unicode(false)]
+    public string? Description { get; set; }
+
+    public bool isActive { get; set; }
+
     [Precision(3)]
     public DateTime UpdatedAt { get; set; }
 

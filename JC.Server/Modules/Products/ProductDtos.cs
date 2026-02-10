@@ -10,7 +10,6 @@ namespace JC.Server.Modules.Products
         public decimal Purchase_Price { get; set; }
         public decimal Selling_Price { get; set; }
         public string? Description { get; set; }
-        public string? Barcode { get; set; }
         public bool IsActive { get; set; }
         public DateTime CreatedAt { get; set; }
         public string CreatedBy { get; set; } = null!;
@@ -25,7 +24,6 @@ namespace JC.Server.Modules.Products
         public decimal Purchase_Price { get; set; }
         public decimal Selling_Price { get; set; }
         public string? Description { get; set; }
-        public string? Barcode { get; set; }
         public bool IsActive { get; set; } = true;
     }
 
@@ -36,7 +34,6 @@ namespace JC.Server.Modules.Products
         public decimal? Purchase_Price { get; set; }
         public decimal? Selling_Price { get; set; }
         public string? Description { get; set; }
-        public string? Barcode { get; set; }
         public bool? IsActive { get; set; }
     }
 }

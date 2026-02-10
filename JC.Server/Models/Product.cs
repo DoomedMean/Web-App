@@ -31,10 +31,6 @@ public partial class Product
     [Unicode(false)]
     public string? Description { get; set; }
 
-    [StringLength(50)]
-    [Unicode(false)]
-    public string? Barcode { get; set; }
-
     public bool isActive { get; set; }
 
     [Precision(3)]

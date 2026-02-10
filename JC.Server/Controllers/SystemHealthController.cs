@@ -7,7 +7,7 @@ namespace JC.Server.Controllers;
 
 [ApiController]
 [Route("api/[controller]")]
-[Authorize(Roles = "Admin")] // Hanya admin yang bisa akses
+[Authorize(Roles = "Admin")]
 public class SystemHealthController : ControllerBase
 {
     private readonly AppDbContext _context;

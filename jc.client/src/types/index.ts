@@ -26,7 +26,6 @@ export interface Product {
   purchase_price: number;
   selling_price: number;
   description?: string;
-  barcode?: string;
   isActive: boolean;
   createdAt: string;
   createdBy: string;
@@ -82,8 +81,8 @@ export interface Reason {
   reasonID: number;
   reasonCode: string;
   reasonName: string;
-  reasonType: string;
   description?: string;
+  isActive: boolean;
   updatedAt?: string;
   updatedBy?: string;
 }
@@ -92,13 +91,14 @@ export interface Category {
   categoryID: number;
   categoryCode: string;
   categoryName: string;
+  description?: string;
+  isActive: boolean;
   updatedAt?: string;
   updatedBy?: string;
 }
 
 export interface Customer {
   customerID: number;
-  customerCode: string;
   customerName: string;
   description?: string;
   isActive: boolean;
@@ -113,6 +113,7 @@ export interface ItemCondition {
   itemConditionCode: string;
   itemConditionName: string;
   description?: string;
+  isActive: boolean;
   updatedAt?: string;
   updatedBy?: string;
 }

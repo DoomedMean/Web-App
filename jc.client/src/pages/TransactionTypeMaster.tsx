@@ -4,27 +4,67 @@ import { transactionTypeAPI } from '../services/api';
 import {
   Box, Container, Typography, Button, TextField, Table, TableBody, TableCell,
   TableContainer, TableHead, TableRow, Paper, Dialog, DialogTitle, DialogContent,
-  DialogActions, IconButton, Alert, CircularProgress, Toolbar, Card, CardContent, Stack
+  DialogActions, IconButton, Alert, CircularProgress, Toolbar, Card, CardContent, Stack, Chip, Tooltip,
+  TableSortLabel, FormControlLabel, Switch
 } from '@mui/material';
-import { Add as AddIcon, Edit as EditIcon, Delete as DeleteIcon, Search as SearchIcon } from '@mui/icons-material';
+import { Add as AddIcon, Edit as EditIcon, Search as SearchIcon } from '@mui/icons-material';
+
+type SortField = 'transactionTypeCode' | 'transactionTypeName';
+type SortDirection = 'asc' | 'desc';
 
 function TransactionTypeMaster() {
   const [transactionTypes, setTransactionTypes] = useState<TransactionType[]>([]);
   const [filteredTransactionTypes, setFilteredTransactionTypes] = useState<TransactionType[]>([]);
   const [searchTerm, setSearchTerm] = useState('');
+  const [sortField, setSortField] = useState<SortField>('transactionTypeCode');
+  const [sortDirection, setSortDirection] = useState<SortDirection>('asc');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [showModal, setShowModal] = useState(false);
   const [editingTransactionType, setEditingTransactionType] = useState<TransactionType | null>(null);
-  const [formData, setFormData] = useState({ transactionTypeName: '', description: '' });
+  const [formData, setFormData] = useState({ 
+    transactionTypeCode: '', 
+    transactionTypeName: '', 
+    affectStock: false 
+  });
+
+  const currentUser = JSON.parse(localStorage.getItem('user') || '{}');
+  const isAdmin = currentUser.roleID === 1;
 
   useEffect(() => { loadTransactionTypes(); }, []);
   useEffect(() => {
-    const filtered = searchTerm
-      ? transactionTypes.filter(tt => tt.transactionTypeName.toLowerCase().includes(searchTerm.toLowerCase()))
-      : transactionTypes;
+    let filtered = transactionTypes;
+
+    if (searchTerm) {
+      filtered = filtered.filter(tt => 
+        tt.transactionTypeCode.toLowerCase().includes(searchTerm.toLowerCase()) ||
+        tt.transactionTypeName.toLowerCase().includes(searchTerm.toLowerCase())
+      );
+    }
+
+    filtered = [...filtered].sort((a, b) => {
+      let compareResult = 0;
+      
+      if (sortField === 'transactionTypeCode') {
+        compareResult = a.transactionTypeCode.localeCompare(b.transactionTypeCode);
+      } else if (sortField === 'transactionTypeName') {
+        compareResult = a.transactionTypeName.localeCompare(b.transactionTypeName);
+      }
+
+      return sortDirection === 'asc' ? compareResult : -compareResult;
+    });
+
     setFilteredTransactionTypes(filtered);
-  }, [searchTerm, transactionTypes]);
+  }, [searchTerm, sortField, sortDirection, transactionTypes]);
+
+  const handleSort = (field: SortField) => {
+    if (sortField === field) {
+      setSortDirection(sortDirection === 'asc' ? 'desc' : 'asc');
+    } else {
+      setSortField(field);
+      setSortDirection('asc');
+    }
+  };
 
   const loadTransactionTypes = async () => {
     setLoading(true);
@@ -34,7 +74,8 @@ function TransactionTypeMaster() {
       setTransactionTypes(data);
       setFilteredTransactionTypes(data);
     } catch (err) {
-      setError('Failed to load transaction types');
+      const error = err as { response?: { data?: { message?: string } } };
+      setError(error.response?.data?.message || 'Failed to load transaction types');
     } finally {
       setLoading(false);
     }
@@ -42,24 +83,18 @@ function TransactionTypeMaster() {
 
   const handleCreate = () => {
     setEditingTransactionType(null);
-    setFormData({ transactionTypeName: '', description: '' });
+    setFormData({ transactionTypeCode: '', transactionTypeName: '', description: '', affectStock: false });
     setShowModal(true);
   };
 
   const handleEdit = (transactionType: TransactionType) => {
     setEditingTransactionType(transactionType);
-    setFormData({ transactionTypeName: transactionType.transactionTypeName, description: transactionType.description || '' });
+    setFormData({ 
+      transactionTypeCode: transactionType.transactionTypeCode, 
+      transactionTypeName: transactionType.transactionTypeName, 
+      affectStock: transactionType.affectStock 
+    });
     setShowModal(true);
-  };
-
-  const handleDelete = async (id: number) => {
-    if (!confirm('Are you sure?')) return;
-    try {
-      await transactionTypeAPI.delete(id);
-      await loadTransactionTypes();
-    } catch (err) {
-      setError('Failed to delete transaction type');
-    }
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -73,9 +108,18 @@ function TransactionTypeMaster() {
         await transactionTypeAPI.create(transactionTypeData);
       }
       setShowModal(false);
+      setError('');
       await loadTransactionTypes();
     } catch (err) {
-      setError('Failed to save transaction type');
+      const error = err as { response?: { status?: number; data?: { message?: string } } };
+      if (error.response?.status === 409) {
+        const errorMessage = error.response?.data?.message || 'Transaction type code already exists';
+        setError(errorMessage);
+      } else if (error.response?.status === 404) {
+        setError('Transaction type not found');
+      } else {
+        setError(error.response?.data?.message || 'Failed to save transaction type');
+      }
     }
   };
 
@@ -103,10 +147,15 @@ function TransactionTypeMaster() {
           </Button>
         </Toolbar>
         {error && <Alert severity="error" sx={{ mt: 2, mb: 2 }}>{error}</Alert>}
-        <Box sx={{ mt: 3, mb: 3 }}>
-          <TextField fullWidth placeholder="Search by transaction type name..." value={searchTerm}
+        
+        <Box sx={{ mb: 3 }}>
+          <TextField 
+            fullWidth 
+            placeholder="Search by code or name..." 
+            value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
-            InputProps={{ startAdornment: <SearchIcon sx={{ mr: 1, color: 'action.active' }} /> }} />
+            InputProps={{ startAdornment: <SearchIcon sx={{ mr: 1, color: 'action.active' }} /> }} 
+          />
         </Box>
         {loading ? (
           <Box sx={{ display: 'flex', justifyContent: 'center', alignItems: 'center', minHeight: 200 }}>
@@ -118,21 +167,56 @@ function TransactionTypeMaster() {
               <Table>
                 <TableHead>
                   <TableRow>
-                    <TableCell>Transaction Type Name</TableCell><TableCell>Description</TableCell><TableCell align="right">Actions</TableCell>
+                    <TableCell>
+                      <TableSortLabel
+                        active={sortField === 'transactionTypeCode'}
+                        direction={sortField === 'transactionTypeCode' ? sortDirection : 'asc'}
+                        onClick={() => handleSort('transactionTypeCode')}
+                      >
+                        Code
+                      </TableSortLabel>
+                    </TableCell>
+                    <TableCell>
+                      <TableSortLabel
+                        active={sortField === 'transactionTypeName'}
+                        direction={sortField === 'transactionTypeName' ? sortDirection : 'asc'}
+                        onClick={() => handleSort('transactionTypeName')}
+                      >
+                        Name
+                      </TableSortLabel>
+                    </TableCell>
+                    <TableCell>Affect Stock</TableCell>
+                    {isAdmin && <TableCell align="right">Actions</TableCell>}
                   </TableRow>
                 </TableHead>
                 <TableBody>
                   {filteredTransactionTypes.length === 0 ? (
-                    <TableRow><TableCell colSpan={3} align="center"><Typography color="text.secondary" sx={{ py: 3 }}>No transaction types found</Typography></TableCell></TableRow>
+                    <TableRow>
+                      <TableCell colSpan={isAdmin ? 4 : 3} align="center">
+                        <Typography color="text.secondary" sx={{ py: 3 }}>No transaction types found</Typography>
+                      </TableCell>
+                    </TableRow>
                   ) : (
-                    filteredTransactionTypes.map((transactionType) => (
-                      <TableRow key={transactionType.transactionTypeID} hover>
-                        <TableCell>{transactionType.transactionTypeName}</TableCell>
-                        <TableCell>{transactionType.description || '-'}</TableCell>
-                        <TableCell align="right">
-                          <IconButton color="primary" onClick={() => handleEdit(transactionType)} size="small"><EditIcon /></IconButton>
-                          <IconButton color="error" onClick={() => handleDelete(transactionType.transactionTypeID)} size="small"><DeleteIcon /></IconButton>
+                    filteredTransactionTypes.map((tt) => (
+                      <TableRow key={tt.transactionTypeID} hover>
+                        <TableCell>{tt.transactionTypeCode}</TableCell>
+                        <TableCell>{tt.transactionTypeName}</TableCell>
+                        <TableCell>
+                          <Chip 
+                            label={tt.affectStock ? 'Yes' : 'No'} 
+                            color={tt.affectStock ? 'success' : 'default'}
+                            size="small"
+                          />
                         </TableCell>
+                        {isAdmin && (
+                          <TableCell align="right">
+                            <Tooltip title="Edit Transaction Type">
+                              <IconButton color="primary" onClick={() => handleEdit(tt)} size="small">
+                                <EditIcon />
+                              </IconButton>
+                            </Tooltip>
+                          </TableCell>
+                        )}
                       </TableRow>
                     ))
                   )}
@@ -144,15 +228,25 @@ function TransactionTypeMaster() {
                 <Typography color="text.secondary" align="center" sx={{ py: 3 }}>No transaction types found</Typography>
               ) : (
                 <Stack spacing={2}>
-                  {filteredTransactionTypes.map((transactionType) => (
-                    <Card key={transactionType.transactionTypeID} variant="outlined">
+                  {filteredTransactionTypes.map((tt) => (
+                    <Card key={tt.transactionTypeID} variant="outlined">
                       <CardContent>
-                        <Typography variant="h6" sx={{ mb: 1 }}>{transactionType.transactionTypeName}</Typography>
-                        {transactionType.description && <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>{transactionType.description}</Typography>}
-                        <Box sx={{ display: 'flex', gap: 1 }}>
-                          <Button variant="outlined" size="small" startIcon={<EditIcon />} onClick={() => handleEdit(transactionType)} fullWidth>Edit</Button>
-                          <Button variant="outlined" color="error" size="small" startIcon={<DeleteIcon />} onClick={() => handleDelete(transactionType.transactionTypeID)} fullWidth>Delete</Button>
+                        <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 1 }}>
+                          <Typography variant="h6">{tt.transactionTypeCode}</Typography>
+                          <Chip 
+                            label={tt.affectStock ? 'Affects Stock' : 'No Stock Impact'} 
+                            color={tt.affectStock ? 'success' : 'default'}
+                            size="small"
+                          />
                         </Box>
+                        <Typography variant="body1" sx={{ mb: 2 }}>{tt.transactionTypeName}</Typography>
+                        {isAdmin && (
+                          <Box sx={{ display: 'flex', gap: 1 }}>
+                            <Button variant="outlined" size="small" startIcon={<EditIcon />} onClick={() => handleEdit(tt)} fullWidth>
+                              Edit
+                            </Button>
+                          </Box>
+                        )}
                       </CardContent>
                     </Card>
                   ))}
@@ -163,17 +257,55 @@ function TransactionTypeMaster() {
         )}
       </Paper>
       <Dialog open={showModal} onClose={() => setShowModal(false)} maxWidth="sm" fullWidth>
-        <DialogTitle>{editingTransactionType ? 'Edit Transaction Type' : 'Create Transaction Type'}</DialogTitle>
+        <DialogTitle>
+          {editingTransactionType ? 'Edit Transaction Type' : 'Create Transaction Type'}
+        </DialogTitle>
         <form onSubmit={handleSubmit}>
           <DialogContent>
             <Stack spacing={3}>
-              <TextField fullWidth label="Transaction Type Name" value={formData.transactionTypeName} onChange={(e) => setFormData({ ...formData, transactionTypeName: e.target.value })} required />
-              <TextField fullWidth label="Description" multiline rows={3} value={formData.description} onChange={(e) => setFormData({ ...formData, description: e.target.value })} />
+              <TextField
+                label="Code"
+                value={formData.transactionTypeCode}
+                onChange={(e) => setFormData({ ...formData, transactionTypeCode: e.target.value })}
+                required
+                fullWidth
+                inputProps={{ maxLength: 10 }}
+              />
+              <TextField
+                label="Name"
+                value={formData.transactionTypeName}
+                onChange={(e) => setFormData({ ...formData, transactionTypeName: e.target.value })}
+                required
+                fullWidth
+                inputProps={{ maxLength: 30 }}
+              />
+              <TextField
+                label="Description"
+                value={formData.description}
+                onChange={(e) => setFormData({ ...formData, description: e.target.value })}
+                fullWidth
+                multiline
+                rows={3}
+                inputProps={{ maxLength: 255 }}
+              />
+              
+              <FormControlLabel
+                control={
+                  <Switch
+                    checked={formData.affectStock}
+                    onChange={(e) => setFormData({ ...formData, affectStock: e.target.checked })}
+                    color="primary"
+                  />
+                }
+                label={formData.affectStock ? 'Affects Stock' : 'Does Not Affect Stock'}
+              />
             </Stack>
           </DialogContent>
           <DialogActions>
             <Button onClick={() => setShowModal(false)}>Cancel</Button>
-            <Button type="submit" variant="contained">{editingTransactionType ? 'Update' : 'Create'}</Button>
+            <Button type="submit" variant="contained">
+              {editingTransactionType ? 'Update' : 'Create'}
+            </Button>
           </DialogActions>
         </form>
       </Dialog>

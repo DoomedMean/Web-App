@@ -4,34 +4,74 @@ import { customerAPI } from '../services/api';
 import {
   Box, Container, Typography, Button, TextField, Table, TableBody, TableCell,
   TableContainer, TableHead, TableRow, Paper, Dialog, DialogTitle, DialogContent,
-  DialogActions, Chip, IconButton, Alert, CircularProgress, FormControlLabel,
-  Checkbox, Toolbar, Card, CardContent, Stack
+  DialogActions, IconButton, Alert, CircularProgress, Toolbar, Card, CardContent, Stack, Chip, Tooltip,
+  FormControl, InputLabel, Select, MenuItem, TableSortLabel, FormControlLabel, Switch
 } from '@mui/material';
-import { Add as AddIcon, Edit as EditIcon, Delete as DeleteIcon, Search as SearchIcon } from '@mui/icons-material';
+import { Add as AddIcon, Edit as EditIcon, Search as SearchIcon, Block as BlockIcon, CheckCircle as ActivateIcon } from '@mui/icons-material';
+
+type SortField = 'customerName' | 'status';
+type SortDirection = 'asc' | 'desc';
 
 function CustomerMaster() {
   const [customers, setCustomers] = useState<Customer[]>([]);
   const [filteredCustomers, setFilteredCustomers] = useState<Customer[]>([]);
   const [searchTerm, setSearchTerm] = useState('');
+  const [statusFilter, setStatusFilter] = useState<'all' | 'active' | 'inactive'>('all');
+  const [sortField, setSortField] = useState<SortField>('customerName');
+  const [sortDirection, setSortDirection] = useState<SortDirection>('asc');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [showModal, setShowModal] = useState(false);
   const [editingCustomer, setEditingCustomer] = useState<Customer | null>(null);
-  const [formData, setFormData] = useState({
-    customerCode: '',
-    customerName: '',
-    description: '',
-    isActive: true,
+  const [formData, setFormData] = useState({ 
+    customerName: '', 
+    description: '', 
+    isActive: true 
   });
+
+  const currentUser = JSON.parse(localStorage.getItem('user') || '{}');
+  const isAdmin = currentUser.roleID === 1;
 
   useEffect(() => { loadCustomers(); }, []);
   useEffect(() => {
-    const filtered = searchTerm
-      ? customers.filter(c => c.customerCode.toLowerCase().includes(searchTerm.toLowerCase()) ||
-          c.customerName.toLowerCase().includes(searchTerm.toLowerCase()))
-      : customers;
+    let filtered = customers;
+
+    if (searchTerm) {
+      filtered = filtered.filter(c => 
+        c.customerName.toLowerCase().includes(searchTerm.toLowerCase()) ||
+        (c.description && c.description.toLowerCase().includes(searchTerm.toLowerCase()))
+      );
+    }
+
+    if (statusFilter === 'active') {
+      filtered = filtered.filter(c => c.isActive);
+    } else if (statusFilter === 'inactive') {
+      filtered = filtered.filter(c => !c.isActive);
+    }
+
+    filtered = [...filtered].sort((a, b) => {
+      let compareResult = 0;
+      
+      if (sortField === 'customerName') {
+        compareResult = a.customerName.localeCompare(b.customerName);
+      } else if (sortField === 'status') {
+        compareResult = (a.isActive === b.isActive) ? 0 : a.isActive ? -1 : 1;
+      }
+
+      return sortDirection === 'asc' ? compareResult : -compareResult;
+    });
+
     setFilteredCustomers(filtered);
-  }, [searchTerm, customers]);
+  }, [searchTerm, statusFilter, sortField, sortDirection, customers]);
+
+  const handleSort = (field: SortField) => {
+    if (sortField === field) {
+      setSortDirection(sortDirection === 'asc' ? 'desc' : 'asc');
+    } else {
+      setSortField(field);
+      setSortDirection('asc');
+    }
+  };
 
   const loadCustomers = async () => {
     setLoading(true);
@@ -41,7 +81,8 @@ function CustomerMaster() {
       setCustomers(data);
       setFilteredCustomers(data);
     } catch (err) {
-      setError('Failed to load customers');
+      const error = err as { response?: { data?: { message?: string } } };
+      setError(error.response?.data?.message || 'Failed to load customers');
     } finally {
       setLoading(false);
     }
@@ -49,28 +90,42 @@ function CustomerMaster() {
 
   const handleCreate = () => {
     setEditingCustomer(null);
-    setFormData({ customerCode: '', customerName: '', description: '', isActive: true });
+    setFormData({ customerName: '', description: '', isActive: true });
     setShowModal(true);
   };
 
   const handleEdit = (customer: Customer) => {
     setEditingCustomer(customer);
-    setFormData({
-      customerCode: customer.customerCode,
-      customerName: customer.customerName,
-      description: customer.description || '',
-      isActive: customer.isActive,
+    setFormData({ 
+      customerName: customer.customerName, 
+      description: customer.description || '', 
+      isActive: customer.isActive 
     });
     setShowModal(true);
   };
 
-  const handleDelete = async (id: number) => {
-    if (!confirm('Are you sure?')) return;
+  const handleToggleActive = async (customer: Customer) => {
+    const action = customer.isActive ? 'deactivate' : 'activate';
+    if (!confirm(`Are you sure you want to ${action} this customer?`)) return;
+
     try {
-      await customerAPI.delete(id);
+      await customerAPI.update(customer.customerID, {
+        customerName: customer.customerName,
+        description: customer.description,
+        isActive: !customer.isActive
+      });
+      setError('');
       await loadCustomers();
     } catch (err) {
-      setError('Failed to delete customer');
+      const error = err as { response?: { status?: number; data?: { message?: string } } };
+      if (error.response?.status === 409) {
+        const errorMessage = error.response?.data?.message || 'Customer name already exists';
+        setError(errorMessage);
+      } else if (error.response?.status === 404) {
+        setError('Customer not found');
+      } else {
+        setError(error.response?.data?.message || `Failed to ${action} customer`);
+      }
     }
   };
 
@@ -78,7 +133,7 @@ function CustomerMaster() {
     e.preventDefault();
     try {
       const user = JSON.parse(localStorage.getItem('user') || '{}');
-      const customerData = { ...formData, createdBy: user.userName || 'system', updatedBy: user.userName || 'system' };
+      const customerData = { ...formData, updatedBy: user.userName || 'system' };
       if (editingCustomer?.customerID) {
         await customerAPI.update(editingCustomer.customerID, customerData);
       } else {
@@ -87,7 +142,13 @@ function CustomerMaster() {
       setShowModal(false);
       await loadCustomers();
     } catch (err) {
-      setError('Failed to save customer');
+      const error = err as { response?: { status?: number; data?: { message?: string } } };
+      if (error.response?.status === 409) {
+        const errorMessage = error.response?.data?.message || 'Customer name already exists';
+        setError(errorMessage);
+      } else {
+        setError('Failed to save customer');
+      }
     }
   };
 
@@ -115,11 +176,31 @@ function CustomerMaster() {
           </Button>
         </Toolbar>
         {error && <Alert severity="error" sx={{ mt: 2, mb: 2 }}>{error}</Alert>}
-        <Box sx={{ mt: 3, mb: 3 }}>
-          <TextField fullWidth placeholder="Search by code or name..." value={searchTerm}
+        
+        <Box sx={{ display: 'flex', gap: 2, mb: 3, flexDirection: { xs: 'column', sm: 'row' } }}>
+          <TextField 
+            fullWidth 
+            placeholder="Search by name or description..." 
+            value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
-            InputProps={{ startAdornment: <SearchIcon sx={{ mr: 1, color: 'action.active' }} /> }} />
+            InputProps={{ startAdornment: <SearchIcon sx={{ mr: 1, color: 'action.active' }} /> }} 
+            sx={{ flex: 1 }}
+          />
+          
+          <FormControl sx={{ minWidth: 150 }}>
+            <InputLabel>Status</InputLabel>
+            <Select
+              value={statusFilter}
+              label="Status"
+              onChange={(e) => setStatusFilter(e.target.value as 'all' | 'active' | 'inactive')}
+            >
+              <MenuItem value="all">All</MenuItem>
+              <MenuItem value="active">Active</MenuItem>
+              <MenuItem value="inactive">InActive</MenuItem>
+            </Select>
+          </FormControl>
         </Box>
+        
         {loading ? (
           <Box sx={{ display: 'flex', justifyContent: 'center', alignItems: 'center', minHeight: 200 }}>
             <Stack alignItems="center" spacing={2}><CircularProgress /><Typography>Loading...</Typography></Stack>
@@ -130,24 +211,65 @@ function CustomerMaster() {
               <Table>
                 <TableHead>
                   <TableRow>
-                    <TableCell>Code</TableCell><TableCell>Customer Name</TableCell><TableCell>Description</TableCell>
-                    <TableCell>Status</TableCell><TableCell align="right">Actions</TableCell>
+                    <TableCell>
+                      <TableSortLabel
+                        active={sortField === 'customerName'}
+                        direction={sortField === 'customerName' ? sortDirection : 'asc'}
+                        onClick={() => handleSort('customerName')}
+                      >
+                        Customer Name
+                      </TableSortLabel>
+                    </TableCell>
+                    <TableCell>Description</TableCell>
+                    <TableCell>
+                      <TableSortLabel
+                        active={sortField === 'status'}
+                        direction={sortField === 'status' ? sortDirection : 'asc'}
+                        onClick={() => handleSort('status')}
+                      >
+                        Status
+                      </TableSortLabel>
+                    </TableCell>
+                    {isAdmin && <TableCell align="right">Actions</TableCell>}
                   </TableRow>
                 </TableHead>
                 <TableBody>
                   {filteredCustomers.length === 0 ? (
-                    <TableRow><TableCell colSpan={5} align="center"><Typography color="text.secondary" sx={{ py: 3 }}>No customers found</Typography></TableCell></TableRow>
+                    <TableRow>
+                      <TableCell colSpan={isAdmin ? 4 : 3} align="center">
+                        <Typography color="text.secondary" sx={{ py: 3 }}>No customers found</Typography>
+                      </TableCell>
+                    </TableRow>
                   ) : (
                     filteredCustomers.map((customer) => (
                       <TableRow key={customer.customerID} hover>
-                        <TableCell>{customer.customerCode}</TableCell>
                         <TableCell>{customer.customerName}</TableCell>
                         <TableCell>{customer.description || '-'}</TableCell>
-                        <TableCell><Chip label={customer.isActive ? 'Active' : 'Inactive'} color={customer.isActive ? 'success' : 'default'} size="small" /></TableCell>
-                        <TableCell align="right">
-                          <IconButton color="primary" onClick={() => handleEdit(customer)} size="small"><EditIcon /></IconButton>
-                          <IconButton color="error" onClick={() => handleDelete(customer.customerID)} size="small"><DeleteIcon /></IconButton>
+                        <TableCell>
+                          <Chip 
+                            label={customer.isActive ? 'Active' : 'Inactive'} 
+                            color={customer.isActive ? 'success' : 'default'}
+                            size="small"
+                          />
                         </TableCell>
+                        {isAdmin && (
+                          <TableCell align="right">
+                            <Tooltip title="Edit Customer">
+                              <IconButton color="primary" onClick={() => handleEdit(customer)} size="small">
+                                <EditIcon />
+                              </IconButton>
+                            </Tooltip>
+                            <Tooltip title={customer.isActive ? 'Deactivate' : 'Activate'}>
+                              <IconButton
+                                color={customer.isActive ? 'error' : 'success'}
+                                onClick={() => handleToggleActive(customer)}
+                                size="small"
+                              >
+                                {customer.isActive ? <BlockIcon /> : <ActivateIcon />}
+                              </IconButton>
+                            </Tooltip>
+                          </TableCell>
+                        )}
                       </TableRow>
                     ))
                   )}
@@ -162,18 +284,32 @@ function CustomerMaster() {
                   {filteredCustomers.map((customer) => (
                     <Card key={customer.customerID} variant="outlined">
                       <CardContent>
-                        <Box sx={{ display: 'flex', justifyContent: 'space-between', mb: 2 }}>
-                          <Box>
-                            <Typography variant="caption" color="text.secondary">{customer.customerCode}</Typography>
-                            <Typography variant="h6">{customer.customerName}</Typography>
-                          </Box>
-                          <Chip label={customer.isActive ? 'Active' : 'Inactive'} color={customer.isActive ? 'success' : 'default'} size="small" />
+                        <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 1 }}>
+                          <Typography variant="h6">{customer.customerName}</Typography>
+                          <Chip 
+                            label={customer.isActive ? 'Active' : 'Inactive'} 
+                            color={customer.isActive ? 'success' : 'default'}
+                            size="small"
+                          />
                         </Box>
                         {customer.description && <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>{customer.description}</Typography>}
-                        <Box sx={{ display: 'flex', gap: 1 }}>
-                          <Button variant="outlined" size="small" startIcon={<EditIcon />} onClick={() => handleEdit(customer)} fullWidth>Edit</Button>
-                          <Button variant="outlined" color="error" size="small" startIcon={<DeleteIcon />} onClick={() => handleDelete(customer.customerID)} fullWidth>Delete</Button>
-                        </Box>
+                        {isAdmin && (
+                          <Box sx={{ display: 'flex', gap: 1 }}>
+                            <Button variant="outlined" size="small" startIcon={<EditIcon />} onClick={() => handleEdit(customer)} fullWidth>
+                              Edit
+                            </Button>
+                            <Button
+                              variant="outlined"
+                              color={customer.isActive ? 'error' : 'success'}
+                              size="small"
+                              startIcon={customer.isActive ? <BlockIcon /> : <ActivateIcon />}
+                              onClick={() => handleToggleActive(customer)}
+                              fullWidth
+                            >
+                              {customer.isActive ? 'Deactivate' : 'Activate'}
+                            </Button>
+                          </Box>
+                        )}
                       </CardContent>
                     </Card>
                   ))}
@@ -183,20 +319,52 @@ function CustomerMaster() {
           </>
         )}
       </Paper>
+
       <Dialog open={showModal} onClose={() => setShowModal(false)} maxWidth="sm" fullWidth>
-        <DialogTitle>{editingCustomer ? 'Edit Customer' : 'Create Customer'}</DialogTitle>
+        <DialogTitle>
+          {editingCustomer ? 'Edit Customer' : 'Create Customer'}
+        </DialogTitle>
         <form onSubmit={handleSubmit}>
           <DialogContent>
             <Stack spacing={3}>
-              <TextField fullWidth label="Customer Code" value={formData.customerCode} onChange={(e) => setFormData({ ...formData, customerCode: e.target.value })} required />
-              <TextField fullWidth label="Customer Name" value={formData.customerName} onChange={(e) => setFormData({ ...formData, customerName: e.target.value })} required />
-              <TextField fullWidth label="Description" multiline rows={3} value={formData.description} onChange={(e) => setFormData({ ...formData, description: e.target.value })} />
-              <FormControlLabel control={<Checkbox checked={formData.isActive} onChange={(e) => setFormData({ ...formData, isActive: e.target.checked })} />} label="Active" />
+              <TextField
+                label="Customer Name"
+                value={formData.customerName}
+                onChange={(e) => setFormData({ ...formData, customerName: e.target.value })}
+                required
+                fullWidth
+                inputProps={{ maxLength: 255 }}
+              />
+              <TextField
+                label="Description"
+                value={formData.description}
+                onChange={(e) => setFormData({ ...formData, description: e.target.value })}
+                multiline
+                rows={3}
+                fullWidth
+                inputProps={{ maxLength: 255 }}
+              />
+              
+              {/* Show isActive toggle only when creating new customer */}
+              {!editingCustomer && (
+                <FormControlLabel
+                  control={
+                    <Switch
+                      checked={formData.isActive}
+                      onChange={(e) => setFormData({ ...formData, isActive: e.target.checked })}
+                      color="primary"
+                    />
+                  }
+                  label={formData.isActive ? 'Active' : 'Inactive'}
+                />
+              )}
             </Stack>
           </DialogContent>
           <DialogActions>
             <Button onClick={() => setShowModal(false)}>Cancel</Button>
-            <Button type="submit" variant="contained">{editingCustomer ? 'Update' : 'Create'}</Button>
+            <Button type="submit" variant="contained">
+              {editingCustomer ? 'Update' : 'Create'}
+            </Button>
           </DialogActions>
         </form>
       </Dialog>

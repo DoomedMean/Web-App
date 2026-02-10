@@ -21,6 +21,12 @@ public partial class ItemCondition
     [Unicode(false)]
     public string ItemConditionName { get; set; } = null!;
 
+    [StringLength(255)]
+    [Unicode(false)]
+    public string? Description { get; set; }
+
+    public bool isActive { get; set; }
+
     [Precision(3)]
     public DateTime UpdatedAt { get; set; }
 

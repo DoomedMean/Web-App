@@ -84,6 +84,7 @@ public partial class AppDbContext : DbContext
         modelBuilder.Entity<Category>(entity =>
         {
             entity.Property(e => e.UpdatedAt).HasDefaultValueSql("(sysdatetime())", "DF_Table_1_UpdateAt");
+            entity.Property(e => e.isActive).HasDefaultValue(true, "DF_Category_isActive");
         });
 
         modelBuilder.Entity<Customer>(entity =>
@@ -108,6 +109,7 @@ public partial class AppDbContext : DbContext
         modelBuilder.Entity<ItemCondition>(entity =>
         {
             entity.Property(e => e.UpdatedAt).HasDefaultValueSql("(sysdatetime())", "DF_ItemCondition_UpdatedAt");
+            entity.Property(e => e.isActive).HasDefaultValue(true, "DF_ItemCondition_isActive");
         });
 
         modelBuilder.Entity<Location>(entity =>
@@ -235,6 +237,7 @@ public partial class AppDbContext : DbContext
         modelBuilder.Entity<Reason>(entity =>
         {
             entity.Property(e => e.UpdatedAt).HasDefaultValueSql("(sysdatetime())", "DF_Reason_UpdatedAt");
+            entity.Property(e => e.isActive).HasDefaultValue(true, "DF_Reason_isActive");
         });
 
         modelBuilder.Entity<RefreshToken>(entity =>

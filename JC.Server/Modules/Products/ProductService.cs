@@ -37,16 +37,6 @@ namespace JC.Server.Modules.Products
                 throw new InvalidOperationException($"Product code '{productCode}' already exists");
             }
 
-            // Check if barcode already exists
-            if (!string.IsNullOrWhiteSpace(dto.Barcode))
-            {
-                var barcode = dto.Barcode.Trim();
-                if (await _repo.ExistsByBarcodeAsync(barcode))
-                {
-                    throw new InvalidOperationException($"Barcode '{barcode}' already exists");
-                }
-            }
-
             var now = DateTime.UtcNow;
             var currentUserName = _currentUser.GetCurrentUserName();
 
@@ -57,7 +47,6 @@ namespace JC.Server.Modules.Products
                 purchase_price = dto.Purchase_Price,
                 selling_price = dto.Selling_Price,
                 Description = dto.Description?.Trim(),
-                Barcode = dto.Barcode?.Trim(),
                 isActive = dto.IsActive,
                 CreatedAt = now,
                 CreatedBy = currentUserName,
@@ -84,17 +73,6 @@ namespace JC.Server.Modules.Products
                     throw new InvalidOperationException($"Product code '{newProductCode}' already exists");
                 }
                 product.ProductCode = newProductCode;
-            }
-
-            // Check if the new barcode already exists (excluding current product)
-            if (dto.Barcode != null)
-            {
-                var newBarcode = dto.Barcode.Trim();
-                if (!string.IsNullOrWhiteSpace(newBarcode) && newBarcode != product.Barcode && await _repo.ExistsByBarcodeAsync(newBarcode, id))
-                {
-                    throw new InvalidOperationException($"Barcode '{newBarcode}' already exists");
-                }
-                product.Barcode = string.IsNullOrWhiteSpace(newBarcode) ? null : newBarcode;
             }
 
             product.ProductName = dto.ProductName?.Trim() ?? product.ProductName;
@@ -126,7 +104,6 @@ namespace JC.Server.Modules.Products
                 Purchase_Price = p.purchase_price,
                 Selling_Price = p.selling_price,
                 Description = p.Description,
-                Barcode = p.Barcode,
                 IsActive = p.isActive,
                 CreatedAt = p.CreatedAt,
                 CreatedBy = p.CreatedBy,

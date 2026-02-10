@@ -64,7 +64,6 @@ function ProductMaster() {
     purchase_price: 0,
     selling_price: 0,
     description: '',
-    barcode: '',
     isActive: true,
   });
 
@@ -83,8 +82,7 @@ function ProductMaster() {
     if (searchTerm) {
       filtered = filtered.filter(p =>
         p.productName.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        p.productCode.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        p.barcode?.toLowerCase().includes(searchTerm.toLowerCase())
+        p.productCode.toLowerCase().includes(searchTerm.toLowerCase())
       );
     }
 
@@ -147,7 +145,6 @@ function ProductMaster() {
       purchase_price: 0,
       selling_price: 0,
       description: '',
-      barcode: '',
       isActive: true,
     });
     setShowModal(true);
@@ -161,7 +158,6 @@ function ProductMaster() {
       purchase_price: product.purchase_price,
       selling_price: product.selling_price,
       description: product.description || '',
-      barcode: product.barcode || '',
       isActive: product.isActive,
     });
     setShowModal(true);
@@ -178,7 +174,6 @@ function ProductMaster() {
         purchase_price: product.purchase_price,
         selling_price: product.selling_price,
         description: product.description,
-        barcode: product.barcode,
         isActive: !product.isActive
       });
       setSuccess(`Product ${action}d successfully`);
@@ -187,7 +182,7 @@ function ProductMaster() {
     } catch (err: any) {
       // Handle specific error status codes
       if (err.response?.status === 409) {
-        const errorMessage = err.response?.data?.message || 'Product code or barcode already exists';
+        const errorMessage = err.response?.data?.message || 'Product code already exists';
         setError(errorMessage);
       } else if (err.response?.status === 404) {
         setError('Product not found');
@@ -223,7 +218,7 @@ function ProductMaster() {
     } catch (err: any) {
       // Handle specific error status codes
       if (err.response?.status === 409) {
-        const errorMessage = err.response?.data?.message || 'Product code or barcode already exists';
+        const errorMessage = err.response?.data?.message || 'Product code already exists';
         setError(errorMessage);
       } else if (err.response?.status === 404) {
         setError('Product not found');
@@ -276,7 +271,7 @@ function ProductMaster() {
         <Box sx={{ display: 'flex', gap: 2, mb: 3, flexDirection: { xs: 'column', sm: 'row' } }}>
           <TextField 
             fullWidth 
-            placeholder="Search by product name, code, or barcode..." 
+            placeholder="Search by product name, or code..." 
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
             InputProps={{ startAdornment: <SearchIcon sx={{ mr: 1, color: 'action.active' }} /> }} 
@@ -329,7 +324,6 @@ function ProductMaster() {
                         Product Name
                       </TableSortLabel>
                     </TableCell>
-                    <TableCell>Barcode</TableCell>
                     <TableCell align="right">Purchase Price</TableCell>
                     <TableCell align="right">Selling Price</TableCell>
                     <TableCell>
@@ -358,7 +352,6 @@ function ProductMaster() {
                       <TableRow key={product.productID} hover>
                         <TableCell>{product.productCode}</TableCell>
                         <TableCell>{product.productName}</TableCell>
-                        <TableCell>{product.barcode || '-'}</TableCell>
                         <TableCell align="right">
                           Rp {product.purchase_price.toLocaleString('id-ID')}
                         </TableCell>
@@ -428,9 +421,6 @@ function ProductMaster() {
                           />
                         </Box>
                         <Typography variant="body2" color="text.secondary" sx={{ mb: 1 }}>
-                          Barcode: {product.barcode || '-'}
-                        </Typography>
-                        <Typography variant="body2" color="text.secondary" sx={{ mb: 1 }}>
                           Purchase: Rp {product.purchase_price.toLocaleString('id-ID')}
                         </Typography>
                         <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
@@ -491,13 +481,6 @@ function ProductMaster() {
                 value={formData.productName}
                 onChange={(e) => setFormData({ ...formData, productName: e.target.value })}
                 required
-              />
-
-              <TextField
-                fullWidth
-                label="Barcode"
-                value={formData.barcode}
-                onChange={(e) => setFormData({ ...formData, barcode: e.target.value })}
               />
 
               <TextField

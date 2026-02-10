@@ -4,29 +4,77 @@ import { reasonAPI } from '../services/api';
 import {
   Box, Container, Typography, Button, TextField, Table, TableBody, TableCell,
   TableContainer, TableHead, TableRow, Paper, Dialog, DialogTitle, DialogContent,
-  DialogActions, IconButton, Alert, CircularProgress, FormControl, InputLabel,
-  Select, MenuItem, Toolbar, Card, CardContent, Stack
+  DialogActions, IconButton, Alert, CircularProgress, Toolbar, Card, CardContent, Stack, Chip, Tooltip,
+  FormControl, InputLabel, Select, MenuItem, TableSortLabel, FormControlLabel, Switch
 } from '@mui/material';
-import { Add as AddIcon, Edit as EditIcon, Delete as DeleteIcon, Search as SearchIcon } from '@mui/icons-material';
+import { Add as AddIcon, Edit as EditIcon, Search as SearchIcon, Block as BlockIcon, CheckCircle as ActivateIcon } from '@mui/icons-material';
+
+type SortField = 'reasonCode' | 'reasonName' | 'status';
+type SortDirection = 'asc' | 'desc';
 
 function ReasonMaster() {
   const [reasons, setReasons] = useState<Reason[]>([]);
   const [filteredReasons, setFilteredReasons] = useState<Reason[]>([]);
   const [searchTerm, setSearchTerm] = useState('');
+  const [statusFilter, setStatusFilter] = useState<'all' | 'active' | 'inactive'>('all');
+  const [sortField, setSortField] = useState<SortField>('reasonCode');
+  const [sortDirection, setSortDirection] = useState<SortDirection>('asc');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [showModal, setShowModal] = useState(false);
   const [editingReason, setEditingReason] = useState<Reason | null>(null);
-  const [formData, setFormData] = useState({ reasonName: '', reasonType: 'PurchaseReturn', description: '' });
+  const [formData, setFormData] = useState({ 
+    reasonCode: '', 
+    reasonName: '', 
+    description: '',
+    isActive: true 
+  });
+
+  const currentUser = JSON.parse(localStorage.getItem('user') || '{}');
+  const isAdmin = currentUser.roleID === 1;
 
   useEffect(() => { loadReasons(); }, []);
   useEffect(() => {
-    const filtered = searchTerm
-      ? reasons.filter(r => r.reasonName.toLowerCase().includes(searchTerm.toLowerCase()) ||
-          r.reasonType.toLowerCase().includes(searchTerm.toLowerCase()))
-      : reasons;
+    let filtered = reasons;
+
+    if (searchTerm) {
+      filtered = filtered.filter(r => 
+        r.reasonCode.toLowerCase().includes(searchTerm.toLowerCase()) ||
+        r.reasonName.toLowerCase().includes(searchTerm.toLowerCase())
+      );
+    }
+
+    if (statusFilter === 'active') {
+      filtered = filtered.filter(r => r.isActive);
+    } else if (statusFilter === 'inactive') {
+      filtered = filtered.filter(r => !r.isActive);
+    }
+
+    filtered = [...filtered].sort((a, b) => {
+      let compareResult = 0;
+      
+      if (sortField === 'reasonCode') {
+        compareResult = a.reasonCode.localeCompare(b.reasonCode);
+      } else if (sortField === 'reasonName') {
+        compareResult = a.reasonName.localeCompare(b.reasonName);
+      } else if (sortField === 'status') {
+        compareResult = (a.isActive === b.isActive) ? 0 : a.isActive ? -1 : 1;
+      }
+
+      return sortDirection === 'asc' ? compareResult : -compareResult;
+    });
+
     setFilteredReasons(filtered);
-  }, [searchTerm, reasons]);
+  }, [searchTerm, statusFilter, sortField, sortDirection, reasons]);
+
+  const handleSort = (field: SortField) => {
+    if (sortField === field) {
+      setSortDirection(sortDirection === 'asc' ? 'desc' : 'asc');
+    } else {
+      setSortField(field);
+      setSortDirection('asc');
+    }
+  };
 
   const loadReasons = async () => {
     setLoading(true);
@@ -36,7 +84,8 @@ function ReasonMaster() {
       setReasons(data);
       setFilteredReasons(data);
     } catch (err) {
-      setError('Failed to load reasons');
+      const error = err as { response?: { data?: { message?: string } } };
+      setError(error.response?.data?.message || 'Failed to load reasons');
     } finally {
       setLoading(false);
     }
@@ -44,23 +93,44 @@ function ReasonMaster() {
 
   const handleCreate = () => {
     setEditingReason(null);
-    setFormData({ reasonName: '', reasonType: 'PurchaseReturn', description: '' });
+    setFormData({ reasonCode: '', reasonName: '', description: '', isActive: true });
     setShowModal(true);
   };
 
   const handleEdit = (reason: Reason) => {
     setEditingReason(reason);
-    setFormData({ reasonName: reason.reasonName, reasonType: reason.reasonType, description: reason.description || '' });
+    setFormData({ 
+      reasonCode: reason.reasonCode, 
+      reasonName: reason.reasonName, 
+      description: reason.description || '',
+      isActive: reason.isActive 
+    });
     setShowModal(true);
   };
 
-  const handleDelete = async (id: number) => {
-    if (!confirm('Are you sure?')) return;
+  const handleToggleActive = async (reason: Reason) => {
+    const action = reason.isActive ? 'deactivate' : 'activate';
+    if (!confirm(`Are you sure you want to ${action} this reason?`)) return;
+
     try {
-      await reasonAPI.delete(id);
+      await reasonAPI.update(reason.reasonID, {
+        reasonCode: reason.reasonCode,
+        reasonName: reason.reasonName,
+        description: reason.description,
+        isActive: !reason.isActive
+      });
+      setError('');
       await loadReasons();
     } catch (err) {
-      setError('Failed to delete reason');
+      const error = err as { response?: { status?: number; data?: { message?: string } } };
+      if (error.response?.status === 409) {
+        const errorMessage = error.response?.data?.message || 'Reason code already exists';
+        setError(errorMessage);
+      } else if (error.response?.status === 404) {
+        setError('Reason not found');
+      } else {
+        setError(error.response?.data?.message || `Failed to ${action} reason`);
+      }
     }
   };
 
@@ -76,7 +146,7 @@ function ReasonMaster() {
       }
       setShowModal(false);
       await loadReasons();
-    } catch (err) {
+    } catch {
       setError('Failed to save reason');
     }
   };
@@ -105,11 +175,31 @@ function ReasonMaster() {
           </Button>
         </Toolbar>
         {error && <Alert severity="error" sx={{ mt: 2, mb: 2 }}>{error}</Alert>}
-        <Box sx={{ mt: 3, mb: 3 }}>
-          <TextField fullWidth placeholder="Search by name or type..." value={searchTerm}
+        
+        <Box sx={{ display: 'flex', gap: 2, mb: 3, flexDirection: { xs: 'column', sm: 'row' } }}>
+          <TextField 
+            fullWidth 
+            placeholder="Search by code or name..." 
+            value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
-            InputProps={{ startAdornment: <SearchIcon sx={{ mr: 1, color: 'action.active' }} /> }} />
+            InputProps={{ startAdornment: <SearchIcon sx={{ mr: 1, color: 'action.active' }} /> }} 
+            sx={{ flex: 1 }}
+          />
+          
+          <FormControl sx={{ minWidth: 150 }}>
+            <InputLabel>Status</InputLabel>
+            <Select
+              value={statusFilter}
+              label="Status"
+              onChange={(e) => setStatusFilter(e.target.value as 'all' | 'active' | 'inactive')}
+            >
+              <MenuItem value="all">All</MenuItem>
+              <MenuItem value="active">Active</MenuItem>
+              <MenuItem value="inactive">Inactive</MenuItem>
+            </Select>
+          </FormControl>
         </Box>
+        
         {loading ? (
           <Box sx={{ display: 'flex', justifyContent: 'center', alignItems: 'center', minHeight: 200 }}>
             <Stack alignItems="center" spacing={2}><CircularProgress /><Typography>Loading...</Typography></Stack>
@@ -120,22 +210,79 @@ function ReasonMaster() {
               <Table>
                 <TableHead>
                   <TableRow>
-                    <TableCell>Reason Name</TableCell><TableCell>Type</TableCell><TableCell>Description</TableCell><TableCell align="right">Actions</TableCell>
+                    <TableCell>
+                      <TableSortLabel
+                        active={sortField === 'reasonCode'}
+                        direction={sortField === 'reasonCode' ? sortDirection : 'asc'}
+                        onClick={() => handleSort('reasonCode')}
+                      >
+                        Code
+                      </TableSortLabel>
+                    </TableCell>
+                    <TableCell>
+                      <TableSortLabel
+                        active={sortField === 'reasonName'}
+                        direction={sortField === 'reasonName' ? sortDirection : 'asc'}
+                        onClick={() => handleSort('reasonName')}
+                      >
+                        Name
+                      </TableSortLabel>
+                    </TableCell>
+                    <TableCell>Description</TableCell>
+                    <TableCell>
+                      <TableSortLabel
+                        active={sortField === 'status'}
+                        direction={sortField === 'status' ? sortDirection : 'asc'}
+                        onClick={() => handleSort('status')}
+                      >
+                        Status
+                      </TableSortLabel>
+                    </TableCell>
+                    {isAdmin && <TableCell align="right">Actions</TableCell>}
                   </TableRow>
                 </TableHead>
                 <TableBody>
                   {filteredReasons.length === 0 ? (
-                    <TableRow><TableCell colSpan={4} align="center"><Typography color="text.secondary" sx={{ py: 3 }}>No reasons found</Typography></TableCell></TableRow>
+                    <TableRow>
+                      <TableCell colSpan={isAdmin ? 5 : 4} align="center">
+                        <Typography color="text.secondary" sx={{ py: 3 }}>No reasons found</Typography>
+                      </TableCell>
+                    </TableRow>
                   ) : (
                     filteredReasons.map((reason) => (
                       <TableRow key={reason.reasonID} hover>
+                        <TableCell>{reason.reasonCode}</TableCell>
                         <TableCell>{reason.reasonName}</TableCell>
-                        <TableCell>{reason.reasonType}</TableCell>
-                        <TableCell>{reason.description || '-'}</TableCell>
-                        <TableCell align="right">
-                          <IconButton color="primary" onClick={() => handleEdit(reason)} size="small"><EditIcon /></IconButton>
-                          <IconButton color="error" onClick={() => handleDelete(reason.reasonID)} size="small"><DeleteIcon /></IconButton>
+                        <TableCell>
+                          <Typography variant="body2" color="text.secondary" sx={{ maxWidth: 300 }}>
+                            {reason.description || '-'}
+                          </Typography>
                         </TableCell>
+                        <TableCell>
+                          <Chip 
+                            label={reason.isActive ? 'Active' : 'Inactive'} 
+                            color={reason.isActive ? 'success' : 'default'}
+                            size="small"
+                          />
+                        </TableCell>
+                        {isAdmin && (
+                          <TableCell align="right">
+                            <Tooltip title="Edit Reason">
+                              <IconButton color="primary" onClick={() => handleEdit(reason)} size="small">
+                                <EditIcon />
+                              </IconButton>
+                            </Tooltip>
+                            <Tooltip title={reason.isActive ? 'Deactivate' : 'Activate'}>
+                              <IconButton
+                                color={reason.isActive ? 'error' : 'success'}
+                                onClick={() => handleToggleActive(reason)}
+                                size="small"
+                              >
+                                {reason.isActive ? <BlockIcon /> : <ActivateIcon />}
+                              </IconButton>
+                            </Tooltip>
+                          </TableCell>
+                        )}
                       </TableRow>
                     ))
                   )}
@@ -150,13 +297,37 @@ function ReasonMaster() {
                   {filteredReasons.map((reason) => (
                     <Card key={reason.reasonID} variant="outlined">
                       <CardContent>
-                        <Typography variant="h6" sx={{ mb: 1 }}>{reason.reasonName}</Typography>
-                        <Typography variant="body2" color="text.secondary" sx={{ mb: 1 }}>Type: {reason.reasonType}</Typography>
-                        {reason.description && <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>{reason.description}</Typography>}
-                        <Box sx={{ display: 'flex', gap: 1 }}>
-                          <Button variant="outlined" size="small" startIcon={<EditIcon />} onClick={() => handleEdit(reason)} fullWidth>Edit</Button>
-                          <Button variant="outlined" color="error" size="small" startIcon={<DeleteIcon />} onClick={() => handleDelete(reason.reasonID)} fullWidth>Delete</Button>
+                        <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 1 }}>
+                          <Typography variant="h6">{reason.reasonCode}</Typography>
+                          <Chip 
+                            label={reason.isActive ? 'Active' : 'Inactive'} 
+                            color={reason.isActive ? 'success' : 'default'}
+                            size="small"
+                          />
                         </Box>
+                        <Typography variant="body1" sx={{ mb: 1 }}>{reason.reasonName}</Typography>
+                        {reason.description && (
+                          <Typography variant="body2" color="text.secondary" sx={{ mb: 1 }}>
+                            {reason.description}
+                          </Typography>
+                        )}
+                        {isAdmin && (
+                          <Box sx={{ display: 'flex', gap: 1 }}>
+                            <Button variant="outlined" size="small" startIcon={<EditIcon />} onClick={() => handleEdit(reason)} fullWidth>
+                              Edit
+                            </Button>
+                            <Button
+                              variant="outlined"
+                              color={reason.isActive ? 'error' : 'success'}
+                              size="small"
+                              startIcon={reason.isActive ? <BlockIcon /> : <ActivateIcon />}
+                              onClick={() => handleToggleActive(reason)}
+                              fullWidth
+                            >
+                              {reason.isActive ? 'Deactivate' : 'Activate'}
+                            </Button>
+                          </Box>
+                        )}
                       </CardContent>
                     </Card>
                   ))}
@@ -166,26 +337,60 @@ function ReasonMaster() {
           </>
         )}
       </Paper>
+
       <Dialog open={showModal} onClose={() => setShowModal(false)} maxWidth="sm" fullWidth>
-        <DialogTitle>{editingReason ? 'Edit Reason' : 'Create Reason'}</DialogTitle>
+        <DialogTitle>
+          {editingReason ? 'Edit Reason' : 'Create Reason'}
+        </DialogTitle>
         <form onSubmit={handleSubmit}>
           <DialogContent>
             <Stack spacing={3}>
-              <TextField fullWidth label="Reason Name" value={formData.reasonName} onChange={(e) => setFormData({ ...formData, reasonName: e.target.value })} required />
-              <FormControl fullWidth required>
-                <InputLabel>Reason Type</InputLabel>
-                <Select value={formData.reasonType} onChange={(e) => setFormData({ ...formData, reasonType: e.target.value })} label="Reason Type">
-                  <MenuItem value="PurchaseReturn">Purchase Return</MenuItem>
-                  <MenuItem value="Adjustment">Adjustment</MenuItem>
-                  <MenuItem value="Disposal">Disposal</MenuItem>
-                </Select>
-              </FormControl>
-              <TextField fullWidth label="Description" multiline rows={3} value={formData.description} onChange={(e) => setFormData({ ...formData, description: e.target.value })} />
+              <TextField
+                label="Code"
+                value={formData.reasonCode}
+                onChange={(e) => setFormData({ ...formData, reasonCode: e.target.value })}
+                required
+                fullWidth
+                inputProps={{ maxLength: 10 }}
+              />
+              <TextField
+                label="Name"
+                value={formData.reasonName}
+                onChange={(e) => setFormData({ ...formData, reasonName: e.target.value })}
+                required
+                fullWidth
+                inputProps={{ maxLength: 100 }}
+              />
+              <TextField
+                label="Description"
+                value={formData.description}
+                onChange={(e) => setFormData({ ...formData, description: e.target.value })}
+                fullWidth
+                multiline
+                rows={3}
+                inputProps={{ maxLength: 255 }}
+              />
+              
+              {/* Show isActive toggle only when creating new reason */}
+              {!editingReason && (
+                <FormControlLabel
+                  control={
+                    <Switch
+                      checked={formData.isActive}
+                      onChange={(e) => setFormData({ ...formData, isActive: e.target.checked })}
+                      color="primary"
+                    />
+                  }
+                  label={formData.isActive ? 'Active' : 'Inactive'}
+                />
+              )}
             </Stack>
           </DialogContent>
           <DialogActions>
             <Button onClick={() => setShowModal(false)}>Cancel</Button>
-            <Button type="submit" variant="contained">{editingReason ? 'Update' : 'Create'}</Button>
+            <Button type="submit" variant="contained">
+              {editingReason ? 'Update' : 'Create'}
+            </Button>
           </DialogActions>
         </form>
       </Dialog>
