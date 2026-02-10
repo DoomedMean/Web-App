@@ -21,6 +21,7 @@ export interface Role {
 
 export interface Product {
   productID: number;
+  productCode: string;
   productName: string;
   purchase_price: number;
   selling_price: number;
@@ -128,13 +129,22 @@ export interface TransactionType {
   updatedBy?: string;
 }
 
+export interface PurchaseOrderType {
+  purchaseOrderTypeID: number;
+  purchaseOrderTypeCode: string;
+  purchaseOrderTypeName: string;
+  description?: string;
+  isActive: boolean;
+}
+
 export interface PurchaseOrderDetail {
   purchaseOrderDetailID?: number;
   purchaseOrderID?: number;
   productID: number;
-  quantity: number;
-  unitPrice: number;
-  totalPrice: number;
+  productName?: string;
+  qtyOrderedBase: number;
+  pricePerUnit: number;
+  subTotal?: number;
   product?: Product;
 }
 
@@ -142,6 +152,9 @@ export interface PurchaseOrder {
   purchaseOrderID?: number;
   purchaseOrderNo: string;
   supplierID: number;
+  supplierName?: string;
+  purchaseOrderTypeID: number;
+  purchaseOrderTypeName?: string;
   orderDate: string;
   totalAmount: number;
   status: string;
@@ -150,7 +163,37 @@ export interface PurchaseOrder {
   updatedAt?: string;
   updatedBy?: string;
   supplier?: Supplier;
-  purchaseOrderDetails?: PurchaseOrderDetail[];
+  purchaseOrderType?: PurchaseOrderType;
+  details?: PurchaseOrderDetail[];
+}
+
+export interface CreatePurchaseOrderDto {
+  supplierID: number;
+  purchaseOrderTypeID: number;
+  orderDate: string;
+  status?: string;
+  details: CreatePurchaseOrderDetailDto[];
+}
+
+export interface CreatePurchaseOrderDetailDto {
+  productID: number;
+  qtyOrderedBase: number;
+  pricePerUnit: number;
+}
+
+export interface UpdatePurchaseOrderDto {
+  supplierID: number;
+  purchaseOrderTypeID: number;
+  orderDate: string;
+  status: string;
+  details: UpdatePurchaseOrderDetailDto[];
+}
+
+export interface UpdatePurchaseOrderDetailDto {
+  purchaseOrderDetailID?: number;
+  productID: number;
+  qtyOrderedBase: number;
+  pricePerUnit: number;
 }
 
 export interface PurchaseReceiptDetail {

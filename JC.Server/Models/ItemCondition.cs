@@ -7,7 +7,7 @@ using Microsoft.EntityFrameworkCore;
 namespace JC.Server.Models;
 
 [Table("ItemCondition", Schema = "master")]
-[Index("ItemConditionCode", Name = "UQ_ItemCondition_ItemConditionCode")]
+[Index("ItemConditionCode", Name = "UQ_ItemCondition_ItemConditionCode", IsUnique = true)]
 public partial class ItemCondition
 {
     [Key]

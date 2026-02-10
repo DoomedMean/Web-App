@@ -7,7 +7,7 @@ using Microsoft.EntityFrameworkCore;
 namespace JC.Server.Models;
 
 [Table("Category", Schema = "master")]
-[Index("CategoryCode", Name = "UQ_Category_CategoryCode")]
+[Index("CategoryCode", Name = "UQ_Category_CategoryCode", IsUnique = true)]
 public partial class Category
 {
     [Key]

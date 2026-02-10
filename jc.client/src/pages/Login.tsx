@@ -35,6 +35,7 @@ function Login() {
 
   const handleSubmit = async (e: FormEvent, forceLogin = false) => {
     e.preventDefault();
+    e.stopPropagation(); // Prevent event bubbling
     setError('');
     setLoading(true);
 
@@ -67,7 +68,7 @@ function Login() {
       }
     } catch (err: unknown) {
         if (axios.isAxiosError(err)) {
-            setError(err.response?.data?.message || 'Login failed');
+            setError(err.response?.data?.message || 'Invalid Username or password');
         } else {
             setError('An error occurred during login');
         }
@@ -87,17 +88,34 @@ function Login() {
     setWarningData(null);
   };
 
-  const handleDevBypass = () => {
-    const mockUser = {
-      userID: 1,
-      userName: 'DevUser',
-      roleID: 1,
-      isActive: true
-    };
-    
-    // Store only user info (no token needed for dev bypass)
-    localStorage.setItem('user', JSON.stringify(mockUser));
-    navigate('/home');
+  const handleDevBypass = async () => {
+    setError('');
+    setLoading(true);
+
+    try {
+      const response = await authAPI.devLogin();
+      
+      if (response.userID) {
+        localStorage.setItem('user', JSON.stringify({
+          userID: response.userID,
+          userName: response.userName,
+          roleID: response.roleID,
+          roleName: response.roleName,
+          isActive: response.isActive
+        }));
+        navigate('/home');
+      } else {
+        setError('Dev login failed');
+      }
+    } catch (err: unknown) {
+      if (axios.isAxiosError(err)) {
+        setError(err.response?.data?.message || 'Dev login failed');
+      } else {
+        setError('An error occurred during dev login');
+      }
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (
@@ -133,7 +151,7 @@ function Login() {
             </Alert>
           )}
           
-          <form onSubmit={handleSubmit}>
+          <form onSubmit={(e) => handleSubmit(e, false)} noValidate>
             <TextField
               fullWidth
               label="Username"

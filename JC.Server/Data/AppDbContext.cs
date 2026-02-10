@@ -16,9 +16,13 @@ public partial class AppDbContext : DbContext
     {
     }
 
+    public virtual DbSet<Audit> Audits { get; set; }
+
     public virtual DbSet<Category> Categories { get; set; }
 
     public virtual DbSet<Customer> Customers { get; set; }
+
+    public virtual DbSet<DocumentSequence> DocumentSequences { get; set; }
 
     public virtual DbSet<ItemCondition> ItemConditions { get; set; }
 
@@ -31,6 +35,8 @@ public partial class AppDbContext : DbContext
     public virtual DbSet<PurchaseOrder> PurchaseOrders { get; set; }
 
     public virtual DbSet<PurchaseOrderDetail> PurchaseOrderDetails { get; set; }
+
+    public virtual DbSet<PurchaseOrderType> PurchaseOrderTypes { get; set; }
 
     public virtual DbSet<PurchaseReceipt> PurchaseReceipts { get; set; }
 
@@ -68,6 +74,13 @@ public partial class AppDbContext : DbContext
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
+        modelBuilder.Entity<Audit>(entity =>
+        {
+            entity.HasKey(e => e.AuditID).HasName("PK__Audit__A17F23B800C88997");
+
+            entity.Property(e => e.AttemptDate).HasDefaultValueSql("(sysdatetime())");
+        });
+
         modelBuilder.Entity<Category>(entity =>
         {
             entity.Property(e => e.UpdatedAt).HasDefaultValueSql("(sysdatetime())", "DF_Table_1_UpdateAt");
@@ -78,6 +91,18 @@ public partial class AppDbContext : DbContext
             entity.Property(e => e.CreatedAt).HasDefaultValueSql("(sysdatetime())", "DF_Customer_CreatedAt");
             entity.Property(e => e.UpdatedAt).HasDefaultValueSql("(sysdatetime())", "DF_Customer_UpdatedAt");
             entity.Property(e => e.isActive).HasDefaultValue(true, "DF_Customer_isActive");
+        });
+
+        modelBuilder.Entity<DocumentSequence>(entity =>
+        {
+            entity.Property(e => e.CreatedAt).HasDefaultValueSql("(sysdatetime())");
+            entity.Property(e => e.UpdatedAt).HasDefaultValueSql("(sysdatetime())");
+
+            entity.HasOne(d => d.DocumentTypeNavigation).WithMany(p => p.DocumentSequences)
+                .HasPrincipalKey(p => p.TransactionTypeCode)
+                .HasForeignKey(d => d.DocumentType)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("FK_DocumentSequence_TransactionType");
         });
 
         modelBuilder.Entity<ItemCondition>(entity =>
@@ -121,6 +146,10 @@ public partial class AppDbContext : DbContext
             entity.Property(e => e.OrderDate).HasDefaultValueSql("(sysdatetime())", "DF_PurchaseOrder_OrderDate");
             entity.Property(e => e.UpdatedAt).HasDefaultValueSql("(sysdatetime())", "DF_PurchaseOrder_UpdatedAt");
 
+            entity.HasOne(d => d.PurchaseOrderType).WithMany(p => p.PurchaseOrders)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("FK_PurchaseOrder_PurchaseOrderType");
+
             entity.HasOne(d => d.Supplier).WithMany(p => p.PurchaseOrders)
                 .OnDelete(DeleteBehavior.ClientSetNull)
                 .HasConstraintName("FK_PurchaseOrder_Supplier");
@@ -135,6 +164,14 @@ public partial class AppDbContext : DbContext
             entity.HasOne(d => d.PurchaseOrder).WithMany(p => p.PurchaseOrderDetails)
                 .OnDelete(DeleteBehavior.ClientSetNull)
                 .HasConstraintName("FK_PurchaseOrderDetail_PurchaseOrder");
+        });
+
+        modelBuilder.Entity<PurchaseOrderType>(entity =>
+        {
+            entity.HasKey(e => e.PurchaseOrderTypeID).HasName("PK__Purchase__56C0CCC091EA919E");
+
+            entity.Property(e => e.IsActive).HasDefaultValue(true);
+            entity.Property(e => e.UpdatedAt).HasDefaultValueSql("(getdate())");
         });
 
         modelBuilder.Entity<PurchaseReceipt>(entity =>
@@ -309,7 +346,6 @@ public partial class AppDbContext : DbContext
 
         modelBuilder.Entity<Supplier>(entity =>
         {
-            entity.Property(e => e.SupplierID).ValueGeneratedNever();
             entity.Property(e => e.CreatedAt).HasDefaultValueSql("(sysdatetime())", "DF_Supplier_CreatedAt");
             entity.Property(e => e.UpdatedAt).HasDefaultValueSql("(sysdatetime())", "DF_Supplier_UpdatedAt");
             entity.Property(e => e.isActive).HasDefaultValue(true, "DF_Supplier_isActive");

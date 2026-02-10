@@ -17,7 +17,7 @@ public partial class TransactionType
     [Unicode(false)]
     public string TransactionTypeCode { get; set; } = null!;
 
-    [StringLength(100)]
+    [StringLength(30)]
     [Unicode(false)]
     public string TransactionTypeName { get; set; } = null!;
 
@@ -36,6 +36,9 @@ public partial class TransactionType
     [StringLength(50)]
     [Unicode(false)]
     public string UpdatedBy { get; set; } = null!;
+
+    [InverseProperty("DocumentTypeNavigation")]
+    public virtual ICollection<DocumentSequence> DocumentSequences { get; set; } = new List<DocumentSequence>();
 
     [InverseProperty("TransactionType")]
     public virtual ICollection<StockMovement> StockMovements { get; set; } = new List<StockMovement>();

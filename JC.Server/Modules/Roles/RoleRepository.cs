@@ -12,10 +12,9 @@ namespace JC.Server.Modules.Roles
             _context = context;
         }
 
-        public async Task<IEnumerable<Role?>> GetAllAsync()
+        public async Task<IEnumerable<Role>> GetAllAsync()
         {
-            var roles = await _context.Roles.ToListAsync();
-            return roles;
+            return await _context.Roles.ToListAsync();
         }
 
         public async Task<Role?> GetByIdAsync(int id)

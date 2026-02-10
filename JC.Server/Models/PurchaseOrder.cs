@@ -13,6 +13,8 @@ public partial class PurchaseOrder
     [Key]
     public int PurchaseOrderID { get; set; }
 
+    public int PurchaseOrderTypeID { get; set; }
+
     [StringLength(20)]
     [Unicode(false)]
     public string PurchaseOrderNo { get; set; } = null!;
@@ -45,6 +47,10 @@ public partial class PurchaseOrder
 
     [InverseProperty("PurchaseOrder")]
     public virtual ICollection<PurchaseOrderDetail> PurchaseOrderDetails { get; set; } = new List<PurchaseOrderDetail>();
+
+    [ForeignKey("PurchaseOrderTypeID")]
+    [InverseProperty("PurchaseOrders")]
+    public virtual PurchaseOrderType PurchaseOrderType { get; set; } = null!;
 
     [InverseProperty("PurchaseOrder")]
     public virtual ICollection<PurchaseReceipt> PurchaseReceipts { get; set; } = new List<PurchaseReceipt>();

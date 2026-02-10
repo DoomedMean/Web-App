@@ -1,4 +1,5 @@
 import axios from 'axios';
+import type { AxiosRequestConfig } from 'axios';
 import type { 
   User, 
   Product, 
@@ -12,6 +13,7 @@ import type {
   Customer,
   ItemCondition,
   TransactionType,
+  PurchaseOrderType,
   PurchaseOrder,
   PurchaseReceipt,
   PurchaseReturn
@@ -21,6 +23,12 @@ import {
   showSessionExpiredNotification, 
   showSessionTerminatedNotification 
 } from '../utils/notifications';
+
+// Extend AxiosRequestConfig to include custom properties
+interface CustomAxiosRequestConfig extends AxiosRequestConfig {
+  skipAuthInterceptor?: boolean;
+  _retry?: boolean;
+}
 
 // API Base URL
 // Empty = use Vite proxy (same-origin requests)
@@ -58,7 +66,7 @@ api.interceptors.request.use((config) => {
 api.interceptors.response.use(
   (response) => response,
   async (error) => {
-    const originalRequest = error.config;
+    const originalRequest = error.config as CustomAxiosRequestConfig;
 
     // Check if error has specific session termination codes
     if (error.response?.status === 401 && error.response?.data?.code) {
@@ -106,6 +114,11 @@ api.interceptors.response.use(
           break;
       }
       
+      return Promise.reject(error);
+    }
+
+    // Skip interceptor for login and other auth endpoints that should handle their own errors
+    if (originalRequest.skipAuthInterceptor) {
       return Promise.reject(error);
     }
 
@@ -162,7 +175,9 @@ api.interceptors.response.use(
 // Auth API
 export const authAPI = {
   login: async (credentials: LoginRequest): Promise<LoginResponse> => {
-    const response = await api.post<LoginResponse>('/api/Auth/Login', credentials);
+    const response = await api.post<LoginResponse>('/api/Auth/Login', credentials, {
+      skipAuthInterceptor: true // Skip auth interceptor for login endpoint
+    } as CustomAxiosRequestConfig);
     return response.data;
   },
 
@@ -173,6 +188,19 @@ export const authAPI = {
 
   revoke: async (): Promise<void> => {
     await api.post('/api/Auth/revoke');
+  },
+  
+  devLogin: async (): Promise<LoginResponse> => {
+    // Get dev secret from environment variable (set in .env.development)
+    const devSecret = import.meta.env.VITE_DEV_LOGIN_SECRET;
+
+      const response = await api.post<LoginResponse>('/api/Auth/dev-login', 
+      { secret: devSecret },
+      {
+        skipAuthInterceptor: true
+      } as CustomAxiosRequestConfig
+    );
+    return response.data;
   },
   
   getCurrentUser: async (): Promise<User | null> => {
@@ -525,6 +553,33 @@ export const transactionTypeAPI = {
   },
 };
 
+// PurchaseOrderType API
+export const purchaseOrderTypeAPI = {
+  getAll: async (): Promise<PurchaseOrderType[]> => {
+    const response = await api.get<PurchaseOrderType[]>('/api/PurchaseOrderType');
+    return response.data;
+  },
+  
+  getById: async (id: number): Promise<PurchaseOrderType> => {
+    const response = await api.get<PurchaseOrderType>(`/api/PurchaseOrderType/${id}`);
+    return response.data;
+  },
+  
+  create: async (purchaseOrderType: Partial<PurchaseOrderType>): Promise<PurchaseOrderType> => {
+    const response = await api.post<PurchaseOrderType>('/api/PurchaseOrderType', purchaseOrderType);
+    return response.data;
+  },
+  
+  update: async (id: number, purchaseOrderType: Partial<PurchaseOrderType>): Promise<PurchaseOrderType> => {
+    const response = await api.put<PurchaseOrderType>(`/api/PurchaseOrderType/${id}`, purchaseOrderType);
+    return response.data;
+  },
+  
+  delete: async (id: number): Promise<void> => {
+    await api.delete(`/api/PurchaseOrderType/${id}`);
+  },
+};
+
 // Purchase Order API
 export const purchaseOrderAPI = {
   getAll: async (): Promise<PurchaseOrder[]> => {
@@ -537,12 +592,12 @@ export const purchaseOrderAPI = {
     return response.data;
   },
   
-  create: async (purchaseOrder: Partial<PurchaseOrder>): Promise<PurchaseOrder> => {
+  create: async (purchaseOrder: Partial<PurchaseOrder> | any): Promise<PurchaseOrder> => {
     const response = await api.post<PurchaseOrder>('/api/PurchaseOrder', purchaseOrder);
     return response.data;
   },
   
-  update: async (id: number, purchaseOrder: Partial<PurchaseOrder>): Promise<PurchaseOrder> => {
+  update: async (id: number, purchaseOrder: Partial<PurchaseOrder> | any): Promise<PurchaseOrder> => {
     const response = await api.put<PurchaseOrder>(`/api/PurchaseOrder/${id}`, purchaseOrder);
     return response.data;
   },

@@ -17,7 +17,7 @@ namespace JC.Server.Modules.Roles
         public async Task<IEnumerable<RoleDto>> GetAllAsync()
         {
             var roles = await _repo.GetAllAsync();
-            return roles.Where(r => r != null).Select(r => MapToDto(r!));
+            return roles.Select(MapToDto);
         }
 
         public async Task<RoleDto?> GetByIdAsync(int id)
@@ -44,9 +44,9 @@ namespace JC.Server.Modules.Roles
                 Description = dto.Description?.Trim(),
                 isActive = dto.IsActive,
                 CreatedAt = now,
-                CreatedBy = _currentUser.GetUserName(),
+                CreatedBy = _currentUser.GetCurrentUserName(),
                 UpdatedAt = now,
-                UpdatedBy = _currentUser.GetUserName(),
+                UpdatedBy = _currentUser.GetCurrentUserName(),
             };
 
             await _repo.AddAsync(role);
@@ -74,7 +74,7 @@ namespace JC.Server.Modules.Roles
             role.Description = dto.Description?.Trim() ?? role.Description;
             role.isActive = dto.IsActive ?? role.isActive;
             role.UpdatedAt = DateTime.UtcNow;
-            role.UpdatedBy = _currentUser.GetUserName();
+            role.UpdatedBy = _currentUser.GetCurrentUserName();
 
             await _repo.UpdateAsync(role);
         }

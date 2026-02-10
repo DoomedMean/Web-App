@@ -25,7 +25,7 @@ const [showMobileMenu, setShowMobileMenu] = useState(false);
   };
 
   const isMasterActive = () => {
-    const masterPaths = ['/products', '/suppliers', '/customers', '/locations', '/categories', '/roles', '/reasons', '/item-conditions', '/transaction-types'];
+    const masterPaths = ['/products', '/suppliers', '/customers', '/locations', '/categories', '/roles', '/reasons', '/item-conditions', '/transaction-types', '/purchase-order-types'];
     return masterPaths.some(path => location.pathname === path);
   };
 
@@ -96,6 +96,7 @@ const [showMobileMenu, setShowMobileMenu] = useState(false);
                 <Link to="/reasons" className="dropdown-item" onClick={closeMobileMenu}>Reasons</Link>
                 <Link to="/item-conditions" className="dropdown-item" onClick={closeMobileMenu}>Item Conditions</Link>
                 <Link to="/transaction-types" className="dropdown-item" onClick={closeMobileMenu}>Transaction Types</Link>
+                <Link to="/purchase-order-types" className="dropdown-item" onClick={closeMobileMenu}>Purchase Order Types</Link>
               </div>
             )}
           </div>

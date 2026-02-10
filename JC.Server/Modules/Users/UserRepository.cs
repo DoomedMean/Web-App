@@ -12,12 +12,11 @@ namespace JC.Server.Modules.Users
             _context = context;
         }
 
-        public async Task<IEnumerable<User?>> GetAllAsync()
+        public async Task<IEnumerable<User>> GetAllAsync()
         {
-            var users = await _context.Users
+            return await _context.Users
                 .Include(u => u.Role)
                 .ToListAsync();
-            return users;
         }
         public async Task<User?> GetByIdAsync(int id)
         {

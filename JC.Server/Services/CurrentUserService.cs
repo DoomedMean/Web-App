@@ -37,7 +37,7 @@ public class CurrentUserService : ICurrentUserService
         }
     }
 
-    public string GetUserName()
+    public string GetCurrentUserName()
     {
         if (!IsAuthenticated)
         {

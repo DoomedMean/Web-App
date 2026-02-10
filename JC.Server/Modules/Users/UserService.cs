@@ -21,7 +21,7 @@ namespace JC.Server.Modules.Users
         public async Task<IEnumerable<UserDto>> GetAllAsync()
         {
             var users = await _repo.GetAllAsync();
-            return users.Where(u => u != null).Select(u => MapToDto(u!));
+            return users.Select(MapToDto);
         }
 
         public async Task<UserDto?> GetByIdAsync(int id)
@@ -42,7 +42,7 @@ namespace JC.Server.Modules.Users
             }
 
             var now = DateTime.UtcNow;
-            var currentUserName = _currentUser.GetUserName();
+            var currentUserName = _currentUser.GetCurrentUserName();
 
             var user = new User
             {
@@ -85,7 +85,7 @@ namespace JC.Server.Modules.Users
             user.RoleID = dto.RoleID ?? user.RoleID;
             user.isActive = dto.IsActive ?? user.isActive;
             user.UpdatedAt = DateTime.UtcNow;
-            user.UpdatedBy = _currentUser.GetUserName();
+            user.UpdatedBy = _currentUser.GetCurrentUserName();
 
             await _repo.UpdateAsync(user);
         }
@@ -125,7 +125,7 @@ namespace JC.Server.Modules.Users
                 throw new InvalidOperationException("New password must be different from current password");
             }
 
-            var currentUserName = _currentUser.GetUserName();
+            var currentUserName = _currentUser.GetCurrentUserName();
 
             // Update password
             user.Password = HashPassword(dto.NewPassword);
@@ -155,7 +155,7 @@ namespace JC.Server.Modules.Users
             // Update password
             user.Password = HashPassword(dto.NewPassword);
             user.UpdatedAt = DateTime.UtcNow;
-            user.UpdatedBy = _currentUser.GetUserName();
+            user.UpdatedBy = _currentUser.GetCurrentUserName();
 
             await _repo.UpdateAsync(user);
         }

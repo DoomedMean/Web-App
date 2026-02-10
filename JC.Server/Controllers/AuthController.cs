@@ -18,7 +18,6 @@ namespace JC.Server.Controllers
         }
 
         [HttpPost("login")]
-        [AllowAnonymous]
         public async Task<IActionResult> Login([FromBody] LoginRequestDto dto)
         {
             var ipAddress = HttpContext.Connection.RemoteIpAddress?.ToString();
@@ -50,7 +49,6 @@ namespace JC.Server.Controllers
         }
 
         [HttpPost("refresh")]
-        [AllowAnonymous]
         public async Task<IActionResult> Refresh()
         {
             var refreshToken = Request.Cookies["refreshToken"];
@@ -81,7 +79,6 @@ namespace JC.Server.Controllers
         }
 
         [HttpPost("revoke")]
-        [AllowAnonymous]
         public async Task<IActionResult> Revoke()
         {
             var refreshToken = Request.Cookies["refreshToken"];
@@ -190,27 +187,99 @@ namespace JC.Server.Controllers
         }
 
 #if DEBUG
-        [HttpGet("check-config")]
-        [AllowAnonymous]
-        public IActionResult CheckConfig()
+        [HttpPost("dev-login")]
+        public async Task<IActionResult> DevLogin([FromBody] DevLoginRequest? request)
         {
-            var secretKey = _configuration["JwtSettings:SecretKey"];
-            var issuer = _configuration["JwtSettings:Issuer"];
-            var audience = _configuration["JwtSettings:Audience"];
+            // MULTI-LAYER SECURITY CHECKS
             
-            return Ok(new
+            // 1. Runtime Environment Check (not just compile-time)
+            var environment = Environment.GetEnvironmentVariable("ASPNETCORE_ENVIRONMENT");
+            if (environment != "Development")
             {
-                HasSecretKey = !string.IsNullOrWhiteSpace(secretKey),
-                SecretKeyLength = secretKey?.Length ?? 0,
-                SecretKeyPreview = secretKey?.Substring(0, Math.Min(10, secretKey.Length)) + "...", // Only first 10 chars
-                Issuer = issuer,
-                Audience = audience,
-                Message = "⚠️ This endpoint should only be available in DEBUG mode!"
+                return NotFound(); // Return 404 to hide endpoint existence
+            }
+            
+            // 2. Check if dev login is enabled in config
+            var devLoginEnabled = _configuration.GetValue<bool>("DevLogin:Enabled", false);
+            if (!devLoginEnabled)
+            {
+                return NotFound();
+            }
+            
+            // 3. IP Whitelist - Only allow localhost
+            var ipAddress = HttpContext.Connection.RemoteIpAddress?.ToString();
+            var allowedIps = new[] { "127.0.0.1", "::1", "localhost" };
+            
+            if (!allowedIps.Any(allowed => ipAddress?.Contains(allowed) == true))
+            {
+                // Log suspicious access attempt
+                return Forbid(); // Don't reveal why it failed
+            }
+            
+            // 4. Require secret key from config
+            var requiredSecret = _configuration["DevLogin:Secret"];
+            if (string.IsNullOrEmpty(requiredSecret) || request?.Secret != requiredSecret)
+            {
+                return Unauthorized(new { message = "Invalid dev login secret" });
+            }
+            
+            // All security checks passed - proceed with dev login
+            var devUsername = _configuration["DevLogin:Username"];
+            var devPassword = _configuration["DevLogin:Password"];
+            
+            var loginDto = new LoginRequestDto
+            (
+                userName: devUsername ?? string.Empty,
+                password: devPassword ?? string.Empty,
+                forceLogin: false
+            );
+            
+            var loginResult = await _authService.LoginAsync(loginDto, ipAddress);
+            
+            if (loginResult == null) return Unauthorized(new { message = "Dev login failed" });
+            if (!loginResult.IsActive) return Forbid();
+            
+            // Set HttpOnly cookies for tokens
+            SetAuthCookies(loginResult.Token, loginResult.RefreshToken);
+            
+            return Ok(new 
+            {
+                loginResult.UserID,
+                loginResult.UserName,
+                loginResult.RoleID,
+                loginResult.RoleName,
+                loginResult.IsActive,
+                Message = "⚠️ Dev login successful - This endpoint should only be available in DEBUG mode!"
             });
         }
+        
+        public class DevLoginRequest
+        {
+            public string? Secret { get; set; }
+        }
+#endif
+
+#if DEBUG
+
+[HttpGet("check-config")]
+public IActionResult CheckConfig()
+{
+    var secretKey = _configuration["JwtSettings:SecretKey"];
+    var issuer = _configuration["JwtSettings:Issuer"];
+    var audience = _configuration["JwtSettings:Audience"];
+            
+    return Ok(new
+    {
+        HasSecretKey = !string.IsNullOrWhiteSpace(secretKey),
+        SecretKeyLength = secretKey?.Length ?? 0,
+        SecretKeyPreview = secretKey?.Substring(0, Math.Min(10, secretKey.Length)) + "...", // Only first 10 chars
+        Issuer = issuer,
+        Audience = audience,
+        Message = "⚠️ This endpoint should only be available in DEBUG mode!"
+    });
+}
 
         [HttpGet("debug-token-status")]
-        [AllowAnonymous]
         public async Task<IActionResult> DebugTokenStatus([FromQuery] int userId)
         {
             var refreshTokenRepo = HttpContext.RequestServices.GetRequiredService<IRefreshTokenRepository>();
@@ -231,7 +300,11 @@ namespace JC.Server.Controllers
                 } : null,
                 AllTokens = allTokens.Select(t => new {
                     t.RefreshTokenID,
-                    TokenPreview = t.Token?.Substring(0, Math.Min(20, t.Token.Length)) + "...",
+                    TokenPreview = string.IsNullOrEmpty(t.Token) 
+                        ? "[No Token]" 
+                        : t.Token.Length <= 20 
+                            ? t.Token 
+                            : t.Token.Substring(0, 20) + "...",
                     t.IsRevoked,
                     t.ExpiresAt,
                     t.CreatedAt,

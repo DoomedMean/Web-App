@@ -1,0 +1,204 @@
+using JC.Server.Data;
+using JC.Server.Models;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Data.SqlClient;
+
+namespace JC.Server.Modules.PurchaseOrders
+{
+    public class PurchaseOrderRepository : IPurchaseOrderRepository
+    {
+        protected readonly AppDbContext _context;
+        private readonly ILogger<PurchaseOrderRepository> _logger;
+        
+        public PurchaseOrderRepository(AppDbContext context, ILogger<PurchaseOrderRepository> logger)
+        {
+            _context = context;
+            _logger = logger;
+        }
+
+        public async Task<IEnumerable<PurchaseOrder>> GetAllAsync()
+        {
+            var purchaseOrders = await _context.PurchaseOrders
+                .Include(po => po.Supplier)
+                .Include(po => po.PurchaseOrderType)
+                .Include(po => po.PurchaseOrderDetails)
+                    .ThenInclude(pod => pod.Product)
+                .OrderByDescending(po => po.CreatedAt)
+                .ToListAsync();
+            return purchaseOrders;
+        }
+
+        public async Task<PurchaseOrder?> GetByIdAsync(int id)
+        {
+            var purchaseOrder = await _context.PurchaseOrders
+                .Include(po => po.Supplier)
+                .Include(po => po.PurchaseOrderType)
+                .Include(po => po.PurchaseOrderDetails)
+                    .ThenInclude(pod => pod.Product)
+                .FirstOrDefaultAsync(po => po.PurchaseOrderID == id);
+            return purchaseOrder;
+        }
+
+        public async Task AddAsync(PurchaseOrder entity)
+        {
+            // ? PRODUCTION READY: Use SP with built-in audit logging
+            // Audit log will capture:
+            // - Who tried to create PO
+            // - When it was attempted
+            // - Whether it succeeded or failed
+            // - Error details if failed
+            // - Request data for debugging
+            
+            // Serialize details to JSON
+            var detailsJson = System.Text.Json.JsonSerializer.Serialize(
+                entity.PurchaseOrderDetails.Select(d => new
+                {
+                    productID = d.ProductID,
+                    qtyOrderedBase = d.QtyOrderedBase,
+                    pricePerUnit = d.PricePerUnit
+                })
+            );
+            
+            // Create command with type-safe properties
+            var command = new CreatePurchaseOrderCommand
+            {
+                SupplierID = entity.SupplierID,
+                OrderDate = entity.OrderDate,
+                Status = entity.Status,
+                CreatedBy = entity.CreatedBy,
+                DetailsJSON = detailsJson
+            };
+            
+            // Get parameters from command
+            var parameters = command.ToSqlParameters();
+            
+            try
+            {
+                // Log attempt (application level)
+                _logger.LogInformation(
+                    "Creating PurchaseOrder. Supplier: {SupplierId}, OrderDate: {OrderDate}, Status: {Status}, CreatedBy: {CreatedBy}, DetailsCount: {DetailsCount}",
+                    entity.SupplierID, entity.OrderDate, entity.Status, entity.CreatedBy, entity.PurchaseOrderDetails.Count
+                );
+                
+                // Execute stored procedure with audit logging
+                // sp_CreatePurchaseOrder_WithAudit will:
+                // 1. Generate PO number
+                // 2. Log attempt to DocumentCreationAudit table (business audit)
+                // 3. Insert PO and details
+                // 4. Update audit log with success/failure
+                await _context.Database.ExecuteSqlRawAsync(
+                    @"EXEC sp_CreatePurchaseOrder_WithAudit 
+                        @SupplierID, @OrderDate, @Status, @CreatedBy, @DetailsJSON, 
+                        @PurchaseOrderID OUTPUT, @PurchaseOrderNo OUTPUT",
+                    parameters
+                );
+                
+                // Update command with output values
+                command.SetOutputValues(parameters);
+                
+                // Set the generated values back to entity
+                entity.PurchaseOrderID = command.PurchaseOrderID!.Value;
+                entity.PurchaseOrderNo = command.PurchaseOrderNo!;
+                
+                // Log success (application level)
+                _logger.LogInformation(
+                    "PurchaseOrder created successfully. PONo: {PONo}, POID: {POID}",
+                    entity.PurchaseOrderNo, entity.PurchaseOrderID
+                );
+                
+                // Reload entity with includes to populate navigation properties
+                var reloaded = await GetByIdAsync(entity.PurchaseOrderID);
+                if (reloaded != null)
+                {
+                    entity.Supplier = reloaded.Supplier;
+                    entity.PurchaseOrderDetails = reloaded.PurchaseOrderDetails;
+                }
+            }
+            catch (Exception ex)
+            {
+                // ? IMPORTANT: Log to application log (MongoDB/file) for technical debugging
+                // This is DIFFERENT from DocumentCreationAudit table (business audit)
+                
+                // Application log captures:
+                // - Full stack trace
+                // - Exception details
+                // - Request context
+                // - For developer debugging
+                _logger.LogError(ex,
+                    "Failed to create PurchaseOrder. Supplier: {SupplierId}, OrderDate: {OrderDate}, Status: {Status}, CreatedBy: {CreatedBy}, DetailsCount: {DetailsCount}",
+                    entity.SupplierID, entity.OrderDate, entity.Status, entity.CreatedBy, entity.PurchaseOrderDetails.Count
+                );
+                
+                // DocumentCreationAudit table already logged (by SP):
+                // - Business audit trail
+                // - Who/When/What
+                // - For compliance/finance
+                
+                // Both logs serve different purposes:
+                // - Application log: Technical debugging (developers)
+                // - Audit table: Business compliance (auditors)
+                
+                throw;
+            }
+        }
+
+        public async Task UpdateAsync(PurchaseOrder entity)
+        {
+            // ? BETTER: Use Command DTO for maintainability
+            
+            // Serialize details to JSON
+            var detailsJson = System.Text.Json.JsonSerializer.Serialize(
+                entity.PurchaseOrderDetails.Select(d => new
+                {
+                    productID = d.ProductID,
+                    qtyOrderedBase = d.QtyOrderedBase,
+                    pricePerUnit = d.PricePerUnit
+                })
+            );
+            
+            // Create command with type-safe properties
+            var command = new UpdatePurchaseOrderCommand
+            {
+                PurchaseOrderID = entity.PurchaseOrderID,
+                SupplierID = entity.SupplierID,
+                OrderDate = entity.OrderDate,
+                Status = entity.Status,
+                UpdatedBy = entity.UpdatedBy,
+                DetailsJSON = detailsJson
+            };
+            
+            // Execute stored procedure
+            await _context.Database.ExecuteSqlRawAsync(
+                @"EXEC sp_UpdatePurchaseOrder 
+                    @PurchaseOrderID, @SupplierID, @OrderDate, @Status, @UpdatedBy, @DetailsJSON",
+                command.ToSqlParameters()
+            );
+        }
+
+        public async Task DeleteAsync(int id)
+        {
+            var purchaseOrder = await _context.PurchaseOrders
+                .Include(po => po.PurchaseOrderDetails)
+                .FirstOrDefaultAsync(po => po.PurchaseOrderID == id);
+                
+            if (purchaseOrder != null)
+            {
+                _context.PurchaseOrderDetails.RemoveRange(purchaseOrder.PurchaseOrderDetails);
+                _context.PurchaseOrders.Remove(purchaseOrder);
+                await _context.SaveChangesAsync();
+            }
+        }
+
+        public async Task<bool> ExistsByNoAsync(string purchaseOrderNo, int? excludeId = null)
+        {
+            var query = _context.PurchaseOrders.Where(po => po.PurchaseOrderNo == purchaseOrderNo);
+            
+            if (excludeId.HasValue)
+            {
+                query = query.Where(po => po.PurchaseOrderID != excludeId.Value);
+            }
+            
+            return await query.AnyAsync();
+        }
+    }
+}

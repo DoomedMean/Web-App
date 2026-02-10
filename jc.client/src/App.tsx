@@ -14,6 +14,7 @@ import RoleMaster from './pages/RoleMaster';
 import ReasonMaster from './pages/ReasonMaster';
 import ItemConditionMaster from './pages/ItemConditionMaster';
 import TransactionTypeMaster from './pages/TransactionTypeMaster';
+import PurchaseOrderTypeMaster from './pages/PurchaseOrderTypeMaster';
 import ChangePassword from './pages/ChangePassword';
 import Layout from './components/Layout';
 import ProtectedRoute from './components/ProtectedRoute';
@@ -162,6 +163,16 @@ function App() {
             <ProtectedRoute>
               <Layout>
                 <TransactionTypeMaster />
+              </Layout>
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/purchase-order-types"
+          element={
+            <ProtectedRoute>
+              <Layout>
+                <PurchaseOrderTypeMaster />
               </Layout>
             </ProtectedRoute>
           }

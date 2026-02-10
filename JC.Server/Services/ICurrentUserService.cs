@@ -4,5 +4,5 @@ public interface ICurrentUserService
 {
     bool IsAuthenticated { get; }
     string UserId { get; }
-    string GetUserName();
+    string GetCurrentUserName();
 }
