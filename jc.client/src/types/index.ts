@@ -5,10 +5,6 @@ export interface User {
   roleID: number;
   roleName?: string; // Added for display purposes
   isActive: boolean;
-  createdAt: string;
-  createdBy: string;
-  updatedAt: string;
-  updatedBy: string;
   role?: Role;
 }
 
@@ -27,10 +23,6 @@ export interface Product {
   selling_price: number;
   description?: string;
   isActive: boolean;
-  createdAt: string;
-  createdBy: string;
-  updatedAt: string;
-  updatedBy: string;
 }
 
 export interface LoginRequest {
@@ -59,10 +51,6 @@ export interface Supplier {
   supplierName: string;
   description?: string;
   isActive: boolean;
-  createdAt?: string;
-  createdBy?: string;
-  updatedAt?: string;
-  updatedBy?: string;
 }
 
 export interface Location {
@@ -71,10 +59,6 @@ export interface Location {
   locationName: string;
   description?: string;
   isActive: boolean;
-  createdAt?: string;
-  createdBy?: string;
-  updatedAt?: string;
-  updatedBy?: string;
 }
 
 export interface Reason {
@@ -83,8 +67,6 @@ export interface Reason {
   reasonName: string;
   description?: string;
   isActive: boolean;
-  updatedAt?: string;
-  updatedBy?: string;
 }
 
 export interface Category {
@@ -93,8 +75,6 @@ export interface Category {
   categoryName: string;
   description?: string;
   isActive: boolean;
-  updatedAt?: string;
-  updatedBy?: string;
 }
 
 export interface Customer {
@@ -102,10 +82,6 @@ export interface Customer {
   customerName: string;
   description?: string;
   isActive: boolean;
-  createdAt?: string;
-  createdBy?: string;
-  updatedAt?: string;
-  updatedBy?: string;
 }
 
 export interface ItemCondition {
@@ -114,20 +90,14 @@ export interface ItemCondition {
   itemConditionName: string;
   description?: string;
   isActive: boolean;
-  updatedAt?: string;
-  updatedBy?: string;
 }
 
 export interface TransactionType {
   transactionTypeID: number;
   transactionTypeCode: string;
   transactionTypeName: string;
-  description?: string;
+  description?: string | null;
   affectStock: boolean;
-  createdAt?: string;
-  createdBy?: string;
-  updatedAt?: string;
-  updatedBy?: string;
 }
 
 export interface PurchaseOrderType {
@@ -143,7 +113,7 @@ export interface PurchaseOrderDetail {
   purchaseOrderID?: number;
   productID: number;
   productName?: string;
-  qtyOrderedBase: number;
+  qtyOrderBase: number;
   pricePerUnit: number;
   subTotal?: number;
   product?: Product;
@@ -159,10 +129,6 @@ export interface PurchaseOrder {
   orderDate: string;
   totalAmount: number;
   status: string;
-  createdAt?: string;
-  createdBy?: string;
-  updatedAt?: string;
-  updatedBy?: string;
   supplier?: Supplier;
   purchaseOrderType?: PurchaseOrderType;
   details?: PurchaseOrderDetail[];
@@ -216,10 +182,6 @@ export interface PurchaseReceipt {
   supplierInvoiceNo?: string;
   totalAmount: number;
   status: string;
-  createdAt?: string;
-  createdBy?: string;
-  updatedAt?: string;
-  updatedBy?: string;
   supplier?: Supplier;
   location?: Location;
   purchaseReceiptDetails?: PurchaseReceiptDetail[];
@@ -244,8 +206,6 @@ export interface PurchaseReturn {
   status: string;
   reasonID: number;
   description?: string;
-  createdAt?: string;
-  createdBy?: string;
   location?: Location;
   supplier?: Supplier;
   reason?: Reason;
@@ -258,3 +218,119 @@ export interface LocalStorageUser {
     email?: string;
     [key: string]: unknown;
 }
+
+export interface SalesOrderDetail {
+  salesOrderDetailID?: number;
+  salesOrderID?: number;
+  productID: number;
+  productName?: string;
+  qtyOrderedBase: number;
+  pricePerUnit: number;
+  subTotal?: number;
+  product?: Product;
+}
+
+export interface SalesOrder {
+  salesOrderID?: number;
+  salesOrderNo: string;
+  supplierID: number;
+  supplierName?: string;
+  salesOrderTypeID: number;
+  salesOrderTypeName?: string;
+  orderDate: string;
+  totalAmount: number;
+  status: string;
+  supplier?: Supplier;
+  details?: SalesOrderDetail[];
+}
+
+export interface CreateSalesOrderDto {
+  supplierID: number;
+  salesOrderTypeID: number;
+  orderDate: string;
+  status?: string;
+  details: CreateSalesOrderDetailDto[];
+}
+
+export interface CreateSalesOrderDetailDto {
+  productID: number;
+  qtyOrderedBase: number;
+  pricePerUnit: number;
+}
+
+export interface UpdateSalesOrderDto {
+  supplierID: number;
+  salesOrderTypeID: number;
+  orderDate: string;
+  status: string;
+  details: UpdateSalesOrderDetailDto[];
+}
+
+export interface UpdateSalesOrderDetailDto {
+  salesOrderDetailID?: number;
+  productID: number;
+  qtyOrderedBase: number;
+  pricePerUnit: number;
+}
+
+export interface SalesDeliveredDetail {
+  salesDeliveredDetailID?: number;
+  salesDeliveredID?: number;
+  productID: number;
+  quantity: number;
+  unitPrice: number;
+  totalPrice: number;
+  product?: Product;
+}
+
+export interface SalesDelivered {
+  salesDeliveredID?: number;
+  salesDeliveredNo: string;
+  salesOrderID?: number;
+  locationID: number;
+  supplierID: number;
+  supplierInvoiceNo?: string;
+  totalAmount: number;
+  status: string;
+  supplier?: Supplier;
+  location?: Location;
+  salesDeliveredDetails?: SalesDeliveredDetail[];
+}
+
+export interface SalesReturnDetail {
+  salesReturnDetailID?: number;
+  salesReturnID?: number;
+  productID: number;
+  quantity: number;
+  unitPrice: number;
+  totalPrice: number;
+  product?: Product;
+}
+
+export interface SalesReturn {
+  salesReturnID?: number;
+  salesReturnNo: string;
+  locationID: number;
+  salesDeliveredID?: number;
+  supplierID: number;
+  status: string;
+  reasonID: number;
+  description?: string;
+  location?: Location;
+  supplier?: Supplier;
+  reason?: Reason;
+  salesReturnDetails?: SalesReturnDetail[];
+}
+
+export type PurchaseOrderDetailForm = {
+  itemId: number;
+  itemName: string;
+  qty: number;
+  price: number;
+};
+
+export type PurchaseOrderFormModel = {
+  supplierId: number;
+  orderDate: string;
+  details: PurchaseOrderDetailForm[];
+};

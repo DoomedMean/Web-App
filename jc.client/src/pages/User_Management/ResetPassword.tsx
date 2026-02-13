@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import type { FormEvent } from 'react';
+import { useState } from "react";
+import type { FormEvent } from "react";
 import {
   Box,
   Container,
@@ -13,14 +13,14 @@ import {
   ListItem,
   ListItemIcon,
   ListItemText,
-} from '@mui/material';
+} from "@mui/material";
 import {
-  Lock as LockIcon,
+  AdminPanelSettings as AdminIcon,
   CheckCircle as CheckIcon,
   Cancel as CancelIcon,
-} from '@mui/icons-material';
-import { userAPI } from '../services/api';
-import axios from 'axios';
+} from "@mui/icons-material";
+import { userAPI } from "../../services/api";
+import axios from "axios";
 
 interface PasswordValidation {
   minLength: boolean;
@@ -30,12 +30,12 @@ interface PasswordValidation {
   hasSpecialChar: boolean;
 }
 
-function ChangePassword() {
-  const [currentPassword, setCurrentPassword] = useState('');
-  const [newPassword, setNewPassword] = useState('');
-  const [confirmPassword, setConfirmPassword] = useState('');
-  const [error, setError] = useState('');
-  const [success, setSuccess] = useState('');
+function ResetPassword() {
+  const [userName, setUserName] = useState("");
+  const [newPassword, setNewPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
+  const [error, setError] = useState("");
+  const [success, setSuccess] = useState("");
   const [loading, setLoading] = useState(false);
   const [validation, setValidation] = useState<PasswordValidation>({
     minLength: false,
@@ -73,52 +73,47 @@ function ChangePassword() {
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
-    setError('');
-    setSuccess('');
+    setError("");
+    setSuccess("");
 
     // Client-side validation
-    if (!currentPassword) {
-      setError('Current password is required');
+    if (!userName) {
+      setError("Username is required");
       return;
     }
 
     if (!newPassword || !confirmPassword) {
-      setError('Please fill in all password fields');
+      setError("Please fill in all password fields");
       return;
     }
 
     if (newPassword !== confirmPassword) {
-      setError('New password and confirmation do not match');
-      return;
-    }
-
-    // UX-only check: Prevent user from typing same password in both fields
-    // Real security check happens on server (compares hashed passwords)
-    if (currentPassword === newPassword) {
-      setError('New password must be different from current password');
+      setError("New password and confirmation do not match");
       return;
     }
 
     if (!isPasswordValid()) {
-      setError('New password does not meet security requirements');
+      setError("New password does not meet security requirements");
       return;
     }
 
     setLoading(true);
 
     try {
-      await userAPI.changePassword({
-        currentPassword,
+      await userAPI.resetPassword({
+        userName,
         newPassword,
         confirmPassword,
       });
 
-      setSuccess('Password changed successfully! Please use your new password next time you log in.');
-      
+      setSuccess(
+        `Password reset successfully for user "${userName}"! Please inform the user to change their password immediately after logging in.`,
+      );
+
       // Clear form
-      setCurrentPassword('');
-      setNewPassword('');
-      setConfirmPassword('');
+      setUserName("");
+      setNewPassword("");
+      setConfirmPassword("");
       setValidation({
         minLength: false,
         hasUpperCase: false,
@@ -128,29 +123,35 @@ function ChangePassword() {
       });
     } catch (err: unknown) {
       if (axios.isAxiosError(err)) {
-        setError(err.response?.data?.message || 'Failed to change password');
+        setError(err.response?.data?.message || "Failed to reset password");
       } else {
-        setError('An error occurred while changing password');
+        setError("An error occurred while resetting password");
       }
     } finally {
       setLoading(false);
     }
   };
 
-  const ValidationItem = ({ valid, text }: { valid: boolean; text: string }) => (
+  const ValidationItem = ({
+    valid,
+    text,
+  }: {
+    valid: boolean;
+    text: string;
+  }) => (
     <ListItem dense>
       <ListItemIcon sx={{ minWidth: 36 }}>
         {valid ? (
-          <CheckIcon sx={{ color: 'success.main', fontSize: 20 }} />
+          <CheckIcon sx={{ color: "success.main", fontSize: 20 }} />
         ) : (
-          <CancelIcon sx={{ color: 'error.main', fontSize: 20 }} />
+          <CancelIcon sx={{ color: "error.main", fontSize: 20 }} />
         )}
       </ListItemIcon>
       <ListItemText
         primary={text}
         primaryTypographyProps={{
           fontSize: 14,
-          color: valid ? 'success.main' : 'text.secondary',
+          color: valid ? "success.main" : "text.secondary",
         }}
       />
     </ListItem>
@@ -159,25 +160,36 @@ function ChangePassword() {
   return (
     <Container maxWidth="md" sx={{ mt: 4, mb: 4 }}>
       <Paper elevation={3} sx={{ p: 4 }}>
-        <Box sx={{ display: 'flex', alignItems: 'center', mb: 3 }}>
-          <LockIcon sx={{ fontSize: 32, mr: 2, color: 'primary.main' }} />
+        <Box sx={{ display: "flex", alignItems: "center", mb: 3 }}>
+          <AdminIcon sx={{ fontSize: 32, mr: 2, color: "error.main" }} />
           <Typography variant="h4" component="h1">
-            Change Password
+            Reset User Password
           </Typography>
         </Box>
 
+        <Alert severity="warning" sx={{ mb: 3 }}>
+          <strong>Admin Function:</strong> Use this to reset passwords for users
+          who have forgotten theirs. Make sure to communicate the temporary
+          password securely!
+        </Alert>
+
         <Typography variant="body2" color="text.secondary" sx={{ mb: 3 }}>
-          Use this form to change your account password. Make sure to choose a strong password.
+          Enter the username and a temporary password. The user should change
+          this password immediately after logging in.
         </Typography>
 
         {error && (
-          <Alert severity="error" sx={{ mb: 2 }} onClose={() => setError('')}>
+          <Alert severity="error" sx={{ mb: 2 }} onClose={() => setError("")}>
             {error}
           </Alert>
         )}
 
         {success && (
-          <Alert severity="success" sx={{ mb: 2 }} onClose={() => setSuccess('')}>
+          <Alert
+            severity="success"
+            sx={{ mb: 2 }}
+            onClose={() => setSuccess("")}
+          >
             {success}
           </Alert>
         )}
@@ -185,41 +197,41 @@ function ChangePassword() {
         <form onSubmit={handleSubmit}>
           <TextField
             fullWidth
-            type="password"
-            label="Current Password"
+            type="text"
+            label="Username"
             variant="outlined"
-            value={currentPassword}
-            onChange={(e) => setCurrentPassword(e.target.value)}
+            value={userName}
+            onChange={(e) => setUserName(e.target.value)}
             required
             disabled={loading}
             margin="normal"
-            placeholder="Enter your current password"
+            placeholder="Enter username to reset"
           />
 
           <TextField
             fullWidth
             type="password"
-            label="New Password"
+            label="New Temporary Password"
             variant="outlined"
             value={newPassword}
             onChange={(e) => handleNewPasswordChange(e.target.value)}
             required
             disabled={loading}
             margin="normal"
-            placeholder="Enter your new password"
+            placeholder="Enter temporary password"
           />
 
           <TextField
             fullWidth
             type="password"
-            label="Confirm New Password"
+            label="Confirm Temporary Password"
             variant="outlined"
             value={confirmPassword}
             onChange={(e) => setConfirmPassword(e.target.value)}
             required
             disabled={loading}
             margin="normal"
-            placeholder="Re-enter your new password"
+            placeholder="Re-enter temporary password"
           />
 
           {/* Password Requirements */}
@@ -229,11 +241,26 @@ function ChangePassword() {
                 Password Requirements:
               </Typography>
               <List dense>
-                <ValidationItem valid={validation.minLength} text="At least 8 characters" />
-                <ValidationItem valid={validation.hasUpperCase} text="Contains uppercase letter (A-Z)" />
-                <ValidationItem valid={validation.hasLowerCase} text="Contains lowercase letter (a-z)" />
-                <ValidationItem valid={validation.hasNumber} text="Contains number (0-9)" />
-                <ValidationItem valid={validation.hasSpecialChar} text="Contains special character (!@#$%^&*...)" />
+                <ValidationItem
+                  valid={validation.minLength}
+                  text="At least 8 characters"
+                />
+                <ValidationItem
+                  valid={validation.hasUpperCase}
+                  text="Contains uppercase letter (A-Z)"
+                />
+                <ValidationItem
+                  valid={validation.hasLowerCase}
+                  text="Contains lowercase letter (a-z)"
+                />
+                <ValidationItem
+                  valid={validation.hasNumber}
+                  text="Contains number (0-9)"
+                />
+                <ValidationItem
+                  valid={validation.hasSpecialChar}
+                  text="Contains special character (!@#$%^&*...)"
+                />
               </List>
             </Box>
           )}
@@ -242,6 +269,7 @@ function ChangePassword() {
             type="submit"
             fullWidth
             variant="contained"
+            color="error"
             size="large"
             disabled={loading || !isPasswordValid()}
             sx={{ mt: 3 }}
@@ -249,24 +277,24 @@ function ChangePassword() {
             {loading ? (
               <>
                 <CircularProgress size={24} sx={{ mr: 1 }} color="inherit" />
-                Changing Password...
+                Resetting Password...
               </>
             ) : (
-              'Change Password'
+              "Reset Password"
             )}
           </Button>
         </form>
 
-        <Box sx={{ mt: 3, p: 2, bgcolor: 'info.lighter', borderRadius: 1 }}>
+        <Box sx={{ mt: 3, p: 2, bgcolor: "warning.lighter", borderRadius: 1 }}>
           <Typography variant="caption" color="text.secondary">
-            <strong>Security Tips:</strong>
+            <strong>Security Best Practices:</strong>
             <br />
-            • Don't share your password with anyone
+            ï¿½ Use a strong temporary password
             <br />
-            • Use a unique password for this account
+            ï¿½ Communicate the password through a secure channel (not email)
             <br />
-            • Consider using a password manager
-            <br />• Change your password regularly
+            ï¿½ Instruct the user to change their password immediately
+            <br />ï¿½ Document password resets for audit purposes
           </Typography>
         </Box>
       </Paper>
@@ -274,4 +302,4 @@ function ChangePassword() {
   );
 }
 
-export default ChangePassword;
+export default ResetPassword;

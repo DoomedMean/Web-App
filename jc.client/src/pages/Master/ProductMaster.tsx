@@ -1,6 +1,6 @@
-import { useState, useEffect } from 'react';
-import type { Product } from '../types';
-import { productAPI } from '../services/api';
+import { useState, useEffect } from "react";
+import type { Product } from "../../types";
+import { productAPI } from "../../services/api";
 import {
   Box,
   Container,
@@ -33,42 +33,44 @@ import {
   MenuItem,
   TableSortLabel,
   FormControlLabel,
-  Switch
-} from '@mui/material';
+  Switch,
+} from "@mui/material";
 import {
   Add as AddIcon,
   Edit as EditIcon,
   Search as SearchIcon,
   Block as BlockIcon,
-  CheckCircle as ActivateIcon
-} from '@mui/icons-material';
+  CheckCircle as ActivateIcon,
+} from "@mui/icons-material";
 
-type SortField = 'productName' | 'productCode' | 'status';
-type SortDirection = 'asc' | 'desc';
+type SortField = "productName" | "productCode" | "status";
+type SortDirection = "asc" | "desc";
 
 function ProductMaster() {
   const [products, setProducts] = useState<Product[]>([]);
   const [filteredProducts, setFilteredProducts] = useState<Product[]>([]);
-  const [searchTerm, setSearchTerm] = useState('');
-  const [statusFilter, setStatusFilter] = useState<'all' | 'active' | 'inactive'>('all');
-  const [sortField, setSortField] = useState<SortField>('productName');
-  const [sortDirection, setSortDirection] = useState<SortDirection>('asc');
+  const [searchTerm, setSearchTerm] = useState("");
+  const [statusFilter, setStatusFilter] = useState<
+    "all" | "active" | "inactive"
+  >("all");
+  const [sortField, setSortField] = useState<SortField>("productName");
+  const [sortDirection, setSortDirection] = useState<SortDirection>("asc");
   const [loading, setLoading] = useState(false);
-  const [error, setError] = useState('');
-  const [success, setSuccess] = useState('');
+  const [error, setError] = useState("");
+  const [success, setSuccess] = useState("");
   const [showModal, setShowModal] = useState(false);
   const [editingProduct, setEditingProduct] = useState<Product | null>(null);
   const [formData, setFormData] = useState({
-    productCode: '',
-    productName: '',
+    productCode: "",
+    productName: "",
     purchase_price: 0,
     selling_price: 0,
-    description: '',
+    description: "",
     isActive: true,
   });
 
   // Get current user to check if admin
-  const currentUser = JSON.parse(localStorage.getItem('user') || '{}');
+  const currentUser = JSON.parse(localStorage.getItem("user") || "{}");
   const isAdmin = currentUser.roleID === 1;
 
   useEffect(() => {
@@ -80,32 +82,33 @@ function ProductMaster() {
 
     // Apply search filter
     if (searchTerm) {
-      filtered = filtered.filter(p =>
-        p.productName.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        p.productCode.toLowerCase().includes(searchTerm.toLowerCase())
+      filtered = filtered.filter(
+        (p) =>
+          p.productName.toLowerCase().includes(searchTerm.toLowerCase()) ||
+          p.productCode.toLowerCase().includes(searchTerm.toLowerCase()),
       );
     }
 
     // Apply status filter
-    if (statusFilter === 'active') {
-      filtered = filtered.filter(p => p.isActive);
-    } else if (statusFilter === 'inactive') {
-      filtered = filtered.filter(p => !p.isActive);
+    if (statusFilter === "active") {
+      filtered = filtered.filter((p) => p.isActive);
+    } else if (statusFilter === "inactive") {
+      filtered = filtered.filter((p) => !p.isActive);
     }
 
     // Apply sorting
     filtered = [...filtered].sort((a, b) => {
       let compareResult = 0;
-      
-      if (sortField === 'productName') {
+
+      if (sortField === "productName") {
         compareResult = a.productName.localeCompare(b.productName);
-      } else if (sortField === 'productCode') {
+      } else if (sortField === "productCode") {
         compareResult = a.productCode.localeCompare(b.productCode);
-      } else if (sortField === 'status') {
-        compareResult = (a.isActive === b.isActive) ? 0 : a.isActive ? -1 : 1;
+      } else if (sortField === "status") {
+        compareResult = a.isActive === b.isActive ? 0 : a.isActive ? -1 : 1;
       }
 
-      return sortDirection === 'asc' ? compareResult : -compareResult;
+      return sortDirection === "asc" ? compareResult : -compareResult;
     });
 
     setFilteredProducts(filtered);
@@ -113,22 +116,22 @@ function ProductMaster() {
 
   const handleSort = (field: SortField) => {
     if (sortField === field) {
-      setSortDirection(sortDirection === 'asc' ? 'desc' : 'asc');
+      setSortDirection(sortDirection === "asc" ? "desc" : "asc");
     } else {
       setSortField(field);
-      setSortDirection('asc');
+      setSortDirection("asc");
     }
   };
 
   const loadProducts = async () => {
     setLoading(true);
-    setError('');
+    setError("");
     try {
       const data = await productAPI.getAll();
       setProducts(data);
       setFilteredProducts(data);
     } catch (err: any) {
-      setError(err.response?.data?.message || 'Failed to load products');
+      setError(err.response?.data?.message || "Failed to load products");
       if (import.meta.env.DEV) {
         console.error(err);
       }
@@ -140,11 +143,11 @@ function ProductMaster() {
   const handleCreate = () => {
     setEditingProduct(null);
     setFormData({
-      productCode: '',
-      productName: '',
+      productCode: "",
+      productName: "",
       purchase_price: 0,
       selling_price: 0,
-      description: '',
+      description: "",
       isActive: true,
     });
     setShowModal(true);
@@ -157,14 +160,14 @@ function ProductMaster() {
       productName: product.productName,
       purchase_price: product.purchase_price,
       selling_price: product.selling_price,
-      description: product.description || '',
+      description: product.description || "",
       isActive: product.isActive,
     });
     setShowModal(true);
   };
 
   const handleToggleActive = async (product: Product) => {
-    const action = product.isActive ? 'deactivate' : 'activate';
+    const action = product.isActive ? "deactivate" : "activate";
     if (!confirm(`Are you sure you want to ${action} this product?`)) return;
 
     try {
@@ -174,18 +177,19 @@ function ProductMaster() {
         purchase_price: product.purchase_price,
         selling_price: product.selling_price,
         description: product.description,
-        isActive: !product.isActive
+        isActive: !product.isActive,
       });
       setSuccess(`Product ${action}d successfully`);
-      setError('');
+      setError("");
       await loadProducts();
     } catch (err: any) {
       // Handle specific error status codes
       if (err.response?.status === 409) {
-        const errorMessage = err.response?.data?.message || 'Product code already exists';
+        const errorMessage =
+          err.response?.data?.message || "Product code already exists";
         setError(errorMessage);
       } else if (err.response?.status === 404) {
-        setError('Product not found');
+        setError("Product not found");
       } else {
         setError(err.response?.data?.message || `Failed to ${action} product`);
       }
@@ -197,20 +201,20 @@ function ProductMaster() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    setError('');
-    setSuccess('');
+    setError("");
+    setSuccess("");
 
     try {
       const productData = {
-        ...formData
+        ...formData,
       };
 
       if (editingProduct) {
         await productAPI.update(editingProduct.productID, productData);
-        setSuccess('Product updated successfully');
+        setSuccess("Product updated successfully");
       } else {
         await productAPI.create(productData);
-        setSuccess('Product created successfully');
+        setSuccess("Product created successfully");
       }
 
       setShowModal(false);
@@ -218,12 +222,13 @@ function ProductMaster() {
     } catch (err: any) {
       // Handle specific error status codes
       if (err.response?.status === 409) {
-        const errorMessage = err.response?.data?.message || 'Product code already exists';
+        const errorMessage =
+          err.response?.data?.message || "Product code already exists";
         setError(errorMessage);
       } else if (err.response?.status === 404) {
-        setError('Product not found');
+        setError("Product not found");
       } else {
-        setError(err.response?.data?.message || 'Failed to save product');
+        setError(err.response?.data?.message || "Failed to save product");
       }
       if (import.meta.env.DEV) {
         console.error(err);
@@ -234,14 +239,14 @@ function ProductMaster() {
   return (
     <Container maxWidth="lg" sx={{ mt: 4, mb: 4 }}>
       <Paper sx={{ p: 3 }}>
-        <Toolbar 
-          sx={{ 
-            pl: 0, 
-            pr: 0, 
-            mb: 2, 
+        <Toolbar
+          sx={{
+            pl: 0,
+            pr: 0,
+            mb: 2,
             gap: 2,
-            flexDirection: { xs: 'column', sm: 'row' },
-            alignItems: { xs: 'stretch', sm: 'center' }
+            flexDirection: { xs: "column", sm: "row" },
+            alignItems: { xs: "stretch", sm: "center" },
           }}
         >
           <Typography variant="h4" component="h1" sx={{ flex: { sm: 1 } }}>
@@ -251,39 +256,60 @@ function ProductMaster() {
             variant="contained"
             startIcon={<AddIcon />}
             onClick={handleCreate}
-            sx={{ width: { xs: '100%', sm: 'auto' } }}
+            sx={{ width: { xs: "100%", sm: "auto" } }}
           >
             Create Product
           </Button>
         </Toolbar>
 
         {error && (
-          <Alert severity="error" sx={{ mt: 2, mb: 2 }} onClose={() => setError('')}>
+          <Alert
+            severity="error"
+            sx={{ mt: 2, mb: 2 }}
+            onClose={() => setError("")}
+          >
             {error}
           </Alert>
         )}
         {success && (
-          <Alert severity="success" sx={{ mt: 2, mb: 2 }} onClose={() => setSuccess('')}>
+          <Alert
+            severity="success"
+            sx={{ mt: 2, mb: 2 }}
+            onClose={() => setSuccess("")}
+          >
             {success}
           </Alert>
         )}
 
-        <Box sx={{ display: 'flex', gap: 2, mb: 3, flexDirection: { xs: 'column', sm: 'row' } }}>
-          <TextField 
-            fullWidth 
-            placeholder="Search by product name, or code..." 
+        <Box
+          sx={{
+            display: "flex",
+            gap: 2,
+            mb: 3,
+            flexDirection: { xs: "column", sm: "row" },
+          }}
+        >
+          <TextField
+            fullWidth
+            placeholder="Search by product name, or code..."
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
-            InputProps={{ startAdornment: <SearchIcon sx={{ mr: 1, color: 'action.active' }} /> }} 
+            InputProps={{
+              startAdornment: (
+                <SearchIcon sx={{ mr: 1, color: "action.active" }} />
+              ),
+            }}
             sx={{ flex: 1 }}
           />
-          
+
           <FormControl sx={{ minWidth: 150 }}>
             <InputLabel>Status</InputLabel>
             <Select
               value={statusFilter}
               label="Status"
-              onChange={(e) => setStatusFilter(e.target.value as 'all' | 'active' | 'inactive')}
+              onChange={(e) =>
+                setStatusFilter(e.target.value as "all" | "active" | "inactive")
+              }
             >
               <MenuItem value="all">All</MenuItem>
               <MenuItem value="active">Active</MenuItem>
@@ -293,7 +319,14 @@ function ProductMaster() {
         </Box>
 
         {loading ? (
-          <Box sx={{ display: 'flex', justifyContent: 'center', alignItems: 'center', minHeight: 200 }}>
+          <Box
+            sx={{
+              display: "flex",
+              justifyContent: "center",
+              alignItems: "center",
+              minHeight: 200,
+            }}
+          >
             <Stack alignItems="center" spacing={2}>
               <CircularProgress />
               <Typography>Loading products...</Typography>
@@ -302,24 +335,28 @@ function ProductMaster() {
         ) : (
           <>
             {/* Desktop Table View */}
-            <TableContainer sx={{ display: { xs: 'none', md: 'block' } }}>
+            <TableContainer sx={{ display: { xs: "none", md: "block" } }}>
               <Table>
                 <TableHead>
                   <TableRow>
                     <TableCell>
                       <TableSortLabel
-                        active={sortField === 'productCode'}
-                        direction={sortField === 'productCode' ? sortDirection : 'asc'}
-                        onClick={() => handleSort('productCode')}
+                        active={sortField === "productCode"}
+                        direction={
+                          sortField === "productCode" ? sortDirection : "asc"
+                        }
+                        onClick={() => handleSort("productCode")}
                       >
                         Product Code
                       </TableSortLabel>
                     </TableCell>
                     <TableCell>
                       <TableSortLabel
-                        active={sortField === 'productName'}
-                        direction={sortField === 'productName' ? sortDirection : 'asc'}
-                        onClick={() => handleSort('productName')}
+                        active={sortField === "productName"}
+                        direction={
+                          sortField === "productName" ? sortDirection : "asc"
+                        }
+                        onClick={() => handleSort("productName")}
                       >
                         Product Name
                       </TableSortLabel>
@@ -328,9 +365,11 @@ function ProductMaster() {
                     <TableCell align="right">Selling Price</TableCell>
                     <TableCell>
                       <TableSortLabel
-                        active={sortField === 'status'}
-                        direction={sortField === 'status' ? sortDirection : 'asc'}
-                        onClick={() => handleSort('status')}
+                        active={sortField === "status"}
+                        direction={
+                          sortField === "status" ? sortDirection : "asc"
+                        }
+                        onClick={() => handleSort("status")}
                       >
                         Status
                       </TableSortLabel>
@@ -353,15 +392,15 @@ function ProductMaster() {
                         <TableCell>{product.productCode}</TableCell>
                         <TableCell>{product.productName}</TableCell>
                         <TableCell align="right">
-                          Rp {product.purchase_price.toLocaleString('id-ID')}
+                          Rp {product.purchase_price.toLocaleString("id-ID")}
                         </TableCell>
                         <TableCell align="right">
-                          Rp {product.selling_price.toLocaleString('id-ID')}
+                          Rp {product.selling_price.toLocaleString("id-ID")}
                         </TableCell>
                         <TableCell>
                           <Chip
-                            label={product.isActive ? 'Active' : 'Inactive'}
-                            color={product.isActive ? 'success' : 'default'}
+                            label={product.isActive ? "Active" : "Inactive"}
+                            color={product.isActive ? "success" : "default"}
                             size="small"
                           />
                         </TableCell>
@@ -376,13 +415,21 @@ function ProductMaster() {
                                 <EditIcon />
                               </IconButton>
                             </Tooltip>
-                            <Tooltip title={product.isActive ? 'Deactivate' : 'Activate'}>
+                            <Tooltip
+                              title={
+                                product.isActive ? "Deactivate" : "Activate"
+                              }
+                            >
                               <IconButton
-                                color={product.isActive ? 'error' : 'success'}
+                                color={product.isActive ? "error" : "success"}
                                 onClick={() => handleToggleActive(product)}
                                 size="small"
                               >
-                                {product.isActive ? <BlockIcon /> : <ActivateIcon />}
+                                {product.isActive ? (
+                                  <BlockIcon />
+                                ) : (
+                                  <ActivateIcon />
+                                )}
                               </IconButton>
                             </Tooltip>
                           </TableCell>
@@ -395,9 +442,13 @@ function ProductMaster() {
             </TableContainer>
 
             {/* Mobile Card View */}
-            <Box sx={{ display: { xs: 'block', md: 'none' } }}>
+            <Box sx={{ display: { xs: "block", md: "none" } }}>
               {filteredProducts.length === 0 ? (
-                <Typography color="text.secondary" align="center" sx={{ py: 3 }}>
+                <Typography
+                  color="text.secondary"
+                  align="center"
+                  sx={{ py: 3 }}
+                >
                   No products found
                 </Typography>
               ) : (
@@ -405,9 +456,18 @@ function ProductMaster() {
                   {filteredProducts.map((product) => (
                     <Card key={product.productID} variant="outlined">
                       <CardContent>
-                        <Box sx={{ display: 'flex', justifyContent: 'space-between', mb: 2 }}>
+                        <Box
+                          sx={{
+                            display: "flex",
+                            justifyContent: "space-between",
+                            mb: 2,
+                          }}
+                        >
                           <Box>
-                            <Typography variant="caption" color="text.secondary">
+                            <Typography
+                              variant="caption"
+                              color="text.secondary"
+                            >
                               {product.productCode}
                             </Typography>
                             <Typography variant="h6">
@@ -415,19 +475,29 @@ function ProductMaster() {
                             </Typography>
                           </Box>
                           <Chip
-                            label={product.isActive ? 'Active' : 'Inactive'}
-                            color={product.isActive ? 'success' : 'default'}
+                            label={product.isActive ? "Active" : "Inactive"}
+                            color={product.isActive ? "success" : "default"}
                             size="small"
                           />
                         </Box>
-                        <Typography variant="body2" color="text.secondary" sx={{ mb: 1 }}>
-                          Purchase: Rp {product.purchase_price.toLocaleString('id-ID')}
+                        <Typography
+                          variant="body2"
+                          color="text.secondary"
+                          sx={{ mb: 1 }}
+                        >
+                          Purchase: Rp{" "}
+                          {product.purchase_price.toLocaleString("id-ID")}
                         </Typography>
-                        <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
-                          Selling: Rp {product.selling_price.toLocaleString('id-ID')}
+                        <Typography
+                          variant="body2"
+                          color="text.secondary"
+                          sx={{ mb: 2 }}
+                        >
+                          Selling: Rp{" "}
+                          {product.selling_price.toLocaleString("id-ID")}
                         </Typography>
                         {isAdmin && (
-                          <Box sx={{ display: 'flex', gap: 1 }}>
+                          <Box sx={{ display: "flex", gap: 1 }}>
                             <Button
                               variant="outlined"
                               size="small"
@@ -439,13 +509,19 @@ function ProductMaster() {
                             </Button>
                             <Button
                               variant="outlined"
-                              color={product.isActive ? 'error' : 'success'}
+                              color={product.isActive ? "error" : "success"}
                               size="small"
-                              startIcon={product.isActive ? <BlockIcon /> : <ActivateIcon />}
+                              startIcon={
+                                product.isActive ? (
+                                  <BlockIcon />
+                                ) : (
+                                  <ActivateIcon />
+                                )
+                              }
                               onClick={() => handleToggleActive(product)}
                               fullWidth
                             >
-                              {product.isActive ? 'Deactivate' : 'Activate'}
+                              {product.isActive ? "Deactivate" : "Activate"}
                             </Button>
                           </Box>
                         )}
@@ -460,9 +536,14 @@ function ProductMaster() {
       </Paper>
 
       {/* Edit/Create Product Modal */}
-      <Dialog open={showModal} onClose={() => setShowModal(false)} maxWidth="sm" fullWidth>
+      <Dialog
+        open={showModal}
+        onClose={() => setShowModal(false)}
+        maxWidth="sm"
+        fullWidth
+      >
         <DialogTitle>
-          {editingProduct ? 'Edit Product' : 'Create Product'}
+          {editingProduct ? "Edit Product" : "Create Product"}
         </DialogTitle>
         <form onSubmit={handleSubmit}>
           <DialogContent>
@@ -471,7 +552,9 @@ function ProductMaster() {
                 fullWidth
                 label="Product Code"
                 value={formData.productCode}
-                onChange={(e) => setFormData({ ...formData, productCode: e.target.value })}
+                onChange={(e) =>
+                  setFormData({ ...formData, productCode: e.target.value })
+                }
                 required
               />
 
@@ -479,7 +562,9 @@ function ProductMaster() {
                 fullWidth
                 label="Product Name"
                 value={formData.productName}
-                onChange={(e) => setFormData({ ...formData, productName: e.target.value })}
+                onChange={(e) =>
+                  setFormData({ ...formData, productName: e.target.value })
+                }
                 required
               />
 
@@ -489,7 +574,12 @@ function ProductMaster() {
                 type="number"
                 inputProps={{ step: "0.01" }}
                 value={formData.purchase_price}
-                onChange={(e) => setFormData({ ...formData, purchase_price: parseFloat(e.target.value) || 0 })}
+                onChange={(e) =>
+                  setFormData({
+                    ...formData,
+                    purchase_price: parseFloat(e.target.value) || 0,
+                  })
+                }
                 required
               />
 
@@ -499,7 +589,12 @@ function ProductMaster() {
                 type="number"
                 inputProps={{ step: "0.01" }}
                 value={formData.selling_price}
-                onChange={(e) => setFormData({ ...formData, selling_price: parseFloat(e.target.value) || 0 })}
+                onChange={(e) =>
+                  setFormData({
+                    ...formData,
+                    selling_price: parseFloat(e.target.value) || 0,
+                  })
+                }
                 required
               />
 
@@ -509,7 +604,9 @@ function ProductMaster() {
                 multiline
                 rows={3}
                 value={formData.description}
-                onChange={(e) => setFormData({ ...formData, description: e.target.value })}
+                onChange={(e) =>
+                  setFormData({ ...formData, description: e.target.value })
+                }
               />
 
               {/* Show isActive only when creating new product */}
@@ -518,21 +615,21 @@ function ProductMaster() {
                   control={
                     <Switch
                       checked={formData.isActive}
-                      onChange={(e) => setFormData({ ...formData, isActive: e.target.checked })}
+                      onChange={(e) =>
+                        setFormData({ ...formData, isActive: e.target.checked })
+                      }
                       color="primary"
                     />
                   }
-                  label={formData.isActive ? 'Active' : 'Inactive'}
+                  label={formData.isActive ? "Active" : "Inactive"}
                 />
               )}
             </Stack>
           </DialogContent>
           <DialogActions>
-            <Button onClick={() => setShowModal(false)}>
-              Cancel
-            </Button>
+            <Button onClick={() => setShowModal(false)}>Cancel</Button>
             <Button type="submit" variant="contained">
-              {editingProduct ? 'Update' : 'Create'}
+              {editingProduct ? "Update" : "Create"}
             </Button>
           </DialogActions>
         </form>

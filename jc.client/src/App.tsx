@@ -1,195 +1,277 @@
-import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
-import Login from './pages/Login';
-import Home from './pages/Home';
-import ProductMaster from './pages/ProductMaster';
-import UserManagement from './pages/UserManagement';
-import PurchaseOrder from './pages/PurchaseOrder';
-import PurchaseReceipt from './pages/PurchaseReceipt';
-import PurchaseReturn from './pages/PurchaseReturn';
-import SupplierMaster from './pages/SupplierMaster';
-import CustomerMaster from './pages/CustomerMaster';
-import LocationMaster from './pages/LocationMaster';
-import CategoryMaster from './pages/CategoryMaster';
-import RoleMaster from './pages/RoleMaster';
-import ReasonMaster from './pages/ReasonMaster';
-import ItemConditionMaster from './pages/ItemConditionMaster';
-import TransactionTypeMaster from './pages/TransactionTypeMaster';
-import PurchaseOrderTypeMaster from './pages/PurchaseOrderTypeMaster';
-import ChangePassword from './pages/ChangePassword';
-import Layout from './components/Layout';
-import ProtectedRoute from './components/ProtectedRoute';
-import ErrorBoundary from './components/ErrorBoundary';
-import './App.css';
+import {
+  BrowserRouter as Router,
+  Routes,
+  Route,
+  Navigate,
+} from "react-router-dom";
+
+// Pages
+import Login from "./pages/Login";
+import Home from "./pages/Home";
+
+// Components
+import Layout from "./components/Layout";
+import ProtectedRoute from "./components/ProtectedRoute";
+import ErrorBoundary from "./components/ErrorBoundary";
+
+// Styles
+import "./App.css";
+
+// Master Pages
+import ProductMaster from "./pages/Master/ProductMaster";
+import SupplierMaster from "./pages/Master/SupplierMaster";
+import CustomerMaster from "./pages/Master/CustomerMaster";
+import LocationMaster from "./pages/Master/LocationMaster";
+import CategoryMaster from "./pages/Master/CategoryMaster";
+import RoleMaster from "./pages/Master/RoleMaster";
+import ReasonMaster from "./pages/Master/ReasonMaster";
+import ItemConditionMaster from "./pages/Master/ItemConditionMaster";
+import TransactionTypeMaster from "./pages/Master/TransactionTypeMaster";
+import PurchaseOrderTypeMaster from "./pages/Master/PurchaseOrderTypeMaster";
+
+// Purchase Order Pages
+import PurchaseOrderList from "./pages/Purchase_Order/PurchaseOrderList";
+import PurchaseOrderCreate from "./pages/Purchase_Order/PurchaseOrderCreate";
+import PurchaseOrderDetail from "./pages/Purchase_Order/PurchaseOrderDetail";
+
+// Purchase Receipt Pages
+import PurchaseReceiptList from "./pages/Purchase_Receipt/PurchaseReceiptList";
+
+// Purchase Return Pages
+import PurchaseReturnList from "./pages/Purchase_Return/PurchaseReturnList";
+
+// Sales Order Pages
+import SalesOrderList from "./pages/Sales_Order/SalesOrderList";
+
+//Sales Delivered Pages
+import SalesDeliveredList from "./pages/Sales_Delivered/SalesDeliveredList";
+
+// Sales Return Pages
+import SalesReturnList from "./pages/Sales_Return/SalesReturnList";
+
+// User Management Pages
+import ChangePassword from "./pages/User_Management/ChangePassword";
+import UserManagement from "./pages/User_Management/UserManagement";
 
 function App() {
   return (
     <ErrorBoundary>
       <Router>
         <Routes>
-        <Route path="/login" element={<Login />} />
-        <Route
-          path="/home"
-          element={
-            <ProtectedRoute>
-              <Layout>
-                <Home />
-              </Layout>
-            </ProtectedRoute>
-          }
-        />
-        <Route
-          path="/products"
-          element={
-            <ProtectedRoute>
-              <Layout>
-                <ProductMaster />
-              </Layout>
-            </ProtectedRoute>
-          }
-        />
-        <Route
-          path="/users"
-          element={
-            <ProtectedRoute>
-              <Layout>
-                <UserManagement />
-              </Layout>
-            </ProtectedRoute>
-          }
-        />
-        <Route
-          path="/purchase-orders"
-          element={
-            <ProtectedRoute>
-              <Layout>
-                <PurchaseOrder />
-              </Layout>
-            </ProtectedRoute>
-          }
-        />
-        <Route
-          path="/purchase-receipts"
-          element={
-            <ProtectedRoute>
-              <Layout>
-                <PurchaseReceipt />
-              </Layout>
-            </ProtectedRoute>
-          }
-        />
-        <Route
-          path="/purchase-returns"
-          element={
-            <ProtectedRoute>
-              <Layout>
-                <PurchaseReturn />
-              </Layout>
-            </ProtectedRoute>
-          }
-        />
-        <Route
-          path="/suppliers"
-          element={
-            <ProtectedRoute>
-              <Layout>
-                <SupplierMaster />
-              </Layout>
-            </ProtectedRoute>
-          }
-        />
-        <Route
-          path="/customers"
-          element={
-            <ProtectedRoute>
-              <Layout>
-                <CustomerMaster />
-              </Layout>
-            </ProtectedRoute>
-          }
-        />
-        <Route
-          path="/locations"
-          element={
-            <ProtectedRoute>
-              <Layout>
-                <LocationMaster />
-              </Layout>
-            </ProtectedRoute>
-          }
-        />
-        <Route
-          path="/categories"
-          element={
-            <ProtectedRoute>
-              <Layout>
-                <CategoryMaster />
-              </Layout>
-            </ProtectedRoute>
-          }
-        />
-        <Route
-          path="/roles"
-          element={
-            <ProtectedRoute>
-              <Layout>
-                <RoleMaster />
-              </Layout>
-            </ProtectedRoute>
-          }
-        />
-        <Route
-          path="/reasons"
-          element={
-            <ProtectedRoute>
-              <Layout>
-                <ReasonMaster />
-              </Layout>
-            </ProtectedRoute>
-          }
-        />
-        <Route
-          path="/item-conditions"
-          element={
-            <ProtectedRoute>
-              <Layout>
-                <ItemConditionMaster />
-              </Layout>
-            </ProtectedRoute>
-          }
-        />
-        <Route
-          path="/transaction-types"
-          element={
-            <ProtectedRoute>
-              <Layout>
-                <TransactionTypeMaster />
-              </Layout>
-            </ProtectedRoute>
-          }
-        />
-        <Route
-          path="/purchase-order-types"
-          element={
-            <ProtectedRoute>
-              <Layout>
-                <PurchaseOrderTypeMaster />
-              </Layout>
-            </ProtectedRoute>
-          }
-        />
-        <Route
-          path="/change-password"
-          element={
-            <ProtectedRoute>
-              <Layout>
-                <ChangePassword />
-              </Layout>
-            </ProtectedRoute>
-          }
-        />
-        <Route path="/" element={<Navigate to="/login" replace />} />
-      </Routes>
-    </Router>
+          <Route path="/login" element={<Login />} />
+          <Route
+            path="/home"
+            element={
+              <ProtectedRoute>
+                <Layout>
+                  <Home />
+                </Layout>
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/products"
+            element={
+              <ProtectedRoute>
+                <Layout>
+                  <ProductMaster />
+                </Layout>
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/users"
+            element={
+              <ProtectedRoute>
+                <Layout>
+                  <UserManagement />
+                </Layout>
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/purchase-orders"
+            element={
+              <ProtectedRoute>
+                <Layout>
+                  <PurchaseOrderList />
+                </Layout>
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/purchase-order/create"
+            element={
+              <ProtectedRoute>
+                <Layout>
+                  <PurchaseOrderCreate />
+                </Layout>
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/purchase-orders/:id"
+            element={
+              <ProtectedRoute>
+                <Layout>
+                  <PurchaseOrderDetail />
+                </Layout>
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/purchase-receipts"
+            element={
+              <ProtectedRoute>
+                <Layout>
+                  <PurchaseReceiptList />
+                </Layout>
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/purchase-returns"
+            element={
+              <ProtectedRoute>
+                <Layout>
+                  <PurchaseReturnList />
+                </Layout>
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/suppliers"
+            element={
+              <ProtectedRoute>
+                <Layout>
+                  <SupplierMaster />
+                </Layout>
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/customers"
+            element={
+              <ProtectedRoute>
+                <Layout>
+                  <CustomerMaster />
+                </Layout>
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/locations"
+            element={
+              <ProtectedRoute>
+                <Layout>
+                  <LocationMaster />
+                </Layout>
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/categories"
+            element={
+              <ProtectedRoute>
+                <Layout>
+                  <CategoryMaster />
+                </Layout>
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/roles"
+            element={
+              <ProtectedRoute>
+                <Layout>
+                  <RoleMaster />
+                </Layout>
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/reasons"
+            element={
+              <ProtectedRoute>
+                <Layout>
+                  <ReasonMaster />
+                </Layout>
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/item-conditions"
+            element={
+              <ProtectedRoute>
+                <Layout>
+                  <ItemConditionMaster />
+                </Layout>
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/transaction-types"
+            element={
+              <ProtectedRoute>
+                <Layout>
+                  <TransactionTypeMaster />
+                </Layout>
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/purchase-order-types"
+            element={
+              <ProtectedRoute>
+                <Layout>
+                  <PurchaseOrderTypeMaster />
+                </Layout>
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/change-password"
+            element={
+              <ProtectedRoute>
+                <Layout>
+                  <ChangePassword />
+                </Layout>
+              </ProtectedRoute>
+            }
+          />
+          <Route path="/" element={<Navigate to="/login" replace />} />
+          <Route
+            path="/sales-orders"
+            element={
+              <ProtectedRoute>
+                <Layout>
+                  <SalesOrderList />
+                </Layout>
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/sales-delivered"
+            element={
+              <ProtectedRoute>
+                <Layout>
+                  <SalesDeliveredList />
+                </Layout>
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/sales-returns"
+            element={
+              <ProtectedRoute>
+                <Layout>
+                  <SalesReturnList />
+                </Layout>
+              </ProtectedRoute>
+            }
+          />
+        </Routes>
+      </Router>
     </ErrorBoundary>
   );
 }

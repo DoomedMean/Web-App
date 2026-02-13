@@ -1,48 +1,70 @@
-import { type ReactNode, useState } from 'react';
-import { Link, useNavigate, useLocation } from 'react-router-dom';
-import { authAPI } from '../services/api';
-import '../styles/Layout.css';
+import { type ReactNode, useState } from "react";
+import { Link, useNavigate, useLocation } from "react-router-dom";
+import { authAPI } from "../services/api";
+import "../styles/Layout.css";
 
 interface LayoutProps {
   children: ReactNode;
 }
 
 function Layout({ children }: LayoutProps) {
-const navigate = useNavigate();
-const location = useLocation();
-const [showMasterDropdown, setShowMasterDropdown] = useState(false);
-const [showPurchaseDropdown, setShowPurchaseDropdown] = useState(false);
-const [showUserDropdown, setShowUserDropdown] = useState(false);
-const [showMobileMenu, setShowMobileMenu] = useState(false);
+  const navigate = useNavigate();
+  const location = useLocation();
+  const [showMasterDropdown, setShowMasterDropdown] = useState(false);
+  const [showPurchaseDropdown, setShowPurchaseDropdown] = useState(false);
+  const [showSalesDropdown, setShowSalesDropdown] = useState(false);
+  const [showUserDropdown, setShowUserDropdown] = useState(false);
+  const [showMobileMenu, setShowMobileMenu] = useState(false);
 
   const handleLogout = () => {
     authAPI.logout();
-    navigate('/login');
+    navigate("/login");
   };
 
   const isActive = (path: string) => {
-    return location.pathname === path ? 'active' : '';
+    return location.pathname === path ? "active" : "";
   };
 
   const isMasterActive = () => {
-    const masterPaths = ['/products', '/suppliers', '/customers', '/locations', '/categories', '/roles', '/reasons', '/item-conditions', '/transaction-types', '/purchase-order-types'];
-    return masterPaths.some(path => location.pathname === path);
+    const masterPaths = [
+      "/products",
+      "/suppliers",
+      "/customers",
+      "/locations",
+      "/categories",
+      "/roles",
+      "/reasons",
+      "/item-conditions",
+      "/transaction-types",
+      "/purchase-order-types",
+    ];
+    return masterPaths.some((path) => location.pathname === path);
   };
 
   const isPurchaseActive = () => {
-    const purchasePaths = ['/purchase-orders', '/purchase-receipts', '/purchase-returns'];
-    return purchasePaths.some(path => location.pathname === path);
+    const purchasePaths = [
+      "/purchase-orders",
+      "/purchase-receipts",
+      "/purchase-returns",
+    ];
+    return purchasePaths.some((path) => location.pathname === path);
+  };
+
+  const isSalesActive = () => {
+    const salesPaths = ["/sales-orders", "/sales-delivered", "/sales-returns"];
+    return salesPaths.some((path) => location.pathname === path);
   };
 
   const isUserActive = () => {
-    const userPaths = ['/users', '/change-password'];
-    return userPaths.some(path => location.pathname === path);
+    const userPaths = ["/users", "/change-password"];
+    return userPaths.some((path) => location.pathname === path);
   };
 
   const closeMobileMenu = () => {
     setShowMobileMenu(false);
     setShowMasterDropdown(false);
     setShowPurchaseDropdown(false);
+    setShowSalesDropdown(false);
     setShowUserDropdown(false);
   };
 
@@ -54,7 +76,7 @@ const [showMobileMenu, setShowMobileMenu] = useState(false);
         </div>
 
         {/* Hamburger Button - Mobile Only */}
-        <button 
+        <button
           className="hamburger-menu"
           onClick={() => setShowMobileMenu(!showMobileMenu)}
           aria-label="Toggle menu"
@@ -65,94 +87,265 @@ const [showMobileMenu, setShowMobileMenu] = useState(false);
         </button>
 
         {/* Desktop Menu */}
-        <div className={`navbar-menu ${showMobileMenu ? 'mobile-active' : ''}`}>
-          <Link to="/home" className={`nav-link ${isActive('/home')}`} onClick={closeMobileMenu}>
+        <div className={`navbar-menu ${showMobileMenu ? "mobile-active" : ""}`}>
+          <Link
+            to="/home"
+            className={`nav-link ${isActive("/home")}`}
+            onClick={closeMobileMenu}
+          >
             Home
           </Link>
-          
-          <div 
-            className={`nav-dropdown ${showMasterDropdown ? 'dropdown-open' : ''}`}
+
+          <div
+            className={`nav-dropdown ${showMasterDropdown ? "dropdown-open" : ""}`}
             onMouseEnter={() => !showMobileMenu && setShowMasterDropdown(true)}
             onMouseLeave={() => !showMobileMenu && setShowMasterDropdown(false)}
           >
-            <button 
-              className={`nav-link dropdown-toggle ${isMasterActive() ? 'active' : ''}`}
+            <button
+              className={`nav-link dropdown-toggle ${isMasterActive() ? "active" : ""}`}
               onClick={(e) => {
                 e.stopPropagation();
                 setShowMasterDropdown(!showMasterDropdown);
               }}
             >
-              Master Data <span className={`arrow-down ${showMasterDropdown ? 'rotated' : ''}`}></span>
+              Master Data{" "}
+              <span
+                className={`arrow-down ${showMasterDropdown ? "rotated" : ""}`}
+              ></span>
             </button>
             {showMasterDropdown && (
-              <div className="dropdown-menu" onClick={(e) => e.stopPropagation()}>
-                <Link to="/products" className="dropdown-item" onClick={closeMobileMenu}>Products</Link>
-                <Link to="/suppliers" className="dropdown-item" onClick={closeMobileMenu}>Suppliers</Link>
-                <Link to="/customers" className="dropdown-item" onClick={closeMobileMenu}>Customers</Link>
-                <Link to="/locations" className="dropdown-item" onClick={closeMobileMenu}>Locations</Link>
-                <Link to="/categories" className="dropdown-item" onClick={closeMobileMenu}>Categories</Link>
+              <div
+                className="dropdown-menu"
+                onClick={(e) => e.stopPropagation()}
+              >
+                <Link
+                  to="/products"
+                  className="dropdown-item"
+                  onClick={closeMobileMenu}
+                >
+                  Products
+                </Link>
+                <Link
+                  to="/suppliers"
+                  className="dropdown-item"
+                  onClick={closeMobileMenu}
+                >
+                  Suppliers
+                </Link>
+                <Link
+                  to="/customers"
+                  className="dropdown-item"
+                  onClick={closeMobileMenu}
+                >
+                  Customers
+                </Link>
+                <Link
+                  to="/locations"
+                  className="dropdown-item"
+                  onClick={closeMobileMenu}
+                >
+                  Locations
+                </Link>
+                <Link
+                  to="/categories"
+                  className="dropdown-item"
+                  onClick={closeMobileMenu}
+                >
+                  Categories
+                </Link>
                 <div className="dropdown-divider"></div>
-                <Link to="/roles" className="dropdown-item" onClick={closeMobileMenu}>Roles</Link>
-                <Link to="/reasons" className="dropdown-item" onClick={closeMobileMenu}>Reasons</Link>
-                <Link to="/item-conditions" className="dropdown-item" onClick={closeMobileMenu}>Item Conditions</Link>
-                <Link to="/transaction-types" className="dropdown-item" onClick={closeMobileMenu}>Transaction Types</Link>
-                <Link to="/purchase-order-types" className="dropdown-item" onClick={closeMobileMenu}>Purchase Order Types</Link>
+                <Link
+                  to="/roles"
+                  className="dropdown-item"
+                  onClick={closeMobileMenu}
+                >
+                  Roles
+                </Link>
+                <Link
+                  to="/reasons"
+                  className="dropdown-item"
+                  onClick={closeMobileMenu}
+                >
+                  Reasons
+                </Link>
+                <Link
+                  to="/item-conditions"
+                  className="dropdown-item"
+                  onClick={closeMobileMenu}
+                >
+                  Item Conditions
+                </Link>
+                <Link
+                  to="/transaction-types"
+                  className="dropdown-item"
+                  onClick={closeMobileMenu}
+                >
+                  Transaction Types
+                </Link>
+                <Link
+                  to="/purchase-order-types"
+                  className="dropdown-item"
+                  onClick={closeMobileMenu}
+                >
+                  Purchase Order Types
+                </Link>
               </div>
             )}
           </div>
 
-          <div 
-            className={`nav-dropdown ${showPurchaseDropdown ? 'dropdown-open' : ''}`}
-            onMouseEnter={() => !showMobileMenu && setShowPurchaseDropdown(true)}
-            onMouseLeave={() => !showMobileMenu && setShowPurchaseDropdown(false)}
-           >
+          <div
+            className={`nav-dropdown ${showPurchaseDropdown ? "dropdown-open" : ""}`}
+            onMouseEnter={() =>
+              !showMobileMenu && setShowPurchaseDropdown(true)
+            }
+            onMouseLeave={() =>
+              !showMobileMenu && setShowPurchaseDropdown(false)
+            }
+          >
             <button
-              className={`nav-link dropdown-toggle ${isPurchaseActive() ? 'active' : ''}`}
+              className={`nav-link dropdown-toggle ${isPurchaseActive() ? "active" : ""}`}
               onClick={(e) => {
                 e.stopPropagation();
                 setShowPurchaseDropdown(!showPurchaseDropdown);
               }}
             >
-              Purchase <span className={`arrow-down ${showPurchaseDropdown ? 'rotated' : ''}`}></span>
+              Purchase{" "}
+              <span
+                className={`arrow-down ${showPurchaseDropdown ? "rotated" : ""}`}
+              ></span>
             </button>
             {showPurchaseDropdown && (
-              <div className="dropdown-menu" onClick={(e) => e.stopPropagation()}>
-                <Link to="/purchase-orders" className="dropdown-item" onClick={closeMobileMenu}>Purchase Orders</Link>
-                <Link to="/purchase-receipts" className="dropdown-item" onClick={closeMobileMenu}>Purchase Receipts</Link>
-                <Link to="/purchase-returns" className="dropdown-item" onClick={closeMobileMenu}>Purchase Returns</Link>
+              <div
+                className="dropdown-menu"
+                onClick={(e) => e.stopPropagation()}
+              >
+                <Link
+                  to="/purchase-orders"
+                  className="dropdown-item"
+                  onClick={closeMobileMenu}
+                >
+                  Purchase Orders
+                </Link>
+                <Link
+                  to="/purchase-receipts"
+                  className="dropdown-item"
+                  onClick={closeMobileMenu}
+                >
+                  Purchase Receipts
+                </Link>
+                <Link
+                  to="/purchase-returns"
+                  className="dropdown-item"
+                  onClick={closeMobileMenu}
+                >
+                  Purchase Returns
+                </Link>
               </div>
             )}
           </div>
-          
-          <div 
-            className={`nav-dropdown ${showUserDropdown ? 'dropdown-open' : ''}`}
+
+          <div
+            className={`nav-dropdown ${showSalesDropdown ? "dropdown-open" : ""}`}
+            onMouseEnter={() => !showMobileMenu && setShowSalesDropdown(true)}
+            onMouseLeave={() => !showMobileMenu && setShowSalesDropdown(false)}
+          >
+            <button
+              className={`nav-link dropdown-toggle ${isSalesActive() ? "active" : ""}`}
+              onClick={(e) => {
+                e.stopPropagation();
+                setShowSalesDropdown(!showSalesDropdown);
+              }}
+            >
+              Sales{" "}
+              <span
+                className={`arrow-down ${showSalesDropdown ? "rotated" : ""}`}
+              ></span>
+            </button>
+            {showSalesDropdown && (
+              <div
+                className="dropdown-menu"
+                onClick={(e) => e.stopPropagation()}
+              >
+                <Link
+                  to="/sales-orders"
+                  className="dropdown-item"
+                  onClick={closeMobileMenu}
+                >
+                  Sales Orders
+                </Link>
+                <Link
+                  to="/sales-delivered"
+                  className="dropdown-item"
+                  onClick={closeMobileMenu}
+                >
+                  Sales Delivered
+                </Link>
+                <Link
+                  to="/sales-returns"
+                  className="dropdown-item"
+                  onClick={closeMobileMenu}
+                >
+                  Sales Returns
+                </Link>
+              </div>
+            )}
+          </div>
+
+          <div
+            className={`nav-dropdown ${showUserDropdown ? "dropdown-open" : ""}`}
             onMouseEnter={() => !showMobileMenu && setShowUserDropdown(true)}
             onMouseLeave={() => !showMobileMenu && setShowUserDropdown(false)}
           >
-            <button 
-              className={`nav-link dropdown-toggle ${isUserActive() ? 'active' : ''}`}
+            <button
+              className={`nav-link dropdown-toggle ${isUserActive() ? "active" : ""}`}
               onClick={(e) => {
                 e.stopPropagation();
                 setShowUserDropdown(!showUserDropdown);
               }}
             >
-              User <span className={`arrow-down ${showUserDropdown ? 'rotated' : ''}`}></span>
+              User{" "}
+              <span
+                className={`arrow-down ${showUserDropdown ? "rotated" : ""}`}
+              ></span>
             </button>
             {showUserDropdown && (
-              <div className="dropdown-menu" onClick={(e) => e.stopPropagation()}>
-                <Link to="/users" className="dropdown-item" onClick={closeMobileMenu}>User Management</Link>
-                <Link to="/change-password" className="dropdown-item" onClick={closeMobileMenu}>Change Password</Link>
+              <div
+                className="dropdown-menu"
+                onClick={(e) => e.stopPropagation()}
+              >
+                <Link
+                  to="/users"
+                  className="dropdown-item"
+                  onClick={closeMobileMenu}
+                >
+                  User Management
+                </Link>
+                <Link
+                  to="/change-password"
+                  className="dropdown-item"
+                  onClick={closeMobileMenu}
+                >
+                  Change Password
+                </Link>
               </div>
             )}
           </div>
-          
-          <button onClick={() => { handleLogout(); closeMobileMenu(); }} className="nav-link logout-btn">
+
+          <button
+            onClick={() => {
+              handleLogout();
+              closeMobileMenu();
+            }}
+            className="nav-link logout-btn"
+          >
             Logout
           </button>
         </div>
 
         {/* Mobile Menu Overlay */}
-        {showMobileMenu && <div className="mobile-overlay" onClick={closeMobileMenu}></div>}
+        {showMobileMenu && (
+          <div className="mobile-overlay" onClick={closeMobileMenu}></div>
+        )}
       </nav>
       <main className="main-content">{children}</main>
     </div>

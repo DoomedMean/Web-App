@@ -53,7 +53,7 @@ namespace JC.Server.Modules.PurchaseOrders
                 PurchaseOrderDetails = dto.Details.Select(d => new PurchaseOrderDetail
                 {
                     ProductID = d.ProductID,
-                    QtyOrderedBase = d.QtyOrderedBase,
+                    QtyOrderBase = d.QtyOrderedBase,
                     PricePerUnit = d.PricePerUnit
                 }).ToList()
             };
@@ -91,7 +91,7 @@ namespace JC.Server.Modules.PurchaseOrders
                 PurchaseOrderDetailID = d.PurchaseOrderDetailID ?? 0,
                 PurchaseOrderID = id,
                 ProductID = d.ProductID,
-                QtyOrderedBase = d.QtyOrderedBase,
+                QtyOrderBase = d.QtyOrderedBase,
                 PricePerUnit = d.PricePerUnit
             }).ToList();
 
@@ -135,9 +135,9 @@ namespace JC.Server.Modules.PurchaseOrders
                     PurchaseOrderID = d.PurchaseOrderID,
                     ProductID = d.ProductID,
                     ProductName = d.Product?.ProductName ?? string.Empty,
-                    QtyOrderedBase = d.QtyOrderedBase,
+                    QtyOrderedBase = d.QtyOrderBase,
                     PricePerUnit = d.PricePerUnit,
-                    SubTotal = d.QtyOrderedBase * d.PricePerUnit
+                    SubTotal = d.QtyOrderBase * d.PricePerUnit
                 }).ToList() ?? new List<PurchaseOrderDetailDto>()
             };
         }

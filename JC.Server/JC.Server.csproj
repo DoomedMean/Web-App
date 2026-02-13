@@ -13,21 +13,25 @@
     <Compile Remove="DTOs\**" />
     <Compile Remove="Middleware\**" />
     <Compile Remove="Migrations\**" />
+    <Compile Remove="Models\Logging\**" />
     <Compile Remove="Modules\Role\**" />
     <Compile Remove="Services\Logging\**" />
     <Content Remove="DTOs\**" />
     <Content Remove="Middleware\**" />
     <Content Remove="Migrations\**" />
+    <Content Remove="Models\Logging\**" />
     <Content Remove="Modules\Role\**" />
     <Content Remove="Services\Logging\**" />
     <EmbeddedResource Remove="DTOs\**" />
     <EmbeddedResource Remove="Middleware\**" />
     <EmbeddedResource Remove="Migrations\**" />
+    <EmbeddedResource Remove="Models\Logging\**" />
     <EmbeddedResource Remove="Modules\Role\**" />
     <EmbeddedResource Remove="Services\Logging\**" />
     <None Remove="DTOs\**" />
     <None Remove="Middleware\**" />
     <None Remove="Migrations\**" />
+    <None Remove="Models\Logging\**" />
     <None Remove="Modules\Role\**" />
     <None Remove="Services\Logging\**" />
   </ItemGroup>
@@ -66,10 +70,6 @@
     <ProjectReference Include="..\jc.client\jc.client.esproj">
       <ReferenceOutputAssembly>false</ReferenceOutputAssembly>
     </ProjectReference>
-  </ItemGroup>
-
-  <ItemGroup>
-    <Folder Include="Models\Logging\" />
   </ItemGroup>
 
 </Project>

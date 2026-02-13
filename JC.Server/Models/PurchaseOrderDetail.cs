@@ -16,7 +16,7 @@ public partial class PurchaseOrderDetail
 
     public int ProductID { get; set; }
 
-    public int QtyOrderedBase { get; set; }
+    public int QtyOrderBase { get; set; }
 
     [Column(TypeName = "decimal(18, 2)")]
     public decimal PricePerUnit { get; set; }

@@ -1,6 +1,6 @@
-import { useState, useEffect } from 'react';
-import type { PurchaseReturn } from '../types';
-import { purchaseReturnAPI } from '../services/api';
+import { useState, useEffect } from "react";
+import type { PurchaseReturn } from "../../types";
+import { purchaseReturnAPI } from "../../services/api";
 import {
   Box,
   Container,
@@ -21,22 +21,22 @@ import {
   Toolbar,
   Card,
   CardContent,
-  Stack
-} from '@mui/material';
+  Stack,
+} from "@mui/material";
 import {
   Add as AddIcon,
   Edit as EditIcon,
   Delete as DeleteIcon,
   Search as SearchIcon,
-  AssignmentReturn as ReturnIcon
-} from '@mui/icons-material';
+  AssignmentReturn as ReturnIcon,
+} from "@mui/icons-material";
 
 function PurchaseReturnPage() {
   const [purchaseReturns, setPurchaseReturns] = useState<PurchaseReturn[]>([]);
   const [filteredReturns, setFilteredReturns] = useState<PurchaseReturn[]>([]);
-  const [searchTerm, setSearchTerm] = useState('');
+  const [searchTerm, setSearchTerm] = useState("");
   const [loading, setLoading] = useState(false);
-  const [error, setError] = useState('');
+  const [error, setError] = useState("");
 
   useEffect(() => {
     loadPurchaseReturns();
@@ -44,9 +44,14 @@ function PurchaseReturnPage() {
 
   useEffect(() => {
     if (searchTerm) {
-      const filtered = purchaseReturns.filter(pr =>
-        pr.purchaseReturnNo.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        pr.supplier?.supplierName.toLowerCase().includes(searchTerm.toLowerCase())
+      const filtered = purchaseReturns.filter(
+        (pr) =>
+          pr.purchaseReturnNo
+            .toLowerCase()
+            .includes(searchTerm.toLowerCase()) ||
+          pr.supplier?.supplierName
+            .toLowerCase()
+            .includes(searchTerm.toLowerCase()),
       );
       setFilteredReturns(filtered);
     } else {
@@ -56,13 +61,13 @@ function PurchaseReturnPage() {
 
   const loadPurchaseReturns = async () => {
     setLoading(true);
-    setError('');
+    setError("");
     try {
       const data = await purchaseReturnAPI.getAll();
       setPurchaseReturns(data);
       setFilteredReturns(data);
     } catch (err: unknown) {
-      setError('Failed to load purchase returns');
+      setError("Failed to load sales returns");
       if (import.meta.env.DEV) {
         console.error(err);
       }
@@ -72,13 +77,13 @@ function PurchaseReturnPage() {
   };
 
   const handleDelete = async (id: number) => {
-    if (!confirm('Are you sure you want to delete this purchase return?')) return;
+    if (!confirm("Are you sure you want to delete this sales return?")) return;
 
     try {
       await purchaseReturnAPI.delete(id);
       await loadPurchaseReturns();
     } catch (err: unknown) {
-      setError('Failed to delete purchase return');
+      setError("Failed to delete sales return");
       if (import.meta.env.DEV) {
         console.error(err);
       }
@@ -86,42 +91,44 @@ function PurchaseReturnPage() {
   };
 
   const getStatusColor = (status: string) => {
-    const statusMap: { [key: string]: "default" | "primary" | "success" | "warning" | "error" } = {
-      'Draft': 'default',
-      'Pending': 'warning',
-      'Approved': 'primary',
-      'Completed': 'success',
-      'Rejected': 'error'
+    const statusMap: {
+      [key: string]: "default" | "primary" | "success" | "warning" | "error";
+    } = {
+      Draft: "default",
+      Pending: "warning",
+      Approved: "primary",
+      Completed: "success",
+      Rejected: "error",
     };
-    return statusMap[status] || 'default';
+    return statusMap[status] || "default";
   };
 
   return (
     <Container maxWidth="lg" sx={{ mt: 4, mb: 4 }}>
       <Paper sx={{ p: 3 }}>
-        <Toolbar 
-          sx={{ 
-            pl: 0, 
-            pr: 0, 
-            mb: 2, 
+        <Toolbar
+          sx={{
+            pl: 0,
+            pr: 0,
+            mb: 2,
             gap: 2,
-            flexDirection: { xs: 'column', sm: 'row' },
-            alignItems: { xs: 'stretch', sm: 'center' }
+            flexDirection: { xs: "column", sm: "row" },
+            alignItems: { xs: "stretch", sm: "center" },
           }}
         >
           <Box sx={{ flex: { sm: 1 } }}>
             <Typography variant="h4" component="h1">
-              Purchase Returns
+              Sales Returns
             </Typography>
             <Typography variant="body2" color="text.secondary">
-              Manage returns to suppliers
+              Manage returns to customers
             </Typography>
           </Box>
           <Button
             variant="contained"
             startIcon={<AddIcon />}
-            onClick={() => alert('Create Return feature coming soon!')}
-            sx={{ width: { xs: '100%', sm: 'auto' } }}
+            onClick={() => alert("Create Return feature coming soon!")}
+            sx={{ width: { xs: "100%", sm: "auto" } }}
           >
             Create New Return
           </Button>
@@ -140,22 +147,31 @@ function PurchaseReturnPage() {
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
             InputProps={{
-              startAdornment: <SearchIcon sx={{ mr: 1, color: 'action.active' }} />
+              startAdornment: (
+                <SearchIcon sx={{ mr: 1, color: "action.active" }} />
+              ),
             }}
           />
         </Box>
 
         {loading ? (
-          <Box sx={{ display: 'flex', justifyContent: 'center', alignItems: 'center', minHeight: 200 }}>
+          <Box
+            sx={{
+              display: "flex",
+              justifyContent: "center",
+              alignItems: "center",
+              minHeight: 200,
+            }}
+          >
             <Stack alignItems="center" spacing={2}>
               <CircularProgress />
-              <Typography>Loading purchase returns...</Typography>
+              <Typography>Loading sales returns...</Typography>
             </Stack>
           </Box>
         ) : (
           <>
             {/* Desktop Table View */}
-            <TableContainer sx={{ display: { xs: 'none', md: 'block' } }}>
+            <TableContainer sx={{ display: { xs: "none", md: "block" } }}>
               <Table>
                 <TableHead>
                   <TableRow>
@@ -172,7 +188,7 @@ function PurchaseReturnPage() {
                     <TableRow>
                       <TableCell colSpan={6} align="center">
                         <Typography color="text.secondary" sx={{ py: 3 }}>
-                          No purchase returns found
+                          No sales returns found
                         </Typography>
                       </TableCell>
                     </TableRow>
@@ -180,16 +196,28 @@ function PurchaseReturnPage() {
                     filteredReturns.map((returnItem) => (
                       <TableRow key={returnItem.purchaseReturnID} hover>
                         <TableCell>
-                          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                          <Box
+                            sx={{
+                              display: "flex",
+                              alignItems: "center",
+                              gap: 1,
+                            }}
+                          >
                             <ReturnIcon fontSize="small" color="action" />
                             <Typography variant="body2" fontWeight="medium">
                               {returnItem.purchaseReturnNo}
                             </Typography>
                           </Box>
                         </TableCell>
-                        <TableCell>{returnItem.supplier?.supplierName || 'N/A'}</TableCell>
-                        <TableCell>{returnItem.location?.locationName || 'N/A'}</TableCell>
-                        <TableCell>{returnItem.reason?.reasonName || '-'}</TableCell>
+                        <TableCell>
+                          {returnItem.supplier?.supplierName || "N/A"}
+                        </TableCell>
+                        <TableCell>
+                          {returnItem.location?.locationName || "N/A"}
+                        </TableCell>
+                        <TableCell>
+                          {returnItem.reason?.reasonName || "-"}
+                        </TableCell>
                         <TableCell>
                           <Chip
                             label={returnItem.status}
@@ -200,14 +228,17 @@ function PurchaseReturnPage() {
                         <TableCell align="right">
                           <IconButton
                             color="primary"
-                            onClick={() => alert('Edit feature coming soon!')}
+                            onClick={() => alert("Edit feature coming soon!")}
                             size="small"
                           >
                             <EditIcon />
                           </IconButton>
                           <IconButton
                             color="error"
-                            onClick={() => returnItem.purchaseReturnID && handleDelete(returnItem.purchaseReturnID)}
+                            onClick={() =>
+                              returnItem.purchaseReturnID &&
+                              handleDelete(returnItem.purchaseReturnID)
+                            }
                             size="small"
                           >
                             <DeleteIcon />
@@ -221,23 +252,36 @@ function PurchaseReturnPage() {
             </TableContainer>
 
             {/* Mobile Card View */}
-            <Box sx={{ display: { xs: 'block', md: 'none' } }}>
+            <Box sx={{ display: { xs: "block", md: "none" } }}>
               {filteredReturns.length === 0 ? (
-                <Typography color="text.secondary" align="center" sx={{ py: 3 }}>
-                  No purchase returns found
+                <Typography
+                  color="text.secondary"
+                  align="center"
+                  sx={{ py: 3 }}
+                >
+                  No sales returns found
                 </Typography>
               ) : (
                 <Stack spacing={2}>
                   {filteredReturns.map((returnItem) => (
                     <Card key={returnItem.purchaseReturnID} variant="outlined">
                       <CardContent>
-                        <Box sx={{ display: 'flex', justifyContent: 'space-between', mb: 2 }}>
+                        <Box
+                          sx={{
+                            display: "flex",
+                            justifyContent: "space-between",
+                            mb: 2,
+                          }}
+                        >
                           <Box>
-                            <Typography variant="caption" color="text.secondary">
+                            <Typography
+                              variant="caption"
+                              color="text.secondary"
+                            >
                               {returnItem.purchaseReturnNo}
                             </Typography>
                             <Typography variant="h6">
-                              {returnItem.supplier?.supplierName || 'N/A'}
+                              {returnItem.supplier?.supplierName || "N/A"}
                             </Typography>
                           </Box>
                           <Chip
@@ -246,23 +290,35 @@ function PurchaseReturnPage() {
                             size="small"
                           />
                         </Box>
-                        <Typography variant="body2" color="text.secondary" sx={{ mb: 1 }}>
-                          Location: {returnItem.location?.locationName || 'N/A'}
+                        <Typography
+                          variant="body2"
+                          color="text.secondary"
+                          sx={{ mb: 1 }}
+                        >
+                          Location: {returnItem.location?.locationName || "N/A"}
                         </Typography>
-                        <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
-                          Reason: {returnItem.reason?.reasonName || '-'}
+                        <Typography
+                          variant="body2"
+                          color="text.secondary"
+                          sx={{ mb: 2 }}
+                        >
+                          Reason: {returnItem.reason?.reasonName || "-"}
                         </Typography>
                         {returnItem.description && (
-                          <Typography variant="body2" color="text.secondary" sx={{ mb: 2, fontStyle: 'italic' }}>
+                          <Typography
+                            variant="body2"
+                            color="text.secondary"
+                            sx={{ mb: 2, fontStyle: "italic" }}
+                          >
                             "{returnItem.description}"
                           </Typography>
                         )}
-                        <Box sx={{ display: 'flex', gap: 1 }}>
+                        <Box sx={{ display: "flex", gap: 1 }}>
                           <Button
                             variant="outlined"
                             size="small"
                             startIcon={<EditIcon />}
-                            onClick={() => alert('Edit feature coming soon!')}
+                            onClick={() => alert("Edit feature coming soon!")}
                             fullWidth
                           >
                             Edit
@@ -272,7 +328,10 @@ function PurchaseReturnPage() {
                             color="error"
                             size="small"
                             startIcon={<DeleteIcon />}
-                            onClick={() => returnItem.purchaseReturnID && handleDelete(returnItem.purchaseReturnID)}
+                            onClick={() =>
+                              returnItem.purchaseReturnID &&
+                              handleDelete(returnItem.purchaseReturnID)
+                            }
                             fullWidth
                           >
                             Delete

@@ -54,7 +54,7 @@ namespace JC.Server.Modules.PurchaseOrders
                 entity.PurchaseOrderDetails.Select(d => new
                 {
                     productID = d.ProductID,
-                    qtyOrderedBase = d.QtyOrderedBase,
+                    qtyOrderedBase = d.QtyOrderBase,
                     pricePerUnit = d.PricePerUnit
                 })
             );
@@ -151,7 +151,7 @@ namespace JC.Server.Modules.PurchaseOrders
                 entity.PurchaseOrderDetails.Select(d => new
                 {
                     productID = d.ProductID,
-                    qtyOrderedBase = d.QtyOrderedBase,
+                    qtyOrderedBase = d.QtyOrderBase,
                     pricePerUnit = d.PricePerUnit
                 })
             );

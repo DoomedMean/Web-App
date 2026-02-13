@@ -33,54 +33,64 @@ function Login() {
   } | null>(null);
   const navigate = useNavigate();
 
-  const handleSubmit = async (e: FormEvent, forceLogin = false) => {
-    e.preventDefault();
-    e.stopPropagation(); // Prevent event bubbling
+  const doLogin = async (forceLogin = false) => {
     setError('');
     setLoading(true);
 
     try {
-      const response = await authAPI.login({ userName, password, forceLogin });
-      
-      // Check if requires confirmation
+      const response = await authAPI.login({
+        userName,
+        password,
+        forceLogin
+      });
+
+      // Require confirmation (multi-device)
       if (response.requiresConfirmation && !forceLogin) {
         setWarningData({
-            message: response.warningMessage || "You're already logged in on another device.Logging in here will log you out on other device.Continue ? ",
+          message:
+            response.warningMessage ||
+            "You're already logged in on another device. Logging in here will log you out on other device. Continue?",
           lastActiveAt: response.lastActiveSessionAt,
           lastActiveIp: response.lastActiveSessionIp
         });
         setShowWarning(true);
-        setLoading(false);
         return;
       }
-      
+
       if (response.userID) {
-        localStorage.setItem('user', JSON.stringify({
-          userID: response.userID,
-          userName: response.userName,
-          roleID: response.roleID,
-          roleName: response.roleName,
-          isActive: response.isActive
-        }));
+        localStorage.setItem(
+          'user',
+          JSON.stringify({
+            userID: response.userID,
+            userName: response.userName,
+            roleID: response.roleID,
+            roleName: response.roleName,
+            isActive: response.isActive
+          })
+        );
         navigate('/home');
       } else {
         setError('Login failed');
       }
     } catch (err: unknown) {
-        if (axios.isAxiosError(err)) {
-            setError(err.response?.data?.message || 'Invalid Username or password');
-        } else {
-            setError('An error occurred during login');
-        }
+      if (axios.isAxiosError(err)) {
+        setError(err.response?.data?.message || 'Invalid username or password');
+      } else {
+        setError('An error occurred during login');
+      }
     } finally {
       setLoading(false);
     }
   };
 
+  const handleSubmit = async (e: FormEvent) => {
+    e.preventDefault();
+    doLogin(false);
+  }
+
   const handleForceLogin = async () => {
     setShowWarning(false);
-    const fakeEvent = { preventDefault: () => {} } as FormEvent;
-    await handleSubmit(fakeEvent, true);
+    await doLogin(true);
   };
 
   const handleCancelForceLogin = () => {
@@ -151,7 +161,7 @@ function Login() {
             </Alert>
           )}
           
-          <form onSubmit={(e) => handleSubmit(e, false)} noValidate>
+          <form onSubmit={(e) => handleSubmit(e)} noValidate>
             <TextField
               fullWidth
               label="Username"

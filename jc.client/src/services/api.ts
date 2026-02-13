@@ -15,8 +15,12 @@ import type {
   TransactionType,
   PurchaseOrderType,
   PurchaseOrder,
+  PurchaseOrderDetail,
   PurchaseReceipt,
-  PurchaseReturn
+  PurchaseReturn,
+  SalesOrder,
+  SalesDelivered,
+  SalesReturn
 } from '../types';
 import { 
   showSessionReplacedNotification, 
@@ -68,6 +72,11 @@ api.interceptors.response.use(
   async (error) => {
     const originalRequest = error.config as CustomAxiosRequestConfig;
 
+    // Skip interceptor for login and other auth endpoints that should handle their own errors
+    if (originalRequest.skipAuthInterceptor) {
+      return Promise.reject(error);
+    }
+
     // Check if error has specific session termination codes
     if (error.response?.status === 401 && error.response?.data?.code) {
       const { code, details } = error.response.data;
@@ -114,11 +123,6 @@ api.interceptors.response.use(
           break;
       }
       
-      return Promise.reject(error);
-    }
-
-    // Skip interceptor for login and other auth endpoints that should handle their own errors
-    if (originalRequest.skipAuthInterceptor) {
       return Promise.reject(error);
     }
 
@@ -607,6 +611,28 @@ export const purchaseOrderAPI = {
   },
 };
 
+// Purchase Order Detail API
+export const purchaseOrderDetailAPI = {  
+  getById: async (id: number): Promise<PurchaseOrderDetail> => {
+    const response = await api.get<PurchaseOrderDetail>(`/api/PurchaseOrderDetail/${id}`);
+    return response.data;
+  },
+  
+  create: async (purchaseOrderDetail: Partial<PurchaseOrderDetail> | any): Promise<PurchaseOrderDetail> => {
+    const response = await api.post<PurchaseOrderDetail>('/api/PurchaseOrderDetail', purchaseOrderDetail);
+    return response.data;
+  },
+  
+  update: async (id: number, purchaseOrderDetail: Partial<PurchaseOrderDetail> | any): Promise<PurchaseOrderDetail> => {
+    const response = await api.put<PurchaseOrderDetail>(`/api/PurchaseOrderDetail/${id}`, purchaseOrderDetail);
+    return response.data;
+  },
+  
+  delete: async (id: number): Promise<void> => {
+    await api.delete(`/api/PurchaseOrderDetail/${id}`);
+  },
+};
+
 // Purchase Receipt API
 export const purchaseReceiptAPI = {
   getAll: async (): Promise<PurchaseReceipt[]> => {
@@ -658,6 +684,87 @@ export const purchaseReturnAPI = {
   
   delete: async (id: number): Promise<void> => {
     await api.delete(`/api/PurchaseReturn/${id}`);
+  },
+};
+
+// Sales Order API
+export const salesOrderAPI = {
+  getAll: async (): Promise<SalesOrder[]> => {
+    const response = await api.get<SalesOrder[]>('/api/SalesOrder');
+    return response.data;
+  },
+  
+  getById: async (id: number): Promise<SalesOrder> => {
+    const response = await api.get<SalesOrder>(`/api/SalesOrder/${id}`);
+    return response.data;
+  },
+  
+  create: async (salesOrder: Partial<SalesOrder> | any): Promise<SalesOrder> => {
+    const response = await api.post<SalesOrder>('/api/SalesOrder', salesOrder);
+    return response.data;
+  },
+  
+  update: async (id: number, salesOrder: Partial<SalesOrder> | any): Promise<SalesOrder> => {
+    const response = await api.put<SalesOrder>(`/api/SalesOrder/${id}`, salesOrder);
+    return response.data;
+  },
+  
+  delete: async (id: number): Promise<void> => {
+    await api.delete(`/api/SalesOrder/${id}`);
+  },
+};
+
+// Sales Delivery API
+export const salesDeliveredAPI = {
+  getAll: async (): Promise<SalesDelivered[]> => {
+    const response = await api.get<SalesDelivered[]>('/api/SalesDelivered');
+    return response.data;
+  },
+  
+  getById: async (id: number): Promise<SalesDelivered> => {
+    const response = await api.get<SalesDelivered>(`/api/SalesDelivered/${id}`);
+    return response.data;
+  },
+  
+  create: async (salesDelivered: Partial<SalesDelivered>): Promise<SalesDelivered> => {
+    const response = await api.post<SalesDelivered>('/api/SalesDelivered', salesDelivered);
+    return response.data;
+  },
+  
+  update: async (id: number, salesDelivered: Partial<SalesDelivered>): Promise<SalesDelivered> => {
+    const response = await api.put<SalesDelivered>(`/api/SalesDelivered/${id}`, salesDelivered);
+    return response.data;
+  },
+  
+  delete: async (id: number): Promise<void> => {
+    await api.delete(`/api/SalesDelivered/${id}`);
+  },
+};
+
+// Sales Return API
+export const salesReturnAPI = {
+  getAll: async (): Promise<SalesReturn[]> => {
+    const response = await api.get<SalesReturn[]>('/api/SalesReturn');
+    return response.data;
+  },
+  
+  getById: async (id: number): Promise<SalesReturn> => {
+    const response = await api.get<SalesReturn>(`/api/SalesReturn/${id}`);
+    return response.data;
+  },
+  
+  create: async (salesReturn: Partial<SalesReturn>): Promise<SalesReturn> => {
+    const response = await api.post<SalesReturn>('/api/SalesReturn', salesReturn);
+    return response.data;
+  },
+  
+  update: async (id: number, salesReturn: Partial<SalesReturn>): Promise<SalesReturn> => {
+    const response = await api.put<SalesReturn>(`/api/SalesReturn/${id}`, salesReturn);
+    return response.data;
+  },
+  
+  delete: async (id: number): Promise<void> => {
+    await api.delete(`/api/SalesReturn/${id}`);
   },
 };
 
