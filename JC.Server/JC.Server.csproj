@@ -10,30 +10,13 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <Compile Remove="DTOs\**" />
-    <Compile Remove="Middleware\**" />
-    <Compile Remove="Migrations\**" />
-    <Compile Remove="Models\Logging\**" />
-    <Compile Remove="Modules\Role\**" />
-    <Compile Remove="Services\Logging\**" />
-    <Content Remove="DTOs\**" />
-    <Content Remove="Middleware\**" />
-    <Content Remove="Migrations\**" />
-    <Content Remove="Models\Logging\**" />
-    <Content Remove="Modules\Role\**" />
-    <Content Remove="Services\Logging\**" />
-    <EmbeddedResource Remove="DTOs\**" />
-    <EmbeddedResource Remove="Middleware\**" />
-    <EmbeddedResource Remove="Migrations\**" />
-    <EmbeddedResource Remove="Models\Logging\**" />
-    <EmbeddedResource Remove="Modules\Role\**" />
-    <EmbeddedResource Remove="Services\Logging\**" />
-    <None Remove="DTOs\**" />
-    <None Remove="Middleware\**" />
-    <None Remove="Migrations\**" />
-    <None Remove="Models\Logging\**" />
-    <None Remove="Modules\Role\**" />
-    <None Remove="Services\Logging\**" />
+    <None Remove="Templates\Items_Template.xlsx" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Content Include="Templates\Items_Template.xlsx">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
   </ItemGroup>
 
   <ItemGroup>
@@ -47,6 +30,7 @@
     <PackageReference Include="Microsoft.AspNetCore.SpaProxy">
       <Version>10.*-*</Version>
     </PackageReference>
+    <PackageReference Include="Microsoft.Data.SqlClient" Version="6.1.4" />
     <PackageReference Include="Microsoft.EntityFrameworkCore" Version="10.0.2" />
     <PackageReference Include="Microsoft.EntityFrameworkCore.Design" Version="10.0.2">
       <PrivateAssets>all</PrivateAssets>

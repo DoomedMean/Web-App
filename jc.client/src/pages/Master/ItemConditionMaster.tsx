@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
-import type { ItemCondition } from "../../types";
-import { itemConditionAPI } from "../../services/api";
+import type { ItemCondition } from "../../types/master/index";
+import { itemConditionAPI } from "../../services/master/api";
 import {
   Box,
   Container,

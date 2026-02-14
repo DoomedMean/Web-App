@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
-import type { TransactionType } from "../../types";
-import { transactionTypeAPI } from "../../services/api";
+import type { TransactionType } from "../../types/master/index";
+import { transactionTypeAPI } from "../../services/master/api";
 import {
   Box,
   Container,

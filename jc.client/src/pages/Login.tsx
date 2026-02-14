@@ -1,29 +1,32 @@
-import { useState } from 'react';
-import type { FormEvent } from 'react';
-import { useNavigate } from 'react-router-dom';
-import { authAPI } from '../services/api';
-import axios from 'axios';
-import { 
-  Box, 
-  Container, 
-  Paper, 
-  TextField, 
-  Button, 
-  Typography, 
+import { useState } from "react";
+import type { FormEvent } from "react";
+import { useNavigate } from "react-router-dom";
+import { authAPI } from "../services/user/api";
+import axios from "axios";
+import {
+  Box,
+  Container,
+  Paper,
+  TextField,
+  Button,
+  Typography,
   Alert,
   CircularProgress,
   Dialog,
   DialogTitle,
   DialogContent,
   DialogContentText,
-  DialogActions
-} from '@mui/material';
-import { Login as LoginIcon, Warning as WarningIcon } from '@mui/icons-material';
+  DialogActions,
+} from "@mui/material";
+import {
+  Login as LoginIcon,
+  Warning as WarningIcon,
+} from "@mui/icons-material";
 
 function Login() {
-  const [userName, setUserName] = useState('');
-  const [password, setPassword] = useState('');
-  const [error, setError] = useState('');
+  const [userName, setUserName] = useState("");
+  const [password, setPassword] = useState("");
+  const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
   const [showWarning, setShowWarning] = useState(false);
   const [warningData, setWarningData] = useState<{
@@ -34,14 +37,14 @@ function Login() {
   const navigate = useNavigate();
 
   const doLogin = async (forceLogin = false) => {
-    setError('');
+    setError("");
     setLoading(true);
 
     try {
       const response = await authAPI.login({
         userName,
         password,
-        forceLogin
+        forceLogin,
       });
 
       // Require confirmation (multi-device)
@@ -51,7 +54,7 @@ function Login() {
             response.warningMessage ||
             "You're already logged in on another device. Logging in here will log you out on other device. Continue?",
           lastActiveAt: response.lastActiveSessionAt,
-          lastActiveIp: response.lastActiveSessionIp
+          lastActiveIp: response.lastActiveSessionIp,
         });
         setShowWarning(true);
         return;
@@ -59,24 +62,24 @@ function Login() {
 
       if (response.userID) {
         localStorage.setItem(
-          'user',
+          "user",
           JSON.stringify({
             userID: response.userID,
             userName: response.userName,
             roleID: response.roleID,
             roleName: response.roleName,
-            isActive: response.isActive
-          })
+            isActive: response.isActive,
+          }),
         );
-        navigate('/home');
+        navigate("/home");
       } else {
-        setError('Login failed');
+        setError("Login failed");
       }
     } catch (err: unknown) {
       if (axios.isAxiosError(err)) {
-        setError(err.response?.data?.message || 'Invalid username or password');
+        setError(err.response?.data?.message || "Invalid username or password");
       } else {
-        setError('An error occurred during login');
+        setError("An error occurred during login");
       }
     } finally {
       setLoading(false);
@@ -86,7 +89,7 @@ function Login() {
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
     doLogin(false);
-  }
+  };
 
   const handleForceLogin = async () => {
     setShowWarning(false);
@@ -99,29 +102,32 @@ function Login() {
   };
 
   const handleDevBypass = async () => {
-    setError('');
+    setError("");
     setLoading(true);
 
     try {
       const response = await authAPI.devLogin();
-      
+
       if (response.userID) {
-        localStorage.setItem('user', JSON.stringify({
-          userID: response.userID,
-          userName: response.userName,
-          roleID: response.roleID,
-          roleName: response.roleName,
-          isActive: response.isActive
-        }));
-        navigate('/home');
+        localStorage.setItem(
+          "user",
+          JSON.stringify({
+            userID: response.userID,
+            userName: response.userName,
+            roleID: response.roleID,
+            roleName: response.roleName,
+            isActive: response.isActive,
+          }),
+        );
+        navigate("/home");
       } else {
-        setError('Dev login failed');
+        setError("Dev login failed");
       }
     } catch (err: unknown) {
       if (axios.isAxiosError(err)) {
-        setError(err.response?.data?.message || 'Dev login failed');
+        setError(err.response?.data?.message || "Dev login failed");
       } else {
-        setError('An error occurred during dev login');
+        setError("An error occurred during dev login");
       }
     } finally {
       setLoading(false);
@@ -131,11 +137,11 @@ function Login() {
   return (
     <Box
       sx={{
-        minHeight: '100vh',
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-        background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
+        minHeight: "100vh",
+        display: "flex",
+        alignItems: "center",
+        justifyContent: "center",
+        background: "linear-gradient(135deg, #667eea 0%, #764ba2 100%)",
       }}
     >
       <Container maxWidth="sm">
@@ -146,21 +152,26 @@ function Login() {
             borderRadius: 2,
           }}
         >
-          <Box sx={{ textAlign: 'center', mb: 3 }}>
-            <Typography variant="h4" component="h1" gutterBottom fontWeight="bold">
+          <Box sx={{ textAlign: "center", mb: 3 }}>
+            <Typography
+              variant="h4"
+              component="h1"
+              gutterBottom
+              fontWeight="bold"
+            >
               JC System
             </Typography>
             <Typography variant="h6" color="text.secondary">
               Login
             </Typography>
           </Box>
-          
+
           {error && (
             <Alert severity="error" sx={{ mb: 2 }}>
               {error}
             </Alert>
           )}
-          
+
           <form onSubmit={(e) => handleSubmit(e)} noValidate>
             <TextField
               fullWidth
@@ -173,7 +184,7 @@ function Login() {
               placeholder="Enter your username"
               margin="normal"
             />
-            
+
             <TextField
               fullWidth
               label="Password"
@@ -187,17 +198,19 @@ function Login() {
               margin="normal"
               sx={{ mb: 3 }}
             />
-            
+
             <Button
               type="submit"
               fullWidth
               variant="contained"
               size="large"
               disabled={loading}
-              startIcon={loading ? <CircularProgress size={20} /> : <LoginIcon />}
+              startIcon={
+                loading ? <CircularProgress size={20} /> : <LoginIcon />
+              }
               sx={{ mb: 2 }}
             >
-              {loading ? 'Logging in...' : 'Login'}
+              {loading ? "Logging in..." : "Login"}
             </Button>
 
             {import.meta.env.DEV && (
@@ -222,18 +235,17 @@ function Login() {
           maxWidth="sm"
           fullWidth
         >
-          <DialogTitle sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+          <DialogTitle sx={{ display: "flex", alignItems: "center", gap: 1 }}>
             <WarningIcon color="warning" />
             Warning Session Active
           </DialogTitle>
           <DialogContent>
-            <DialogContentText>
-              {warningData?.message}
-            </DialogContentText>
+            <DialogContentText>{warningData?.message}</DialogContentText>
             {warningData?.lastActiveAt && (
-              <Box sx={{ mt: 2, p: 2, bgcolor: 'grey.100', borderRadius: 1 }}>
+              <Box sx={{ mt: 2, p: 2, bgcolor: "grey.100", borderRadius: 1 }}>
                 <Typography variant="body2" color="text.secondary">
-                  <strong>Last Active Session:</strong> {new Date(warningData.lastActiveAt).toLocaleString('id-ID')}
+                  <strong>Last Active Session:</strong>{" "}
+                  {new Date(warningData.lastActiveAt).toLocaleString("id-ID")}
                 </Typography>
                 {warningData?.lastActiveIp && (
                   <Typography variant="body2" color="text.secondary">
@@ -247,7 +259,12 @@ function Login() {
             <Button onClick={handleCancelForceLogin} color="inherit">
               Cancel
             </Button>
-            <Button onClick={handleForceLogin} variant="contained" color="warning" autoFocus>
+            <Button
+              onClick={handleForceLogin}
+              variant="contained"
+              color="warning"
+              autoFocus
+            >
               Yes, Logout Other Device
             </Button>
           </DialogActions>

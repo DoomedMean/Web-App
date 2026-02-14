@@ -1,6 +1,4 @@
-﻿using System;
-using System.Collections.Generic;
-using JC.Server.Models;
+﻿using JC.Server.Models;
 using Microsoft.EntityFrameworkCore;
 
 namespace JC.Server.Data;
@@ -31,6 +29,8 @@ public partial class AppDbContext : DbContext
     public virtual DbSet<Product> Products { get; set; }
 
     public virtual DbSet<ProductStock> ProductStocks { get; set; }
+
+    public virtual DbSet<ProductUoM> ProductUoMs { get; set; }
 
     public virtual DbSet<PurchaseOrder> PurchaseOrders { get; set; }
 
@@ -68,7 +68,11 @@ public partial class AppDbContext : DbContext
 
     public virtual DbSet<Supplier> Suppliers { get; set; }
 
+    public virtual DbSet<TransactionLine> TransactionLines { get; set; }
+
     public virtual DbSet<TransactionType> TransactionTypes { get; set; }
+
+    public virtual DbSet<UoM> UoMs { get; set; }
 
     public virtual DbSet<User> Users { get; set; }
 
@@ -140,6 +144,21 @@ public partial class AppDbContext : DbContext
             entity.HasOne(d => d.Product).WithOne(p => p.ProductStock)
                 .OnDelete(DeleteBehavior.ClientSetNull)
                 .HasConstraintName("FK_Product_Stock_Product");
+        });
+
+        modelBuilder.Entity<ProductUoM>(entity =>
+        {
+            entity.Property(e => e.ConversionFactor).HasDefaultValue(1m, "DF_ProductUoM_ConversionFactor");
+            entity.Property(e => e.CreatedAt).HasDefaultValueSql("(sysdatetime())", "DF_ProductUoM_CreatedAt");
+            entity.Property(e => e.UpdatedAt).HasDefaultValueSql("(sysdatetime())", "DF_ProductUoM_UpdatedAt");
+
+            entity.HasOne(d => d.Product).WithMany(p => p.ProductUoMs)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("FK_ProductUoM_Product");
+
+            entity.HasOne(d => d.Uom).WithMany(p => p.ProductUoMs)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("FK_ProductUoM_UoM");
         });
 
         modelBuilder.Entity<PurchaseOrder>(entity =>
@@ -354,10 +373,23 @@ public partial class AppDbContext : DbContext
             entity.Property(e => e.isActive).HasDefaultValue(true, "DF_Supplier_isActive");
         });
 
+        modelBuilder.Entity<TransactionLine>(entity =>
+        {
+            entity.Property(e => e.Amount).HasComputedColumnSql("([QtyInput]*[UnitPrice])", true);
+            entity.Property(e => e.CreatedAt).HasDefaultValueSql("(sysdatetime())", "DF_TransactionLine_CreatedAt");
+        });
+
         modelBuilder.Entity<TransactionType>(entity =>
         {
             entity.Property(e => e.CreatedAt).HasDefaultValueSql("(sysdatetime())", "DF_TransactionType_CreatedAt");
             entity.Property(e => e.UpdatedAt).HasDefaultValueSql("(sysdatetime())", "DF_TransactionType_UpdatedAt");
+        });
+
+        modelBuilder.Entity<UoM>(entity =>
+        {
+            entity.Property(e => e.CreatedAt).HasDefaultValueSql("(sysdatetime())", "DF_UoM_CreatedAt");
+            entity.Property(e => e.UpdatedAt).HasDefaultValueSql("(sysdatetime())", "DF_UoM_UpdatedAt");
+            entity.Property(e => e.isActive).HasDefaultValue(true, "DF_UoM_isActive");
         });
 
         modelBuilder.Entity<User>(entity =>

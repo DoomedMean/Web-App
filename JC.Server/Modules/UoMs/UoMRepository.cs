@@ -1,0 +1,61 @@
+﻿using JC.Server.Data;
+using JC.Server.Models;
+using Microsoft.EntityFrameworkCore;
+
+namespace JC.Server.Modules.UoMs
+{
+    public class UoMRepository : IUoMRepository
+    {
+        protected readonly AppDbContext _context;
+
+        public UoMRepository(AppDbContext context)
+        {
+            _context = context;
+        }
+
+        public async Task<IEnumerable<UoM>> GetAllAsync()
+        {
+            return await _context.UoMs.ToListAsync();
+        }
+
+        public async Task<UoM?> GetByIdAsync(int id)
+        {
+            var uom = await _context.UoMs.FirstOrDefaultAsync(u => u.UomID == id);
+            return uom;
+        }
+
+        public async Task AddAsync(UoM entity)
+        {
+            await _context.UoMs.AddAsync(entity);
+            await _context.SaveChangesAsync();
+        }
+
+        public async Task DeleteAsync(int id)
+        {
+            var product = await _context.Products.FindAsync(id);
+            if (product != null)
+            {
+                _context.Products.Remove(product);
+                await _context.SaveChangesAsync();
+            }
+        }
+
+        public async Task UpdateAsync(UoM entity)
+        {
+            _context.UoMs.Update(entity);
+            await _context.SaveChangesAsync();
+        }
+
+        public async Task<bool> ExistsByCodeAsync(string uomCode, int? excludeUomId = null)
+        {
+            var query = _context.UoMs.Where(u => u.UomCode.ToLower() == uomCode.ToLower());
+
+            if (excludeUomId.HasValue)
+            {
+                query = query.Where(u => u.UomID != excludeUomId.Value);
+            }
+            
+            return await query.AnyAsync();
+        }
+    }
+}

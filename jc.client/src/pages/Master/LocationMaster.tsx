@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
-import type { Location } from "../../types";
-import { locationAPI } from "../../services/api";
+import type { Location } from "../../types/master/index";
+import { locationAPI } from "../../services/master/api";
 import {
   Box,
   Container,

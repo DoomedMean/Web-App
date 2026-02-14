@@ -1,0 +1,46 @@
+﻿using System;
+using System.Collections.Generic;
+using System.ComponentModel.DataAnnotations;
+using System.ComponentModel.DataAnnotations.Schema;
+using Microsoft.EntityFrameworkCore;
+
+namespace JC.Server.Models;
+
+[Table("UoM", Schema = "master")]
+[Index("UomCode", Name = "IX_UoM", IsUnique = true)]
+public partial class UoM
+{
+    [Key]
+    public int UomID { get; set; }
+
+    [StringLength(10)]
+    [Unicode(false)]
+    public string UomCode { get; set; } = null!;
+
+    [StringLength(30)]
+    [Unicode(false)]
+    public string UomName { get; set; } = null!;
+
+    [StringLength(255)]
+    [Unicode(false)]
+    public string? Description { get; set; }
+
+    public bool isActive { get; set; }
+
+    [Precision(3)]
+    public DateTime CreatedAt { get; set; }
+
+    [StringLength(50)]
+    [Unicode(false)]
+    public string CreatedBy { get; set; } = null!;
+
+    [Precision(3)]
+    public DateTime UpdatedAt { get; set; }
+
+    [StringLength(50)]
+    [Unicode(false)]
+    public string UpdatedBy { get; set; } = null!;
+
+    [InverseProperty("Uom")]
+    public virtual ICollection<ProductUoM> ProductUoMs { get; set; } = new List<ProductUoM>();
+}

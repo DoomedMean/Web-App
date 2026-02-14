@@ -1,0 +1,51 @@
+import { api } from '../api';
+import type { PurchaseOrder, PurchaseOrderDetail } from '../../types/purchase/index';
+
+// Purchase Order API
+export const purchaseOrderAPI = {
+  getAll: async (): Promise<PurchaseOrder[]> => {
+    const response = await api.get<PurchaseOrder[]>('/api/PurchaseOrder');
+    return response.data;
+  },
+  
+  getById: async (id: number): Promise<PurchaseOrder> => {
+    const response = await api.get<PurchaseOrder>(`/api/PurchaseOrder/${id}`);
+    return response.data;
+  },
+  
+  create: async (purchaseOrder: Partial<PurchaseOrder> | any): Promise<PurchaseOrder> => {
+    const response = await api.post<PurchaseOrder>('/api/PurchaseOrder', purchaseOrder);
+    return response.data;
+  },
+  
+  update: async (id: number, purchaseOrder: Partial<PurchaseOrder> | any): Promise<PurchaseOrder> => {
+    const response = await api.put<PurchaseOrder>(`/api/PurchaseOrder/${id}`, purchaseOrder);
+    return response.data;
+  },
+  
+  delete: async (id: number): Promise<void> => {
+    await api.delete(`/api/PurchaseOrder/${id}`);
+  },
+};
+
+// Purchase Order Detail API
+export const purchaseOrderDetailAPI = {  
+  getById: async (id: number): Promise<PurchaseOrderDetail> => {
+    const response = await api.get<PurchaseOrderDetail>(`/api/PurchaseOrderDetail/${id}`);
+    return response.data;
+  },
+  
+  create: async (purchaseOrderDetail: Partial<PurchaseOrderDetail> | any): Promise<PurchaseOrderDetail> => {
+    const response = await api.post<PurchaseOrderDetail>('/api/PurchaseOrderDetail', purchaseOrderDetail);
+    return response.data;
+  },
+  
+  update: async (id: number, purchaseOrderDetail: Partial<PurchaseOrderDetail> | any): Promise<PurchaseOrderDetail> => {
+    const response = await api.put<PurchaseOrderDetail>(`/api/PurchaseOrderDetail/${id}`, purchaseOrderDetail);
+    return response.data;
+  },
+  
+  delete: async (id: number): Promise<void> => {
+    await api.delete(`/api/PurchaseOrderDetail/${id}`);
+  },
+};

@@ -52,10 +52,10 @@ export function showNotification({ title, message, type, duration = 0, onClose, 
   };
 
   const icons = {
-    info: '??',
-    warning: '??',
-    error: '??',
-    success: '?'
+    info: '‚ÑπÔ∏è',
+    warning: '‚ö†Ô∏è',
+    error: '‚ùå',
+    success: '‚úÖ'
   };
 
   // Modal content
@@ -154,8 +154,8 @@ export function showSessionReplacedNotification(
     message: 
       `Someone logged in to your account from another device.\n\n` +
       `New login details:\n` +
-      `ï IP Address: ${details.newLoginIp}\n` +
-      `ï Time: ${details.newLoginTime}\n\n` +
+      `ÔøΩ IP Address: ${details.newLoginIp}\n` +
+      `ÔøΩ Time: ${details.newLoginTime}\n\n` +
       //`Your previous IP: ${details.yourPreviousIp}\n\n` +
       `If this wasn't you, please change your password immediately after logging in again.`,
     onClose,
@@ -197,8 +197,8 @@ export function showSessionTerminatedNotification(
     message: 
       `Your session has been terminated. Please login again.\n\n` +
       `Details:\n` +
-      `ï Revoked at: ${details.revokedAt}\n` +
-      `ï Revoked by IP: ${details.revokedByIp}`,
+      `ÔøΩ Revoked at: ${details.revokedAt}\n` +
+      `ÔøΩ Revoked by IP: ${details.revokedByIp}`,
     onClose,
     allowDismiss: false // User MUST click OK button
   });

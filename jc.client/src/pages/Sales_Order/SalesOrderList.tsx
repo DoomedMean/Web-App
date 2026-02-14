@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import type { PurchaseOrder } from "../../types";
-import { purchaseOrderAPI } from "../../services/api";
+import type { PurchaseOrder } from "../../types/purchase/index";
+import { purchaseOrderAPI } from "../../services/purchase/api";
 
 import {
   Box,

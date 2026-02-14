@@ -1,0 +1,33 @@
+import api from '../api';
+import type { UoM } from '../../types/master/index';
+
+export const uomAPI = {
+  getAll: async (): Promise<UoM[]> => {
+    const response = await api.get<UoM[]>('/api/master/UoM');
+    return response.data;
+  },
+  
+  getById: async (id: number): Promise<UoM> => {
+    const response = await api.get<UoM>(`/api/master/UoM/${id}`);
+    return response.data;
+  },
+  
+  create: async (uom: Partial<UoM>): Promise<UoM> => {
+    const response = await api.post<UoM>('/api/master/UoM', uom);
+    return response.data;
+  },
+  
+  update: async (id: number, uom: Partial<UoM>): Promise<UoM> => {
+    const response = await api.put<UoM>(`/api/master/UoM/${id}`, uom);
+    return response.data;
+  },
+  
+  delete: async (id: number): Promise<void> => {
+    await api.delete(`/api/master/UoM/${id}`);
+  },
+  
+  search: async (searchTerm: string): Promise<UoM[]> => {
+    const response = await api.get<UoM[]>(`/api/master/UoM/search?term=${searchTerm}`);
+    return response.data;
+  },
+};

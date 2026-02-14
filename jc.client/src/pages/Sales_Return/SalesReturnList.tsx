@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
-import type { PurchaseReturn } from "../../types";
-import { purchaseReturnAPI } from "../../services/api";
+import type { PurchaseReturn } from "../../types/purchase/index";
+import { purchaseReturnAPI } from "../../services/purchase/api";
 import {
   Box,
   Container,

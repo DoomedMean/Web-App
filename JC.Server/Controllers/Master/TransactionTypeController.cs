@@ -1,61 +1,60 @@
-using JC.Server.Modules.Categories;
+using JC.Server.Modules.TransactionTypes;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
-namespace JC.Server.Controllers
+namespace JC.Server.Controllers.Master
 {
     [ApiController]
-    [Route("api/[controller]")]
+    [Route("api/master/[controller]")]
     [Authorize]
-    public class CategoryController : ControllerBase
+    public class TransactionTypeController : ControllerBase
     {
-        private readonly ICategoryService _service;
+        private readonly ITransactionTypeService _service;
 
-        public CategoryController(ICategoryService service)
+        public TransactionTypeController(ITransactionTypeService service)
         {
             _service = service;
         }
 
-        // GET: api/Category
+        // GET: api/TransactionType
         [HttpGet]
         public async Task<IActionResult> GetAll()
         {
-            var categories = await _service.GetAllAsync();
-            return Ok(categories);
+            var types = await _service.GetAllAsync();
+            return Ok(types);
         }
 
-        // GET: api/Category/5
+        // GET: api/TransactionType/{id}
         [HttpGet("{id}")]
         public async Task<IActionResult> GetById(int id)
         {
-            var category = await _service.GetByIdAsync(id);
-            
-            if (category == null)
+            var type = await _service.GetByIdAsync(id);
+            if (type == null)
                 return NotFound();
-            
-            return Ok(category);
+
+            return Ok(type);
         }
 
-        // POST: api/Category
+        // POST: api/TransactionType
         [HttpPost]
-        public async Task<IActionResult> Create([FromBody] CreateCategoryDto dto)
+        public async Task<IActionResult> Create([FromBody] CreateTransactionTypeDto dto)
         {
             if (dto == null) return BadRequest();
 
             try
             {
                 var created = await _service.CreateAsync(dto);
-                return CreatedAtAction(nameof(GetById), new { id = created.CategoryID }, created);
+                return CreatedAtAction(nameof(GetById), new { id = created.TransactionTypeID }, created);
             }
             catch (InvalidOperationException ex)
             {
-                return Conflict(new { message = ex.Message });
+                return BadRequest(new { message = ex.Message });
             }
         }
 
-        // PUT: api/Category/5
+        // PUT: api/TransactionType/{id}
         [HttpPut("{id}")]
-        public async Task<IActionResult> Update(int id, [FromBody] UpdateCategoryDto dto)
+        public async Task<IActionResult> Update(int id, [FromBody] UpdateTransactionTypeDto dto)
         {
             if (dto == null) return BadRequest();
 
@@ -64,17 +63,13 @@ namespace JC.Server.Controllers
                 var updated = await _service.UpdateAsync(id, dto);
                 return Ok(updated);
             }
-            catch (KeyNotFoundException)
-            {
-                return NotFound();
-            }
             catch (InvalidOperationException ex)
             {
-                return Conflict(new { message = ex.Message });
+                return BadRequest(new { message = ex.Message });
             }
         }
 
-        // DELETE: api/Category/5
+        // DELETE: api/TransactionType/{id}
         [HttpDelete("{id}")]
         public async Task<IActionResult> Delete(int id)
         {
@@ -83,9 +78,9 @@ namespace JC.Server.Controllers
                 await _service.DeleteAsync(id);
                 return NoContent();
             }
-            catch (KeyNotFoundException)
+            catch (InvalidOperationException ex)
             {
-                return NotFound();
+                return BadRequest(new { message = ex.Message });
             }
         }
     }

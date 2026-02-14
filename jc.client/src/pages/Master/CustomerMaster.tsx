@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
-import type { Customer } from "../../types";
-import { customerAPI } from "../../services/api";
+import type { Customer } from "../../types/master/index";
+import { customerAPI } from "../../services/master/api";
 import {
   Box,
   Container,

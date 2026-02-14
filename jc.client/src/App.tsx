@@ -28,6 +28,7 @@ import ReasonMaster from "./pages/Master/ReasonMaster";
 import ItemConditionMaster from "./pages/Master/ItemConditionMaster";
 import TransactionTypeMaster from "./pages/Master/TransactionTypeMaster";
 import PurchaseOrderTypeMaster from "./pages/Master/PurchaseOrderTypeMaster";
+import UoMMaster from "./pages/Master/UoMMaster";
 
 // Purchase Order Pages
 import PurchaseOrderList from "./pages/Purchase_Order/PurchaseOrderList";
@@ -266,6 +267,16 @@ function App() {
               <ProtectedRoute>
                 <Layout>
                   <SalesReturnList />
+                </Layout>
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/uoms"
+            element={
+              <ProtectedRoute>
+                <Layout>
+                  <UoMMaster />
                 </Layout>
               </ProtectedRoute>
             }

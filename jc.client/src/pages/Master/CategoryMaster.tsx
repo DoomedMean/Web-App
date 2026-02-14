@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
-import type { Category } from "../../types";
-import { categoryAPI } from "../../services/api";
+import type { Category } from "../../types/master/index";
+import { categoryAPI } from "../../services/master/api";
 import {
   Box,
   Container,

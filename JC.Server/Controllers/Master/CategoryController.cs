@@ -1,60 +1,61 @@
-using JC.Server.Modules.ItemConditions;
+using JC.Server.Modules.Categories;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
-namespace JC.Server.Controllers
+namespace JC.Server.Controllers.Master
 {
     [ApiController]
-    [Route("api/[controller]")]
+    [Route("api/master/[controller]")]
     [Authorize]
-    public class ItemConditionController : ControllerBase
+    public class CategoryController : ControllerBase
     {
-        private readonly IItemConditionService _service;
+        private readonly ICategoryService _service;
 
-        public ItemConditionController(IItemConditionService service)
+        public CategoryController(ICategoryService service)
         {
             _service = service;
         }
 
-        // GET: api/ItemCondition
+        // GET: api/Category
         [HttpGet]
         public async Task<IActionResult> GetAll()
         {
-            var conditions = await _service.GetAllAsync();
-            return Ok(conditions);
+            var categories = await _service.GetAllAsync();
+            return Ok(categories);
         }
 
-        // GET: api/ItemCondition/{id}
+        // GET: api/Category/5
         [HttpGet("{id}")]
         public async Task<IActionResult> GetById(int id)
         {
-            var condition = await _service.GetByIdAsync(id);
-            if (condition == null)
+            var category = await _service.GetByIdAsync(id);
+            
+            if (category == null)
                 return NotFound();
-
-            return Ok(condition);
+            
+            return Ok(category);
         }
 
-        // POST: api/ItemCondition
+        // POST: api/Category
         [HttpPost]
-        public async Task<IActionResult> Create([FromBody] CreateItemConditionDto dto)
+        public async Task<IActionResult> Create([FromBody] CreateCategoryDto dto)
         {
             if (dto == null) return BadRequest();
 
             try
             {
                 var created = await _service.CreateAsync(dto);
-                return CreatedAtAction(nameof(GetById), new { id = created.ItemConditionID }, created);
+                return CreatedAtAction(nameof(GetById), new { id = created.CategoryID }, created);
             }
             catch (InvalidOperationException ex)
             {
-                return BadRequest(new { message = ex.Message });
+                return Conflict(new { message = ex.Message });
             }
         }
 
-        // PUT: api/ItemCondition/{id}
+        // PUT: api/Category/5
         [HttpPut("{id}")]
-        public async Task<IActionResult> Update(int id, [FromBody] UpdateItemConditionDto dto)
+        public async Task<IActionResult> Update(int id, [FromBody] UpdateCategoryDto dto)
         {
             if (dto == null) return BadRequest();
 
@@ -63,13 +64,17 @@ namespace JC.Server.Controllers
                 var updated = await _service.UpdateAsync(id, dto);
                 return Ok(updated);
             }
+            catch (KeyNotFoundException)
+            {
+                return NotFound();
+            }
             catch (InvalidOperationException ex)
             {
-                return BadRequest(new { message = ex.Message });
+                return Conflict(new { message = ex.Message });
             }
         }
 
-        // DELETE: api/ItemCondition/{id}
+        // DELETE: api/Category/5
         [HttpDelete("{id}")]
         public async Task<IActionResult> Delete(int id)
         {
@@ -78,9 +83,9 @@ namespace JC.Server.Controllers
                 await _service.DeleteAsync(id);
                 return NoContent();
             }
-            catch (InvalidOperationException ex)
+            catch (KeyNotFoundException)
             {
-                return BadRequest(new { message = ex.Message });
+                return NotFound();
             }
         }
     }

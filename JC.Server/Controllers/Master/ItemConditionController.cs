@@ -1,50 +1,50 @@
-using JC.Server.Modules.TransactionTypes;
+using JC.Server.Modules.ItemConditions;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
-namespace JC.Server.Controllers
+namespace JC.Server.Controllers.Master
 {
     [ApiController]
-    [Route("api/[controller]")]
+    [Route("api/master/[controller]")]
     [Authorize]
-    public class TransactionTypeController : ControllerBase
+    public class ItemConditionController : ControllerBase
     {
-        private readonly ITransactionTypeService _service;
+        private readonly IItemConditionService _service;
 
-        public TransactionTypeController(ITransactionTypeService service)
+        public ItemConditionController(IItemConditionService service)
         {
             _service = service;
         }
 
-        // GET: api/TransactionType
+        // GET: api/ItemCondition
         [HttpGet]
         public async Task<IActionResult> GetAll()
         {
-            var types = await _service.GetAllAsync();
-            return Ok(types);
+            var conditions = await _service.GetAllAsync();
+            return Ok(conditions);
         }
 
-        // GET: api/TransactionType/{id}
+        // GET: api/ItemCondition/{id}
         [HttpGet("{id}")]
         public async Task<IActionResult> GetById(int id)
         {
-            var type = await _service.GetByIdAsync(id);
-            if (type == null)
+            var condition = await _service.GetByIdAsync(id);
+            if (condition == null)
                 return NotFound();
 
-            return Ok(type);
+            return Ok(condition);
         }
 
-        // POST: api/TransactionType
+        // POST: api/ItemCondition
         [HttpPost]
-        public async Task<IActionResult> Create([FromBody] CreateTransactionTypeDto dto)
+        public async Task<IActionResult> Create([FromBody] CreateItemConditionDto dto)
         {
             if (dto == null) return BadRequest();
 
             try
             {
                 var created = await _service.CreateAsync(dto);
-                return CreatedAtAction(nameof(GetById), new { id = created.TransactionTypeID }, created);
+                return CreatedAtAction(nameof(GetById), new { id = created.ItemConditionID }, created);
             }
             catch (InvalidOperationException ex)
             {
@@ -52,9 +52,9 @@ namespace JC.Server.Controllers
             }
         }
 
-        // PUT: api/TransactionType/{id}
+        // PUT: api/ItemCondition/{id}
         [HttpPut("{id}")]
-        public async Task<IActionResult> Update(int id, [FromBody] UpdateTransactionTypeDto dto)
+        public async Task<IActionResult> Update(int id, [FromBody] UpdateItemConditionDto dto)
         {
             if (dto == null) return BadRequest();
 
@@ -69,7 +69,7 @@ namespace JC.Server.Controllers
             }
         }
 
-        // DELETE: api/TransactionType/{id}
+        // DELETE: api/ItemCondition/{id}
         [HttpDelete("{id}")]
         public async Task<IActionResult> Delete(int id)
         {

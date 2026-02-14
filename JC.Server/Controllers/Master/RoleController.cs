@@ -1,45 +1,49 @@
-using JC.Server.Modules.Suppliers;
+using JC.Server.Data;
+using JC.Server.Models;
+using JC.Server.Modules.Roles;
+using JC.Server.Modules.Users;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
 
-namespace JC.Server.Controllers
+namespace JC.Server.Controllers.Master
 {
     [ApiController]
-    [Route("api/[controller]")]
+    [Route("api/master/[controller]")]
     [Authorize]
-    public class SupplierController : ControllerBase
+    public class RoleController : ControllerBase
     {
-        private readonly ISupplierService _service;
+        private readonly IRoleService _service;
 
-        public SupplierController(ISupplierService service)
+        public RoleController(IRoleService service)
         {
             _service = service;
         }
 
-        // GET: api/Supplier
+        // GET: api/Role
         [HttpGet]
         public async Task<IActionResult> GetAll()
         {
-            var suppliers = await _service.GetAllAsync();
+            var roles = await _service.GetAllAsync();
 
-            return Ok(suppliers);
+            return Ok(roles);
         }
 
-        // GET: api/Supplier/5
+        // GET: api/Role/5
         [HttpGet("{id}")]
         public async Task<IActionResult> GetById(int id)
         {
-            var supplier = await _service.GetByIdAsync(id);
+            var role = await _service.GetByIdAsync(id);
             
-            if (supplier == null)
+            if (role == null)
                 return NotFound();
             
-            return Ok(supplier);
+            return Ok(role);
         }
 
-        // POST: api/Supplier
+        // POST: api/Role
         [HttpPost]
-        public async Task<IActionResult> Create([FromBody] CreateSupplierDto dto)
+        public async Task<IActionResult> Create([FromBody] CreateRoleDto dto)
         {
             if (dto == null) return BadRequest();
 
@@ -47,7 +51,7 @@ namespace JC.Server.Controllers
             {
                 var created = await _service.CreateAsync(dto);
 
-                // Return 201 Created with the created supplier
+                // Return 201 Created with the created role
                 return CreatedAtAction(nameof(GetAll), new { }, created);
             }
             catch (InvalidOperationException ex)
@@ -56,14 +60,14 @@ namespace JC.Server.Controllers
             }
         }
 
-        // PUT: api/Supplier/5
+        // PUT: api/Role/5
         [HttpPut("{id}")]
-        public async Task<IActionResult> Update(int id, [FromBody] UpdateSupplierDto dto)
+        public async Task<IActionResult> Update(int id, [FromBody] UpdateRoleDto dto)
         {
             if (dto == null) return BadRequest();
 
             // Ensure the DTO's id matches the route id
-            dto.SupplierID = id;
+            dto.RoleID = id;
 
             try
             {
@@ -81,7 +85,7 @@ namespace JC.Server.Controllers
             return NoContent();
         }
 
-        // DELETE: api/Supplier/5
+        // DELETE: api/Role/5
         [HttpDelete("{id}")]
         public async Task<IActionResult> Delete(int id)
         {

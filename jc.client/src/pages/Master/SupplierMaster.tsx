@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
-import type { Supplier } from "../../types";
-import { supplierAPI } from "../../services/api";
+import type { Supplier } from "../../types/master/index";
+import { supplierAPI } from "../../services/master/api";
 import {
   Box,
   Container,

@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import type { FormEvent } from 'react';
+import { useState } from "react";
+import type { FormEvent } from "react";
 import {
   Dialog,
   DialogTitle,
@@ -15,13 +15,13 @@ import {
   ListItemText,
   Typography,
   Box,
-} from '@mui/material';
+} from "@mui/material";
 import {
   CheckCircle as CheckIcon,
   Cancel as CancelIcon,
-} from '@mui/icons-material';
-import { userAPI } from '../services/api';
-import axios from 'axios';
+} from "@mui/icons-material";
+import { userAPI } from "../services/user/api";
+import axios from "axios";
 
 interface PasswordValidation {
   minLength: boolean;
@@ -38,10 +38,15 @@ interface ResetPasswordModalProps {
   onSuccess: () => void;
 }
 
-function ResetPasswordModal({ open, userName, onClose, onSuccess }: ResetPasswordModalProps) {
-  const [newPassword, setNewPassword] = useState('');
-  const [confirmPassword, setConfirmPassword] = useState('');
-  const [error, setError] = useState('');
+function ResetPasswordModal({
+  open,
+  userName,
+  onClose,
+  onSuccess,
+}: ResetPasswordModalProps) {
+  const [newPassword, setNewPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
+  const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
   const [validation, setValidation] = useState<PasswordValidation>({
     minLength: false,
@@ -79,21 +84,21 @@ function ResetPasswordModal({ open, userName, onClose, onSuccess }: ResetPasswor
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
-    setError('');
+    setError("");
 
     // Client-side validation
     if (!newPassword || !confirmPassword) {
-      setError('Please fill in all password fields');
+      setError("Please fill in all password fields");
       return;
     }
 
     if (newPassword !== confirmPassword) {
-      setError('New password and confirmation do not match');
+      setError("New password and confirmation do not match");
       return;
     }
 
     if (!isPasswordValid()) {
-      setError('New password does not meet security requirements');
+      setError("New password does not meet security requirements");
       return;
     }
 
@@ -107,8 +112,8 @@ function ResetPasswordModal({ open, userName, onClose, onSuccess }: ResetPasswor
       });
 
       // Clear form
-      setNewPassword('');
-      setConfirmPassword('');
+      setNewPassword("");
+      setConfirmPassword("");
       setValidation({
         minLength: false,
         hasUpperCase: false,
@@ -121,9 +126,9 @@ function ResetPasswordModal({ open, userName, onClose, onSuccess }: ResetPasswor
       onClose();
     } catch (err: unknown) {
       if (axios.isAxiosError(err)) {
-        setError(err.response?.data?.message || 'Failed to reset password');
+        setError(err.response?.data?.message || "Failed to reset password");
       } else {
-        setError('An error occurred while resetting password');
+        setError("An error occurred while resetting password");
       }
     } finally {
       setLoading(false);
@@ -132,9 +137,9 @@ function ResetPasswordModal({ open, userName, onClose, onSuccess }: ResetPasswor
 
   const handleClose = () => {
     if (!loading) {
-      setNewPassword('');
-      setConfirmPassword('');
-      setError('');
+      setNewPassword("");
+      setConfirmPassword("");
+      setError("");
       setValidation({
         minLength: false,
         hasUpperCase: false,
@@ -146,20 +151,26 @@ function ResetPasswordModal({ open, userName, onClose, onSuccess }: ResetPasswor
     }
   };
 
-  const ValidationItem = ({ valid, text }: { valid: boolean; text: string }) => (
+  const ValidationItem = ({
+    valid,
+    text,
+  }: {
+    valid: boolean;
+    text: string;
+  }) => (
     <ListItem dense>
       <ListItemIcon sx={{ minWidth: 36 }}>
         {valid ? (
-          <CheckIcon sx={{ color: 'success.main', fontSize: 20 }} />
+          <CheckIcon sx={{ color: "success.main", fontSize: 20 }} />
         ) : (
-          <CancelIcon sx={{ color: 'error.main', fontSize: 20 }} />
+          <CancelIcon sx={{ color: "error.main", fontSize: 20 }} />
         )}
       </ListItemIcon>
       <ListItemText
         primary={text}
         primaryTypographyProps={{
           fontSize: 14,
-          color: valid ? 'success.main' : 'text.secondary',
+          color: valid ? "success.main" : "text.secondary",
         }}
       />
     </ListItem>
@@ -219,10 +230,22 @@ function ResetPasswordModal({ open, userName, onClose, onSuccess }: ResetPasswor
                 Password Requirements:
               </Typography>
               <List dense>
-                <ValidationItem valid={validation.minLength} text="At least 8 characters" />
-                <ValidationItem valid={validation.hasUpperCase} text="Contains uppercase letter (A-Z)" />
-                <ValidationItem valid={validation.hasLowerCase} text="Contains lowercase letter (a-z)" />
-                <ValidationItem valid={validation.hasNumber} text="Contains number (0-9)" />
+                <ValidationItem
+                  valid={validation.minLength}
+                  text="At least 8 characters"
+                />
+                <ValidationItem
+                  valid={validation.hasUpperCase}
+                  text="Contains uppercase letter (A-Z)"
+                />
+                <ValidationItem
+                  valid={validation.hasLowerCase}
+                  text="Contains lowercase letter (a-z)"
+                />
+                <ValidationItem
+                  valid={validation.hasNumber}
+                  text="Contains number (0-9)"
+                />
                 <ValidationItem
                   valid={validation.hasSpecialChar}
                   text="Contains special character (!@#$%^&*...)"
@@ -248,7 +271,7 @@ function ResetPasswordModal({ open, userName, onClose, onSuccess }: ResetPasswor
                 Resetting...
               </>
             ) : (
-              'Reset Password'
+              "Reset Password"
             )}
           </Button>
         </DialogActions>

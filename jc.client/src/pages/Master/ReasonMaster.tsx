@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
-import type { Reason } from "../../types";
-import { reasonAPI } from "../../services/api";
+import type { Reason } from "../../types/master/index";
+import { reasonAPI } from "../../services/master/api";
 import {
   Box,
   Container,

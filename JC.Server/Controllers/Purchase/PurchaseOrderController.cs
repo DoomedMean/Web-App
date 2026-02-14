@@ -2,7 +2,7 @@ using JC.Server.Modules.PurchaseOrders;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
-namespace JC.Server.Controllers
+namespace JC.Server.Controllers.Purchase
 {
     [ApiController]
     [Route("api/[controller]")]
@@ -86,6 +86,17 @@ namespace JC.Server.Controllers
             {
                 return NotFound();
             }
+        }
+        [HttpGet("excel-template")]
+        public async Task<IActionResult> DownloadItemsTemplate()
+        {
+            var filePath = Path.Combine(Directory.GetCurrentDirectory(), "Templates", "Items_Template.xlsx");
+
+            if (!System.IO.File.Exists(filePath))
+                return NotFound();
+
+            var fileBytes = System.IO.File.ReadAllBytes(filePath);
+            return File(fileBytes, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", "Items_Template.xlsx");
         }
     }
 }

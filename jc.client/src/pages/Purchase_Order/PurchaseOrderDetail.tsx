@@ -33,8 +33,10 @@ import {
   Close as CloseIcon,
 } from "@mui/icons-material";
 
-import type { Product, PurchaseOrderDetail as PODetail } from "../../types";
-import { purchaseOrderDetailAPI, productAPI } from "../../services/api";
+import type { Product } from "../../types/master/index";
+import type { PurchaseOrderDetail as PODetail } from "../../types/purchase/index";
+import { productAPI } from "../../services/master/api";
+import { purchaseOrderDetailAPI } from "../../services/purchase/api";
 
 /* ================= TYPES ================= */
 interface DetailForm {
@@ -326,7 +328,7 @@ export default function PurchaseOrderDetail() {
                     prev && {
                       ...prev,
                       productID: v?.productID || 0,
-                      pricePerUnit: v?.purchase_price || 0,
+                      // pricePerUnit: v?.purchase_price || 0,
                     },
                 )
               }

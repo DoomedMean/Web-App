@@ -2,10 +2,10 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Authorization;
 using JC.Server.Modules.Products;
 
-namespace JC.Server.Controllers
+namespace JC.Server.Controllers.Master
 {
     [ApiController]
-    [Route("api/[controller]")]
+    [Route("api/master/[controller]")]
     [Authorize]
     public class ProductController : ControllerBase
     {

@@ -191,7 +191,7 @@ namespace JC.Server.Controllers
         public async Task<IActionResult> DevLogin([FromBody] DevLoginRequest? request)
         {
             // MULTI-LAYER SECURITY CHECKS
-            
+
             // 1. Runtime Environment Check (not just compile-time)
             var environment = Environment.GetEnvironmentVariable("ASPNETCORE_ENVIRONMENT");
             if (environment != "Development")

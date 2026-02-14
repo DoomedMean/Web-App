@@ -1,6 +1,6 @@
 import { type ReactNode, useState } from "react";
 import { Link, useNavigate, useLocation } from "react-router-dom";
-import { authAPI } from "../services/api";
+import { authAPI } from "../services/user/api";
 import "../styles/Layout.css";
 
 interface LayoutProps {
@@ -37,6 +37,7 @@ function Layout({ children }: LayoutProps) {
       "/item-conditions",
       "/transaction-types",
       "/purchase-order-types",
+      "/uoms",
     ];
     return masterPaths.some((path) => location.pathname === path);
   };
@@ -188,6 +189,13 @@ function Layout({ children }: LayoutProps) {
                   onClick={closeMobileMenu}
                 >
                   Purchase Order Types
+                </Link>
+                <Link
+                  to="/uoms"
+                  className="dropdown-item"
+                  onClick={closeMobileMenu}
+                >
+                  Unit of Measures (UoM)
                 </Link>
               </div>
             )}

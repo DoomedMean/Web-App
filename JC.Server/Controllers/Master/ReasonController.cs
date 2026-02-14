@@ -1,58 +1,50 @@
-using JC.Server.Data;
-using JC.Server.Models;
-using JC.Server.Modules.Roles;
-using JC.Server.Modules.Users;
+using JC.Server.Modules.Reasons;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.EntityFrameworkCore;
 
-namespace JC.Server.Controllers
+namespace JC.Server.Controllers.Master
 {
     [ApiController]
-    [Route("api/[controller]")]
+    [Route("api/master/[controller]")]
     [Authorize]
-    public class RoleController : ControllerBase
+    public class ReasonController : ControllerBase
     {
-        private readonly IRoleService _service;
+        private readonly IReasonService _service;
 
-        public RoleController(IRoleService service)
+        public ReasonController(IReasonService service)
         {
             _service = service;
         }
 
-        // GET: api/Role
+        // GET: api/Reason
         [HttpGet]
         public async Task<IActionResult> GetAll()
         {
-            var roles = await _service.GetAllAsync();
-
-            return Ok(roles);
+            var reasons = await _service.GetAllAsync();
+            return Ok(reasons);
         }
 
-        // GET: api/Role/5
+        // GET: api/Reason/{id}
         [HttpGet("{id}")]
         public async Task<IActionResult> GetById(int id)
         {
-            var role = await _service.GetByIdAsync(id);
-            
-            if (role == null)
+            var reason = await _service.GetByIdAsync(id);
+            if (reason == null)
                 return NotFound();
-            
-            return Ok(role);
+
+            return Ok(reason);
         }
 
-        // POST: api/Role
+        // POST: api/Reason
         [HttpPost]
-        public async Task<IActionResult> Create([FromBody] CreateRoleDto dto)
+        public async Task<IActionResult> Create([FromBody] CreateReasonDto dto)
         {
             if (dto == null) return BadRequest();
 
             try
             {
                 var created = await _service.CreateAsync(dto);
-
-                // Return 201 Created with the created role
-                return CreatedAtAction(nameof(GetAll), new { }, created);
+                return CreatedAtAction(nameof(GetById), new { id = created.ReasonID }, created);
             }
             catch (InvalidOperationException ex)
             {
@@ -60,18 +52,16 @@ namespace JC.Server.Controllers
             }
         }
 
-        // PUT: api/Role/5
+        // PUT: api/Reason/{id}
         [HttpPut("{id}")]
-        public async Task<IActionResult> Update(int id, [FromBody] UpdateRoleDto dto)
+        public async Task<IActionResult> Update(int id, [FromBody] UpdateReasonDto dto)
         {
             if (dto == null) return BadRequest();
 
-            // Ensure the DTO's id matches the route id
-            dto.RoleID = id;
-
             try
             {
-                await _service.UpdateAsync(id, dto);
+                var updated = await _service.UpdateAsync(id, dto);
+                return Ok(updated);
             }
             catch (KeyNotFoundException)
             {
@@ -81,25 +71,21 @@ namespace JC.Server.Controllers
             {
                 return Conflict(new { message = ex.Message });
             }
-
-            return NoContent();
         }
 
-        // DELETE: api/Role/5
+        // DELETE: api/Reason/{id}
         [HttpDelete("{id}")]
         public async Task<IActionResult> Delete(int id)
         {
             try
             {
                 await _service.DeleteAsync(id);
+                return NoContent();
             }
             catch (KeyNotFoundException)
             {
                 return NotFound();
             }
-
-            return NoContent();
         }
-
     }
 }

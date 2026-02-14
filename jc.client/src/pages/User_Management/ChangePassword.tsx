@@ -19,7 +19,7 @@ import {
   CheckCircle as CheckIcon,
   Cancel as CancelIcon,
 } from "@mui/icons-material";
-import { userAPI } from "../../services/api";
+import { userAPI } from "../../services/user/api";
 import axios from "axios";
 
 interface PasswordValidation {

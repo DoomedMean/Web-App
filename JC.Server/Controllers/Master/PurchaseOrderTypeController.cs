@@ -2,10 +2,10 @@ using JC.Server.Modules.PurchaseOrderTypes;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
-namespace JC.Server.Controllers
+namespace JC.Server.Controllers.Master
 {
     [ApiController]
-    [Route("api/[controller]")]
+    [Route("api/master/[controller]")]
     [Authorize]
     public class PurchaseOrderTypeController : ControllerBase
     {

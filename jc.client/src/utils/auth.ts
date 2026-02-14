@@ -1,6 +1,6 @@
 // Auth utility functionsfor validation and security
 
-import type { LocalStorageUser } from '../types/index';
+import type { LocalStorageUser } from '../types/user/index';
 /**
  * Decode JWT token without verification (client-side check only)
  */

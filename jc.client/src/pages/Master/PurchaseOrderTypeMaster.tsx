@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
-import type { PurchaseOrderType } from "../../types";
-import { purchaseOrderTypeAPI } from "../../services/api";
+import type { PurchaseOrderType } from "../../types/master/index";
+import { purchaseOrderTypeAPI } from "../../services/master/api";
 import {
   Box,
   Container,

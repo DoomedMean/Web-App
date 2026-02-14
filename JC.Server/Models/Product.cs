@@ -21,11 +21,7 @@ public partial class Product
     [Unicode(false)]
     public string ProductName { get; set; } = null!;
 
-    [Column(TypeName = "decimal(18, 2)")]
-    public decimal purchase_price { get; set; }
-
-    [Column(TypeName = "decimal(18, 2)")]
-    public decimal selling_price { get; set; }
+    public int BaseUomID { get; set; }
 
     [StringLength(255)]
     [Unicode(false)]
@@ -49,6 +45,9 @@ public partial class Product
 
     [InverseProperty("Product")]
     public virtual ProductStock? ProductStock { get; set; }
+
+    [InverseProperty("Product")]
+    public virtual ICollection<ProductUoM> ProductUoMs { get; set; } = new List<ProductUoM>();
 
     [InverseProperty("Product")]
     public virtual ICollection<PurchaseOrderDetail> PurchaseOrderDetails { get; set; } = new List<PurchaseOrderDetail>();

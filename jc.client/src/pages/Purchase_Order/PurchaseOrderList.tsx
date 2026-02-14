@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import type { PurchaseOrder } from "../../types";
-import { purchaseOrderAPI } from "../../services/api";
+import type { PurchaseOrder } from "../../types/purchase/index";
+import { purchaseOrderAPI } from "../../services/purchase/api";
 
 import {
   Box,
@@ -135,6 +135,7 @@ function PurchaseOrderPage() {
             startIcon={<AddIcon />}
             fullWidth={isMobile}
             onClick={() => navigate("/purchase-order/create")}
+            sx={{ width: { xs: "100%", sm: "auto" } }}
           >
             Create New PO
           </Button>

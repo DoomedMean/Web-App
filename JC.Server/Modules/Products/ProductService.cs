@@ -44,8 +44,6 @@ namespace JC.Server.Modules.Products
             {
                 ProductCode = productCode,
                 ProductName = dto.ProductName.Trim(),
-                purchase_price = dto.Purchase_Price,
-                selling_price = dto.Selling_Price,
                 Description = dto.Description?.Trim(),
                 isActive = dto.IsActive,
                 CreatedAt = now,
@@ -76,8 +74,6 @@ namespace JC.Server.Modules.Products
             }
 
             product.ProductName = dto.ProductName?.Trim() ?? product.ProductName;
-            product.purchase_price = dto.Purchase_Price ?? product.purchase_price;
-            product.selling_price = dto.Selling_Price ?? product.selling_price;
             product.Description = dto.Description?.Trim() ?? product.Description;
             product.isActive = dto.IsActive ?? product.isActive;
             product.UpdatedAt = DateTime.UtcNow;
@@ -101,8 +97,6 @@ namespace JC.Server.Modules.Products
                 ProductID = p.ProductID,
                 ProductCode = p.ProductCode,
                 ProductName = p.ProductName,
-                Purchase_Price = p.purchase_price,
-                Selling_Price = p.selling_price,
                 Description = p.Description,
                 IsActive = p.isActive,
                 CreatedAt = p.CreatedAt,

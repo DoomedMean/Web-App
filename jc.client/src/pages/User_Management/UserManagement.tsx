@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react";
-import type { User, Role } from "../../types";
-import { userAPI } from "../../services/api";
+import type { User } from "../../types/user/index";
+import type { Role } from "../../types/master/index";
+import { userAPI } from "../../services/user/api";
 import {
   Box,
   Container,

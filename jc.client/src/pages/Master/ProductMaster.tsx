@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
-import type { Product } from "../../types";
-import { productAPI } from "../../services/api";
+import type { Product, UoM, ProductUOM } from "../../types/master/index";
+import { productAPI, uomAPI } from "../../services/master/api";
 import {
   Box,
   Container,
@@ -48,6 +48,8 @@ type SortDirection = "asc" | "desc";
 
 function ProductMaster() {
   const [products, setProducts] = useState<Product[]>([]);
+  const [uoms, setUoms] = useState<UoM[]>([]);
+  const [productUOMs, setProductUOMs] = useState<ProductUOM[]>([]);
   const [filteredProducts, setFilteredProducts] = useState<Product[]>([]);
   const [searchTerm, setSearchTerm] = useState("");
   const [statusFilter, setStatusFilter] = useState<
@@ -63,8 +65,7 @@ function ProductMaster() {
   const [formData, setFormData] = useState({
     productCode: "",
     productName: "",
-    purchase_price: 0,
-    selling_price: 0,
+    BaseUomID: -1,
     description: "",
     isActive: true,
   });
@@ -75,6 +76,7 @@ function ProductMaster() {
 
   useEffect(() => {
     loadProducts();
+    loadUOMs();
   }, []);
 
   useEffect(() => {
@@ -140,16 +142,32 @@ function ProductMaster() {
     }
   };
 
+  const loadUOMs = async () => {
+    setLoading(true);
+    setError("");
+    try {
+      const data = await uomAPI.getAll();
+      setUoms(data);
+    } catch (err: any) {
+      setError(err.response?.data?.message || "Failed to load UOMs");
+      if (import.meta.env.DEV) {
+        console.error(err);
+      }
+    } finally {
+      setLoading(false);
+    }
+  };
+
   const handleCreate = () => {
     setEditingProduct(null);
     setFormData({
       productCode: "",
       productName: "",
-      purchase_price: 0,
-      selling_price: 0,
+      BaseUomID: -1,
       description: "",
       isActive: true,
     });
+    loadUOMs();
     setShowModal(true);
   };
 
@@ -158,11 +176,30 @@ function ProductMaster() {
     setFormData({
       productCode: product.productCode,
       productName: product.productName,
-      purchase_price: product.purchase_price,
-      selling_price: product.selling_price,
+      BaseUomID: product.BaseUomID,
       description: product.description || "",
       isActive: product.isActive,
     });
+    const existingUOMs: ProductUOM[] =
+      product.productUOMs?.map((u) => ({ ...u })) || [];
+
+    // Ensure Base UOM is included
+    if (!existingUOMs.some((u) => u.uomID === product.BaseUomID)) {
+      const base = uoms.find((u) => u.uomID === product.BaseUomID);
+      if (base) {
+        existingUOMs.unshift({
+          uomID: base.uomID,
+          uomName: base.uomName,
+          productID: product.productID,
+          productName: product.productName,
+          ConversionFactor: 1,
+          purchase_price: 0,
+          selling_price: 0,
+        });
+      }
+    }
+    loadUOMs();
+    setProductUOMs(existingUOMs);
     setShowModal(true);
   };
 
@@ -174,8 +211,7 @@ function ProductMaster() {
       await productAPI.update(product.productID, {
         productCode: product.productCode,
         productName: product.productName,
-        purchase_price: product.purchase_price,
-        selling_price: product.selling_price,
+        BaseUomID: product.BaseUomID,
         description: product.description,
         isActive: !product.isActive,
       });
@@ -201,12 +237,41 @@ function ProductMaster() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (formData.BaseUomID <= 0) {
+      setError("Base UOM must be selected");
+      return;
+    }
+
+    let finalUOMs = [...productUOMs];
+    if (!finalUOMs.some((u) => u.uomID === formData.BaseUomID)) {
+      const base = uoms.find((u) => u.uomID === formData.BaseUomID);
+      if (base) {
+        finalUOMs.unshift({
+          uomID: base.uomID,
+          uomName: base.uomName,
+          productID: editingProduct?.productID || -1,
+          productName: formData.productName,
+          ConversionFactor: 1,
+          purchase_price: 0,
+          selling_price: 0,
+        });
+      }
+    }
+
+    // Filter out incomplete UOM entries
+    finalUOMs = finalUOMs.filter((u) => u.uomID > 0 && u.ConversionFactor > 0);
+
+    if (finalUOMs.length === 0) {
+      setError("At least one valid UOM must be added with prices");
+      return;
+    }
     setError("");
     setSuccess("");
 
     try {
       const productData = {
         ...formData,
+        productUOMs: finalUOMs,
       };
 
       if (editingProduct) {
@@ -361,8 +426,6 @@ function ProductMaster() {
                         Product Name
                       </TableSortLabel>
                     </TableCell>
-                    <TableCell align="right">Purchase Price</TableCell>
-                    <TableCell align="right">Selling Price</TableCell>
                     <TableCell>
                       <TableSortLabel
                         active={sortField === "status"}
@@ -391,12 +454,6 @@ function ProductMaster() {
                       <TableRow key={product.productID} hover>
                         <TableCell>{product.productCode}</TableCell>
                         <TableCell>{product.productName}</TableCell>
-                        <TableCell align="right">
-                          Rp {product.purchase_price.toLocaleString("id-ID")}
-                        </TableCell>
-                        <TableCell align="right">
-                          Rp {product.selling_price.toLocaleString("id-ID")}
-                        </TableCell>
                         <TableCell>
                           <Chip
                             label={product.isActive ? "Active" : "Inactive"}
@@ -480,22 +537,6 @@ function ProductMaster() {
                             size="small"
                           />
                         </Box>
-                        <Typography
-                          variant="body2"
-                          color="text.secondary"
-                          sx={{ mb: 1 }}
-                        >
-                          Purchase: Rp{" "}
-                          {product.purchase_price.toLocaleString("id-ID")}
-                        </Typography>
-                        <Typography
-                          variant="body2"
-                          color="text.secondary"
-                          sx={{ mb: 2 }}
-                        >
-                          Selling: Rp{" "}
-                          {product.selling_price.toLocaleString("id-ID")}
-                        </Typography>
                         {isAdmin && (
                           <Box sx={{ display: "flex", gap: 1 }}>
                             <Button
@@ -568,35 +609,185 @@ function ProductMaster() {
                 required
               />
 
-              <TextField
-                fullWidth
-                label="Purchase Price"
-                type="number"
-                inputProps={{ step: "0.01" }}
-                value={formData.purchase_price}
-                onChange={(e) =>
-                  setFormData({
-                    ...formData,
-                    purchase_price: parseFloat(e.target.value) || 0,
-                  })
-                }
-                required
-              />
+              <FormControl fullWidth required>
+                <InputLabel id="base-uom-label">Base UOM</InputLabel>
+                <Select
+                  labelId="base-uom-label"
+                  label="Base UOM"
+                  value={formData.BaseUomID}
+                  displayEmpty
+                  renderValue={(selected) => {
+                    if (selected === -1) {
+                      return (
+                        <Typography color="text.secondary">
+                          Select Base UOM
+                        </Typography>
+                      );
+                    }
+                    const uom = uoms.find((u) => u.uomID === selected);
+                    return uom ? `${uom.uomCode} - ${uom.uomName}` : "";
+                  }}
+                  onChange={(e) =>
+                    setFormData({
+                      ...formData,
+                      BaseUomID: Number(e.target.value),
+                    })
+                  }
+                >
+                  <MenuItem value={-1} disabled>
+                    No options
+                  </MenuItem>
+                  {uoms.map((uom) => (
+                    <MenuItem key={uom.uomID} value={uom.uomID}>
+                      {uom.uomCode} - {uom.uomName}
+                    </MenuItem>
+                  ))}
+                </Select>
+              </FormControl>
 
               <TextField
-                fullWidth
-                label="Selling Price"
                 type="number"
-                inputProps={{ step: "0.01" }}
-                value={formData.selling_price}
-                onChange={(e) =>
-                  setFormData({
-                    ...formData,
-                    selling_price: parseFloat(e.target.value) || 0,
-                  })
-                }
+                label="Purchase Price"
                 required
+                value={
+                  productUOMs.find((u) => u.uomID === formData.BaseUomID)
+                    ?.purchase_price || 0
+                }
+                onChange={(e) => {
+                  const arr = [...productUOMs];
+                  const idx = arr.findIndex(
+                    (u) => u.uomID === formData.BaseUomID,
+                  );
+                  if (idx >= 0) {
+                    arr[idx].purchase_price = Number(e.target.value);
+                    setProductUOMs(arr);
+                  }
+                }}
               />
+              <TextField
+                type="number"
+                label="Selling Price"
+                required
+                value={
+                  productUOMs.find((u) => u.uomID === formData.BaseUomID)
+                    ?.selling_price || 0
+                }
+                onChange={(e) => {
+                  const arr = [...productUOMs];
+                  const idx = arr.findIndex(
+                    (u) => u.uomID === formData.BaseUomID,
+                  );
+                  if (idx >= 0) {
+                    arr[idx].selling_price = Number(e.target.value);
+                    setProductUOMs(arr);
+                  }
+                }}
+              />
+
+              <Stack spacing={2}>
+                {productUOMs.map((puom, index) => (
+                  <Box
+                    key={puom.uomID}
+                    sx={{
+                      display: "flex",
+                      gap: 1,
+                      alignItems: "center",
+                      flexDirection: { xs: "column", sm: "row" },
+                    }}
+                  >
+                    <FormControl fullWidth={true} sx={{ flex: 2 }}>
+                      <InputLabel>UOM</InputLabel>
+                      <Select
+                        value={puom.uomID}
+                        onChange={(e) => {
+                          const newUOMs = [...productUOMs];
+                          newUOMs[index].uomID = Number(e.target.value);
+                          setProductUOMs(newUOMs);
+                        }}
+                      >
+                        <MenuItem value={-1} disabled>
+                          Select UOM
+                        </MenuItem>
+                        {uoms.map((u) => (
+                          <MenuItem key={u.uomID} value={u.uomID}>
+                            {u.uomCode} - {u.uomName}
+                          </MenuItem>
+                        ))}
+                      </Select>
+                    </FormControl>
+                    <TextField
+                      fullWidth={true}
+                      type="number"
+                      label="Conversion Factor"
+                      value={puom.ConversionFactor}
+                      onChange={(e) => {
+                        const newUOMs = [...productUOMs];
+                        newUOMs[index].ConversionFactor = Number(
+                          e.target.value,
+                        );
+                        setProductUOMs(newUOMs);
+                      }}
+                      sx={{ flex: 1 }}
+                    />
+                    <TextField
+                      fullWidth={true}
+                      type="number"
+                      label="Purchase Price"
+                      value={puom.purchase_price}
+                      onChange={(e) => {
+                        const newUOMs = [...productUOMs];
+                        newUOMs[index].purchase_price = Number(e.target.value);
+                        setProductUOMs(newUOMs);
+                      }}
+                      sx={{ flex: 1 }}
+                    />
+                    <TextField
+                      fullWidth={true}
+                      type="number"
+                      label="Sell Price"
+                      value={puom.selling_price}
+                      onChange={(e) => {
+                        const newUOMs = [...productUOMs];
+                        newUOMs[index].selling_price = Number(e.target.value);
+                        setProductUOMs(newUOMs);
+                      }}
+                      sx={{ flex: 1 }}
+                    />
+                    <IconButton
+                      sx={{ alignSelf: "center" }}
+                      color="error"
+                      onClick={() => {
+                        const newUOMs = productUOMs.filter(
+                          (_, i) => i !== index,
+                        );
+                        setProductUOMs(newUOMs);
+                      }}
+                    >
+                      <BlockIcon />
+                    </IconButton>
+                  </Box>
+                ))}
+
+                <Button
+                  variant="outlined"
+                  onClick={() =>
+                    setProductUOMs([
+                      ...productUOMs,
+                      {
+                        uomID: -1,
+                        purchase_price: 0,
+                        selling_price: 0,
+                        productID: -1,
+                        productName: "",
+                        uomName: "",
+                        ConversionFactor: 1,
+                      },
+                    ])
+                  }
+                >
+                  Add UOM
+                </Button>
+              </Stack>
 
               <TextField
                 fullWidth
