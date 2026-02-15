@@ -1,9 +1,7 @@
 using JC.Server.Models;
 using JC.Server.Services;
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Threading.Tasks;
+using System.ComponentModel.DataAnnotations;
+using System.Reflection.Emit;
 
 namespace JC.Server.Modules.TransactionTypes
 {
@@ -34,19 +32,25 @@ namespace JC.Server.Modules.TransactionTypes
 
         public async Task<TransactionTypeDto> CreateAsync(CreateTransactionTypeDto dto)
         {
+            var ttcode = dto.TransactionTypeCode?.Trim().ToUpperInvariant();
+            var currentUser = _currentUserService.GetCurrentUserName();
+
+            if (string.IsNullOrWhiteSpace(ttcode))
+                throw new ValidationException("Transaction Type Code cannot be empty.");
+
             // Validate unique code
-            if (await _repository.ExistsByCodeAsync(dto.TransactionTypeCode))
+            if (await _repository.ExistsByCodeAsync(ttcode))
             {
                 throw new InvalidOperationException($"Transaction Type with code '{dto.TransactionTypeCode}' already exists.");
             }
 
-            var currentUser = _currentUserService.GetCurrentUserName();
             var now = DateTime.Now;
 
             var entity = new TransactionType
             {
-                TransactionTypeCode = dto.TransactionTypeCode.Trim().ToUpper(),
+                TransactionTypeCode = ttcode,
                 TransactionTypeName = dto.TransactionTypeName.Trim(),
+                Description = dto.Description,
                 AffectStock = dto.AffectStock,
                 CreatedAt = now,
                 CreatedBy = currentUser,
@@ -61,21 +65,30 @@ namespace JC.Server.Modules.TransactionTypes
         public async Task<TransactionTypeDto> UpdateAsync(int id, UpdateTransactionTypeDto dto)
         {
             var entity = await _repository.GetByIdAsync(id);
+
             if (entity == null)
             {
                 throw new InvalidOperationException("Transaction Type not found.");
             }
 
-            // Validate unique code (excluding current record)
-            if (await _repository.ExistsByCodeAsync(dto.TransactionTypeCode, id))
+            if (dto.TransactionTypeCode != null)
             {
-                throw new InvalidOperationException($"Transaction Type with code '{dto.TransactionTypeCode}' already exists.");
+                var newttcode = dto.TransactionTypeCode?.Trim().ToUpperInvariant();
+
+                if (string.IsNullOrWhiteSpace(newttcode))
+                    throw new ValidationException("Transaction Code cannot be empty.");
+
+                // Validate unique code (excluding current record)
+                if (newttcode != entity.TransactionTypeCode && await _repository.ExistsByCodeAsync(newttcode, id))
+                {
+                    throw new InvalidOperationException($"Transaction Type with code '{dto.TransactionTypeCode}' already exists.");
+                }
+                entity.TransactionTypeCode = newttcode;
             }
 
             var currentUser = _currentUserService.GetCurrentUserName();
             var now = DateTime.Now;
 
-            entity.TransactionTypeCode = dto.TransactionTypeCode.Trim().ToUpper();
             entity.TransactionTypeName = dto.TransactionTypeName.Trim();
             entity.Description = dto.Description?.Trim();
             entity.AffectStock = dto.AffectStock;
@@ -91,7 +104,7 @@ namespace JC.Server.Modules.TransactionTypes
             var entity = await _repository.GetByIdAsync(id);
             if (entity == null)
             {
-                throw new InvalidOperationException("Transaction Type not found.");
+                throw new KeyNotFoundException("Transaction Type not found.");
             }
 
             await _repository.DeleteAsync(id);

@@ -21,6 +21,8 @@ public partial class Product
     [Unicode(false)]
     public string ProductName { get; set; } = null!;
 
+    public int CategoryID { get; set; }
+
     public int BaseUomID { get; set; }
 
     [StringLength(255)]
@@ -42,6 +44,14 @@ public partial class Product
     [StringLength(50)]
     [Unicode(false)]
     public string UpdatedBy { get; set; } = null!;
+
+    [ForeignKey("BaseUomID")]
+    [InverseProperty("Products")]
+    public virtual UoM BaseUom { get; set; } = null!;
+
+    [ForeignKey("CategoryID")]
+    [InverseProperty("Products")]
+    public virtual Category Category { get; set; } = null!;
 
     [InverseProperty("Product")]
     public virtual ProductStock? ProductStock { get; set; }

@@ -2,7 +2,9 @@ using JC.Server.Models;
 using JC.Server.Services;
 using System;
 using System.Collections.Generic;
+using System.ComponentModel.DataAnnotations;
 using System.Linq;
+using System.Reflection.Emit;
 using System.Threading.Tasks;
 
 namespace JC.Server.Modules.Categories
@@ -34,7 +36,10 @@ namespace JC.Server.Modules.Categories
         public async Task<CategoryDto> CreateAsync(CreateCategoryDto dto)
         {
             var categoryCode = dto.CategoryCode.Trim().ToUpperInvariant();
-            
+
+            if (string.IsNullOrWhiteSpace(categoryCode))
+                throw new ValidationException("Category Code cannot be empty.");
+
             // Check if category code already exists
             if (await _repo.ExistsByCodeAsync(categoryCode))
             {
@@ -62,14 +67,21 @@ namespace JC.Server.Modules.Categories
             var category = await _repo.GetByIdAsync(id);
             if (category == null) throw new KeyNotFoundException("Category not found");
 
-            // Check if the new category code already exists (excluding current category)
-            var newCategoryCode = dto.CategoryCode.Trim().ToUpperInvariant();
-            if (newCategoryCode != category.CategoryCode && await _repo.ExistsByCodeAsync(newCategoryCode, id))
+            if(dto.CategoryCode != null)
             {
-                throw new InvalidOperationException($"Category with code '{newCategoryCode}' already exists");
+                // Check if the new category code already exists (excluding current category)
+                var newCategoryCode = dto.CategoryCode.Trim().ToUpperInvariant();
+
+                if (string.IsNullOrWhiteSpace(newCategoryCode))
+                    throw new ValidationException("UoM Code cannot be empty.");
+
+                if (newCategoryCode != category.CategoryCode && await _repo.ExistsByCodeAsync(newCategoryCode, id))
+                {
+                    throw new InvalidOperationException($"Category with code '{newCategoryCode}' already exists");
+                }
+                category.CategoryCode = newCategoryCode;
             }
 
-            category.CategoryCode = newCategoryCode;
             category.CategoryName = dto.CategoryName.Trim();
             category.Description = dto.Description?.Trim();
             category.isActive = dto.isActive;

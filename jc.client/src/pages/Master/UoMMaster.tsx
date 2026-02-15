@@ -56,8 +56,10 @@ function UoMMaster() {
   const [sortField, setSortField] = useState<SortField>("uomCode");
   const [sortDirection, setSortDirection] = useState<SortDirection>("asc");
   const [loading, setLoading] = useState(false);
-  const [error, setError] = useState("");
+  const [pageError, setPageError] = useState("");
+  const [modalError, setModalError] = useState("");
   const [showModal, setShowModal] = useState(false);
+  const [success, setSuccess] = useState("");
   const [editingUoM, setEditingUoM] = useState<UoM | null>(null);
   const [formData, setFormData] = useState({
     uomCode: "",
@@ -117,14 +119,14 @@ function UoMMaster() {
 
   const loadUoMs = async () => {
     setLoading(true);
-    setError("");
+    setPageError("");
     try {
       const data = await uomAPI.getAll();
       setUoms(data);
       setFilteredUoms(data);
     } catch (err) {
       const error = err as { response?: { data?: { message?: string } } };
-      setError(error.response?.data?.message || "Failed to load UoMs");
+      setPageError(error.response?.data?.message || "Failed to load UoMs");
     } finally {
       setLoading(false);
     }
@@ -138,6 +140,7 @@ function UoMMaster() {
       description: "",
       isActive: true,
     });
+    setModalError("");
     setShowModal(true);
   };
 
@@ -149,6 +152,7 @@ function UoMMaster() {
       description: uom.description || "",
       isActive: uom.isActive,
     });
+    setModalError("");
     setShowModal(true);
   };
 
@@ -163,7 +167,8 @@ function UoMMaster() {
         description: uom.description,
         isActive: !uom.isActive,
       });
-      setError("");
+      setSuccess(`UoM ${action}d successfully`);
+      setPageError("");
       await loadUoMs();
     } catch (err) {
       const error = err as {
@@ -172,32 +177,59 @@ function UoMMaster() {
       if (error.response?.status === 409) {
         const errorMessage =
           error.response?.data?.message || "UoM code already exists";
-        setError(errorMessage);
+        setPageError(errorMessage);
       } else if (error.response?.status === 404) {
-        setError("UoM not found");
+        setPageError("UoM not found");
       } else {
-        setError(error.response?.data?.message || `Failed to ${action} UoM`);
+        setPageError(
+          error.response?.data?.message || `Failed to ${action} UoM`,
+        );
       }
     }
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    setSuccess("");
     try {
-      const user = JSON.parse(localStorage.getItem("user") || "{}");
-      const uomData = {
-        ...formData,
-        updatedBy: user.userName || "system",
-      };
       if (editingUoM?.uomID) {
-        await uomAPI.update(editingUoM.uomID, uomData);
+        await uomAPI.update(editingUoM.uomID, formData);
+        setSuccess("UoM updated successfully");
       } else {
-        await uomAPI.create(uomData);
+        await uomAPI.create(formData);
+        setSuccess("UoM added successfully");
       }
       setShowModal(false);
       await loadUoMs();
-    } catch {
-      setError("Failed to save UoM");
+    } catch (error: any) {
+      if (error.isAxiosError) {
+        if (error.response?.status === 400) {
+          const validationErrors = error.response?.data?.errors as
+            | Record<string, string[]>
+            | undefined;
+          if (validationErrors) {
+            const firstError =
+              validationErrors && Object.values(validationErrors).length > 0
+                ? Object.values(validationErrors)[0][0]
+                : "Invalid input data";
+            setModalError(firstError || "Invalid input data");
+          } else {
+            setModalError(error.response?.data?.message || "Bad request");
+          }
+        } else if (error.response?.status === 409) {
+          const errorMessage =
+            error.response?.data?.message || "UoM code already exists";
+          setModalError(errorMessage);
+        } else if (error.response?.status === 404) {
+          setModalError("UoM code not found");
+        } else {
+          setModalError(error.response?.data?.message || "Failed to save UoM");
+        }
+      } else {
+        setModalError(
+          "Unexpected error occurred. Please contact IT Administrator.",
+        );
+      }
     }
   };
 
@@ -226,9 +258,18 @@ function UoMMaster() {
             Create UoM
           </Button>
         </Toolbar>
-        {error && (
+        {pageError && (
           <Alert severity="error" sx={{ mt: 2, mb: 2 }}>
-            {error}
+            {pageError}
+          </Alert>
+        )}
+        {success && (
+          <Alert
+            severity="success"
+            sx={{ mt: 2, mb: 2 }}
+            onClose={() => setSuccess("")}
+          >
+            {success}
           </Alert>
         )}
 
@@ -245,10 +286,12 @@ function UoMMaster() {
             placeholder="Search by code or name..."
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
-            InputProps={{
-              startAdornment: (
-                <SearchIcon sx={{ mr: 1, color: "action.active" }} />
-              ),
+            slotProps={{
+              input: {
+                startAdornment: (
+                  <SearchIcon sx={{ mr: 1, color: "action.active" }} />
+                ),
+              },
             }}
             sx={{ flex: 1 }}
           />
@@ -465,6 +508,11 @@ function UoMMaster() {
         <DialogTitle>{editingUoM ? "Edit UoM" : "Create UoM"}</DialogTitle>
         <form onSubmit={handleSubmit}>
           <DialogContent>
+            {modalError && (
+              <Alert severity="error" sx={{ mt: 2, mb: 2 }}>
+                {modalError}
+              </Alert>
+            )}
             <Stack spacing={3}>
               <TextField
                 label="Code"
@@ -474,7 +522,13 @@ function UoMMaster() {
                 }
                 required
                 fullWidth
-                inputProps={{ maxLength: 10 }}
+                slotProps={{
+                  htmlInput: {
+                    pattern: ".*\\S.*",
+                    title: "Code cannot be empty",
+                    maxLength: 10,
+                  },
+                }}
               />
               <TextField
                 label="Name"
@@ -484,7 +538,11 @@ function UoMMaster() {
                 }
                 required
                 fullWidth
-                inputProps={{ maxLength: 100 }}
+                slotProps={{
+                  htmlInput: {
+                    maxLength: 30,
+                  },
+                }}
               />
               <TextField
                 label="Description"
@@ -495,7 +553,11 @@ function UoMMaster() {
                 multiline
                 rows={3}
                 fullWidth
-                inputProps={{ maxLength: 255 }}
+                slotProps={{
+                  htmlInput: {
+                    maxLength: 255,
+                  },
+                }}
               />
 
               {/* Show isActive toggle only when creating new UoM */}

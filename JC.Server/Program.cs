@@ -1,4 +1,5 @@
 using JC.Server.Data;
+using JC.Server.Handlers;
 using JC.Server.Middlewares;
 using JC.Server.Services;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
@@ -177,6 +178,8 @@ try
     });
 
     builder.Services.AddControllers();
+    builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
+    builder.Services.AddProblemDetails();
 
     // Get JWT Settings
     // Priority: Environment Variable (SecretKey) > appsettings
@@ -315,6 +318,8 @@ try
     Log.Information("Building application...");
     var app = builder.Build();
 
+    app.UseExceptionHandler();
+
     // Test SQL Server connection
     Log.Information("Connecting to SQL Server...");
     try
@@ -337,7 +342,6 @@ try
     // Configure static files for SPA
     app.UseDefaultFiles();
     app.UseStaticFiles();
-
 
     // Configure the HTTP request pipeline.
     Log.Information("Configuring HTTP request pipeline...");

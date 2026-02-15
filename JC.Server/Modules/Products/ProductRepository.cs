@@ -15,12 +15,12 @@ namespace JC.Server.Modules.Products
 
         public async Task<IEnumerable<Product>> GetAllAsync()
         {
-            return await _context.Products.ToListAsync();
+            return await _context.Products.Include(p => p.CategoryID).Include(p => p.BaseUomID).ToListAsync();
         }
 
         public async Task<Product?> GetByIdAsync(int id)
         {
-            var product = await _context.Products.FirstOrDefaultAsync(p => p.ProductID == id);
+            var product = await _context.Products.Include(p => p.CategoryID).Include(p => p.BaseUomID).FirstOrDefaultAsync(p => p.ProductID == id);
             return product;
         }
 

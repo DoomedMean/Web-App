@@ -39,49 +39,24 @@ namespace JC.Server.Controllers.Master
         [HttpPost]
         public async Task<IActionResult> Create([FromBody] CreateTransactionTypeDto dto)
         {
-            if (dto == null) return BadRequest();
-
-            try
-            {
-                var created = await _service.CreateAsync(dto);
-                return CreatedAtAction(nameof(GetById), new { id = created.TransactionTypeID }, created);
-            }
-            catch (InvalidOperationException ex)
-            {
-                return BadRequest(new { message = ex.Message });
-            }
+            var created = await _service.CreateAsync(dto);
+            return CreatedAtAction(nameof(GetById), new { id = created.TransactionTypeID }, created);
         }
 
         // PUT: api/TransactionType/{id}
         [HttpPut("{id}")]
         public async Task<IActionResult> Update(int id, [FromBody] UpdateTransactionTypeDto dto)
         {
-            if (dto == null) return BadRequest();
-
-            try
-            {
-                var updated = await _service.UpdateAsync(id, dto);
-                return Ok(updated);
-            }
-            catch (InvalidOperationException ex)
-            {
-                return BadRequest(new { message = ex.Message });
-            }
+            var updated = await _service.UpdateAsync(id, dto);
+            return Ok(updated);
         }
 
         // DELETE: api/TransactionType/{id}
         [HttpDelete("{id}")]
         public async Task<IActionResult> Delete(int id)
         {
-            try
-            {
-                await _service.DeleteAsync(id);
-                return NoContent();
-            }
-            catch (InvalidOperationException ex)
-            {
-                return BadRequest(new { message = ex.Message });
-            }
+            await _service.DeleteAsync(id);
+            return NoContent();
         }
     }
 }

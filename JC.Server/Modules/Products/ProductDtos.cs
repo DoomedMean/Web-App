@@ -7,8 +7,10 @@ namespace JC.Server.Modules.Products
         public int ProductID { get; set; }
         public string ProductCode { get; set; } = null!;
         public string ProductName { get; set; } = null!;
-        public decimal Purchase_Price { get; set; }
-        public decimal Selling_Price { get; set; }
+        public string CategoryCode { get; set; } = null!;
+        public string CategoryName { get; set; } = null!;
+        public string BaseUomCode { get; set; } = null!;
+        public string BaseUomName { get; set; } = null!;
         public string? Description { get; set; }
         public bool IsActive { get; set; }
         public DateTime CreatedAt { get; set; }
@@ -21,8 +23,8 @@ namespace JC.Server.Modules.Products
     {
         public string ProductCode { get; set; } = null!;
         public string ProductName { get; set; } = null!;
-        public decimal Purchase_Price { get; set; }
-        public decimal Selling_Price { get; set; }
+        public string CategoryCode { get; set; } = null!;
+        public string BaseUomCode { get; set; } = null!;
         public string? Description { get; set; }
         public bool IsActive { get; set; } = true;
     }
@@ -31,8 +33,8 @@ namespace JC.Server.Modules.Products
     {
         public string? ProductCode { get; set; }
         public string? ProductName { get; set; }
-        public decimal? Purchase_Price { get; set; }
-        public decimal? Selling_Price { get; set; }
+        public string CategoryCode { get; set; } = null!;
+        public string BaseUomCode { get; set; } = null!;
         public string? Description { get; set; }
         public bool? IsActive { get; set; }
     }

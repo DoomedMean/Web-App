@@ -33,4 +33,7 @@ public partial class Category
     [StringLength(50)]
     [Unicode(false)]
     public string UpdatedBy { get; set; } = null!;
+
+    [InverseProperty("Category")]
+    public virtual ICollection<Product> Products { get; set; } = new List<Product>();
 }

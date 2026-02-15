@@ -1,9 +1,6 @@
 using JC.Server.Models;
 using JC.Server.Services;
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Threading.Tasks;
+using System.ComponentModel.DataAnnotations;
 
 namespace JC.Server.Modules.Locations
 {
@@ -34,8 +31,13 @@ namespace JC.Server.Modules.Locations
 
         public async Task<LocationDto> CreateAsync(CreateLocationDto dto)
         {
+            var locCode = dto.LocationCode.Trim().ToUpperInvariant();
+
+            if (string.IsNullOrWhiteSpace(locCode))
+                throw new ValidationException("Location Code cannot be empty.");
+
             // Validate unique code
-            if (await _repository.ExistsByCodeAsync(dto.LocationCode))
+            if (await _repository.ExistsByCodeAsync(locCode))
             {
                 throw new InvalidOperationException($"Location with code '{dto.LocationCode}' already exists.");
             }
@@ -45,7 +47,7 @@ namespace JC.Server.Modules.Locations
 
             var entity = new Location
             {
-                LocationCode = dto.LocationCode.Trim().ToUpper(),
+                LocationCode = locCode,
                 LocationName = dto.LocationName.Trim(),
                 Description = dto.Description?.Trim(),
                 isActive = dto.IsActive,
@@ -64,19 +66,28 @@ namespace JC.Server.Modules.Locations
             var entity = await _repository.GetByIdAsync(id);
             if (entity == null)
             {
-                throw new InvalidOperationException("Location not found.");
+                throw new KeyNotFoundException("Location not found.");
             }
 
-            // Validate unique code (excluding current record)
-            if (await _repository.ExistsByCodeAsync(dto.LocationCode, id))
+            if(dto.LocationCode != null)
             {
-                throw new InvalidOperationException($"Location with code '{dto.LocationCode}' already exists.");
+                var newLocCode = dto.LocationCode.Trim().ToUpperInvariant();
+
+                if (string.IsNullOrWhiteSpace(newLocCode))
+                    throw new ValidationException("UoM Code cannot be empty.");
+
+                // Validate unique code (excluding current record)
+                if (dto.LocationCode != entity.LocationCode && await _repository.ExistsByCodeAsync(newLocCode, id))
+                {
+                    throw new InvalidOperationException($"Location with code '{dto.LocationCode}' already exists.");
+                }
+
+                entity.LocationCode = newLocCode;
             }
 
             var currentUser = _currentUserService.GetCurrentUserName();
             var now = DateTime.Now;
 
-            entity.LocationCode = dto.LocationCode.Trim().ToUpper();
             entity.LocationName = dto.LocationName.Trim();
             entity.Description = dto.Description?.Trim();
             entity.isActive = dto.IsActive;
@@ -92,7 +103,7 @@ namespace JC.Server.Modules.Locations
             var entity = await _repository.GetByIdAsync(id);
             if (entity == null)
             {
-                throw new InvalidOperationException("Location not found.");
+                throw new KeyNotFoundException("Location not found.");
             }
 
             await _repository.DeleteAsync(id);

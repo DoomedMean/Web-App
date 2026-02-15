@@ -30,6 +30,10 @@ import {
   TableSortLabel,
   FormControlLabel,
   Switch,
+  FormControl,
+  InputLabel,
+  Select,
+  MenuItem,
 } from "@mui/material";
 import {
   Add as AddIcon,
@@ -37,7 +41,7 @@ import {
   Search as SearchIcon,
 } from "@mui/icons-material";
 
-type SortField = "transactionTypeCode" | "transactionTypeName";
+type SortField = "transactionTypeCode" | "transactionTypeName" | "AffectStock";
 type SortDirection = "asc" | "desc";
 
 function TransactionTypeMaster() {
@@ -48,10 +52,12 @@ function TransactionTypeMaster() {
     TransactionType[]
   >([]);
   const [searchTerm, setSearchTerm] = useState("");
+  const [statusFilter, setStatusFilter] = useState<"all" | "yes" | "no">("all");
   const [sortField, setSortField] = useState<SortField>("transactionTypeCode");
   const [sortDirection, setSortDirection] = useState<SortDirection>("asc");
   const [loading, setLoading] = useState(false);
-  const [error, setError] = useState("");
+  const [pageError, setPageError] = useState("");
+  const [modalError, setModalError] = useState("");
   const [showModal, setShowModal] = useState(false);
   const [editingTransactionType, setEditingTransactionType] =
     useState<TransactionType | null>(null);
@@ -83,6 +89,12 @@ function TransactionTypeMaster() {
       );
     }
 
+    if (statusFilter === "yes") {
+      filtered = filtered.filter((uom) => uom.affectStock);
+    } else if (statusFilter === "no") {
+      filtered = filtered.filter((uom) => !uom.affectStock);
+    }
+
     filtered = [...filtered].sort((a, b) => {
       let compareResult = 0;
 
@@ -94,13 +106,16 @@ function TransactionTypeMaster() {
         compareResult = a.transactionTypeName.localeCompare(
           b.transactionTypeName,
         );
+      } else if (sortField === "AffectStock") {
+        compareResult =
+          a.affectStock === b.affectStock ? 0 : a.affectStock ? -1 : 1;
       }
 
       return sortDirection === "asc" ? compareResult : -compareResult;
     });
 
     setFilteredTransactionTypes(filtered);
-  }, [searchTerm, sortField, sortDirection, transactionTypes]);
+  }, [searchTerm, statusFilter, sortField, sortDirection, transactionTypes]);
 
   const handleSort = (field: SortField) => {
     if (sortField === field) {
@@ -113,14 +128,14 @@ function TransactionTypeMaster() {
 
   const loadTransactionTypes = async () => {
     setLoading(true);
-    setError("");
+    setPageError("");
     try {
       const data = await transactionTypeAPI.getAll();
       setTransactionTypes(data);
       setFilteredTransactionTypes(data);
     } catch (err) {
       const error = err as { response?: { data?: { message?: string } } };
-      setError(
+      setPageError(
         error.response?.data?.message || "Failed to load transaction types",
       );
     } finally {
@@ -136,6 +151,7 @@ function TransactionTypeMaster() {
       description: "",
       affectStock: false,
     });
+    setModalError("");
     setShowModal(true);
   };
 
@@ -147,6 +163,7 @@ function TransactionTypeMaster() {
       description: transactionType.description || "",
       affectStock: transactionType.affectStock,
     });
+    setModalError("");
     setShowModal(true);
   };
 
@@ -167,22 +184,37 @@ function TransactionTypeMaster() {
         await transactionTypeAPI.create(transactionTypeData);
       }
       setShowModal(false);
-      setError("");
       await loadTransactionTypes();
-    } catch (err) {
-      const error = err as {
-        response?: { status?: number; data?: { message?: string } };
-      };
-      if (error.response?.status === 409) {
-        const errorMessage =
-          error.response?.data?.message ||
-          "Transaction type code already exists";
-        setError(errorMessage);
-      } else if (error.response?.status === 404) {
-        setError("Transaction type not found");
+    } catch (error: any) {
+      if (error.isAxiosError) {
+        if (error.response?.status === 400) {
+          const validationErrors = error.response?.data?.errors as
+            | Record<string, string[]>
+            | undefined;
+          if (validationErrors) {
+            const firstError =
+              validationErrors && Object.values(validationErrors).length > 0
+                ? Object.values(validationErrors)[0][0]
+                : "Invalid input data";
+            setModalError(firstError || "Invalid input data");
+          } else {
+            setModalError(error.response?.data?.message || "Bad request");
+          }
+        } else if (error.response?.status === 409) {
+          const errorMessage =
+            error.response?.data?.message ||
+            "Transaction type code already exists";
+          setModalError(errorMessage);
+        } else if (error.response?.status === 404) {
+          setModalError("Transaction type not found");
+        } else {
+          setModalError(
+            error.response?.data?.message || "Failed to save transaction type",
+          );
+        }
       } else {
-        setError(
-          error.response?.data?.message || "Failed to save transaction type",
+        setModalError(
+          "Unexpected error occurred. Please contact IT Administrator.",
         );
       }
     }
@@ -213,24 +245,48 @@ function TransactionTypeMaster() {
             Create Transaction Type
           </Button>
         </Toolbar>
-        {error && (
+        {pageError && (
           <Alert severity="error" sx={{ mt: 2, mb: 2 }}>
-            {error}
+            {pageError}
           </Alert>
         )}
 
-        <Box sx={{ mb: 3 }}>
+        <Box
+          sx={{
+            display: "flex",
+            gap: 2,
+            mb: 3,
+            flexDirection: { xs: "column", sm: "row" },
+          }}
+        >
           <TextField
             fullWidth
             placeholder="Search by code or name..."
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
-            InputProps={{
-              startAdornment: (
-                <SearchIcon sx={{ mr: 1, color: "action.active" }} />
-              ),
+            slotProps={{
+              input: {
+                startAdornment: (
+                  <SearchIcon sx={{ mr: 1, color: "action.active" }} />
+                ),
+              },
             }}
+            sx={{ flex: 1 }}
           />
+          <FormControl sx={{ minWidth: 150 }}>
+            <InputLabel>Affect Stock</InputLabel>
+            <Select
+              value={statusFilter}
+              label="Affect Stock"
+              onChange={(e) =>
+                setStatusFilter(e.target.value as "all" | "yes" | "no")
+              }
+            >
+              <MenuItem value="all">All</MenuItem>
+              <MenuItem value="yes">Yes</MenuItem>
+              <MenuItem value="no">No</MenuItem>
+            </Select>
+          </FormControl>
         </Box>
         {loading ? (
           <Box
@@ -278,7 +334,17 @@ function TransactionTypeMaster() {
                         Name
                       </TableSortLabel>
                     </TableCell>
-                    <TableCell>Affect Stock</TableCell>
+                    <TableCell>
+                      <TableSortLabel
+                        active={sortField === "AffectStock"}
+                        direction={
+                          sortField === "AffectStock" ? sortDirection : "asc"
+                        }
+                        onClick={() => handleSort("AffectStock")}
+                      >
+                        Affect Stock
+                      </TableSortLabel>
+                    </TableCell>
                     {isAdmin && <TableCell align="right">Actions</TableCell>}
                   </TableRow>
                 </TableHead>
@@ -395,6 +461,11 @@ function TransactionTypeMaster() {
         </DialogTitle>
         <form onSubmit={handleSubmit}>
           <DialogContent>
+            {modalError && (
+              <Alert severity="error" sx={{ mt: 2, mb: 2 }}>
+                {modalError}
+              </Alert>
+            )}
             <Stack spacing={3}>
               <TextField
                 label="Code"
@@ -407,7 +478,13 @@ function TransactionTypeMaster() {
                 }
                 required
                 fullWidth
-                inputProps={{ maxLength: 10 }}
+                slotProps={{
+                  htmlInput: {
+                    pattern: ".*\\S.*",
+                    title: "Code cannot be empty",
+                    maxLength: 10,
+                  },
+                }}
               />
               <TextField
                 label="Name"
@@ -420,7 +497,11 @@ function TransactionTypeMaster() {
                 }
                 required
                 fullWidth
-                inputProps={{ maxLength: 30 }}
+                slotProps={{
+                  htmlInput: {
+                    maxLength: 30,
+                  },
+                }}
               />
               <TextField
                 label="Description"
@@ -431,7 +512,11 @@ function TransactionTypeMaster() {
                 fullWidth
                 multiline
                 rows={3}
-                inputProps={{ maxLength: 255 }}
+                slotProps={{
+                  htmlInput: {
+                    maxLength: 255,
+                  },
+                }}
               />
 
               <FormControlLabel

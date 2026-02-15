@@ -1,5 +1,6 @@
 ﻿using JC.Server.Models;
 using JC.Server.Services;
+using System.ComponentModel.DataAnnotations;
 
 namespace JC.Server.Modules.UoMs
 {
@@ -29,12 +30,15 @@ namespace JC.Server.Modules.UoMs
 
         public async Task<UoMDto> CreateAsync(CreateUoMDto dto)
         {
-            var uomCode = dto.UomCode.Trim().ToUpperInvariant();
+            var uomCode = dto.UomCode?.Trim().ToUpperInvariant();
+
+            if (string.IsNullOrWhiteSpace(uomCode))
+                throw new ValidationException("UoM Code cannot be empty.");
 
             // Check if UOM code already exists
             if (await _repo.ExistsByCodeAsync(uomCode))
             {
-                throw new InvalidOperationException($"UOM code '{uomCode}' already exists");
+                throw new InvalidOperationException($"UoM code '{uomCode}' already exists");
             }
 
             var now = DateTime.UtcNow;
@@ -60,15 +64,19 @@ namespace JC.Server.Modules.UoMs
         public async Task UpdateAsync(int id, UpdateUoMDto dto)
         {
             var uom = await _repo.GetByIdAsync(id);
-            if (uom == null) throw new KeyNotFoundException("UOM not found");
+            if (uom == null) throw new KeyNotFoundException("UoM not found");
 
-            // Check if the new UOM code already exists (excluding current UOM)
+            // Check if the new UoM code already exists (excluding current UoM)
             if (dto.UomCode != null)
             {
-                var newUomCode = dto.UomCode.Trim().ToUpperInvariant();
+                var newUomCode = dto.UomCode?.Trim().ToUpperInvariant();
+
+                if (string.IsNullOrWhiteSpace(newUomCode))
+                    throw new ValidationException("UoM Code cannot be empty.");
+
                 if (newUomCode != uom.UomCode && await _repo.ExistsByCodeAsync(newUomCode, id))
                 {
-                    throw new InvalidOperationException($"UOM code '{newUomCode}' already exists");
+                    throw new InvalidOperationException($"UoM code '{newUomCode}' already exists");
                 }
                 uom.UomCode = newUomCode;
             }
@@ -85,7 +93,7 @@ namespace JC.Server.Modules.UoMs
         public async Task DeleteAsync(int id)
         {
             var uom = await _repo.GetByIdAsync(id);
-            if (uom == null) throw new KeyNotFoundException("UOM not found");
+            if (uom == null) throw new KeyNotFoundException("UoM not found");
 
             await _repo.DeleteAsync(id);
         }

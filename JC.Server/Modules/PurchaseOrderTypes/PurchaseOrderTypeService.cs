@@ -1,9 +1,7 @@
 using JC.Server.Models;
 using JC.Server.Services;
 using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Threading.Tasks;
+using System.ComponentModel.DataAnnotations;
 
 namespace JC.Server.Modules.PurchaseOrderTypes
 {
@@ -34,8 +32,13 @@ namespace JC.Server.Modules.PurchaseOrderTypes
 
         public async Task<PurchaseOrderTypeDto> CreateAsync(CreatePurchaseOrderTypeDto dto)
         {
+            var poTypeCode = dto.PurchaseOrderTypeCode.Trim().ToUpperInvariant();
+
+            if (string.IsNullOrWhiteSpace(poTypeCode))
+                throw new ValidationException("Purchase Order Type Code cannot be empty.");
+
             // Validate unique code
-            if (await _repository.ExistsByCodeAsync(dto.PurchaseOrderTypeCode))
+            if (await _repository.ExistsByCodeAsync(poTypeCode))
             {
                 throw new InvalidOperationException($"Purchase Order Type with code '{dto.PurchaseOrderTypeCode}' already exists.");
             }
@@ -45,7 +48,7 @@ namespace JC.Server.Modules.PurchaseOrderTypes
 
             var entity = new PurchaseOrderType
             {
-                PurchaseOrderTypeCode = dto.PurchaseOrderTypeCode.Trim().ToUpper(),
+                PurchaseOrderTypeCode = poTypeCode,
                 PurchaseOrderTypeName = dto.PurchaseOrderTypeName.Trim(),
                 Description = dto.Description?.Trim(),
                 IsActive = dto.IsActive,
@@ -65,16 +68,24 @@ namespace JC.Server.Modules.PurchaseOrderTypes
                 throw new InvalidOperationException("Purchase Order Type not found.");
             }
 
-            // Validate unique code (excluding current record)
-            if (await _repository.ExistsByCodeAsync(dto.PurchaseOrderTypeCode, id))
+            if(dto.PurchaseOrderTypeCode != null)
             {
-                throw new InvalidOperationException($"Purchase Order Type with code '{dto.PurchaseOrderTypeCode}' already exists.");
+                var newPOTypeCode = dto.PurchaseOrderTypeCode.Trim().ToUpperInvariant();
+
+                if (string.IsNullOrWhiteSpace(newPOTypeCode))
+                    throw new ValidationException("Purchase Order Code cannot be empty.");
+
+                // Validate unique code (excluding current record)
+                if (newPOTypeCode != entity.PurchaseOrderTypeCode && await _repository.ExistsByCodeAsync(newPOTypeCode, id))
+                {
+                    throw new InvalidOperationException($"Purchase Order Type with code '{dto.PurchaseOrderTypeCode}' already exists.");
+                }
+                entity.PurchaseOrderTypeCode = newPOTypeCode;
             }
 
             var currentUser = _currentUserService.GetCurrentUserName();
             var now = DateTime.Now;
 
-            entity.PurchaseOrderTypeCode = dto.PurchaseOrderTypeCode.Trim().ToUpper();
             entity.PurchaseOrderTypeName = dto.PurchaseOrderTypeName.Trim();
             entity.Description = dto.Description?.Trim();
             entity.IsActive = dto.IsActive;
@@ -90,7 +101,7 @@ namespace JC.Server.Modules.PurchaseOrderTypes
             var entity = await _repository.GetByIdAsync(id);
             if (entity == null)
             {
-                throw new InvalidOperationException("Purchase Order Type not found.");
+                throw new KeyNotFoundException("Purchase Order Type not found.");
             }
 
             await _repository.DeleteAsync(id);

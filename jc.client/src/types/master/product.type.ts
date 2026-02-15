@@ -2,8 +2,10 @@ export interface Product {
   productID: number;
   productCode: string;
   productName: string;
-  BaseUomID: number;
-  BaseUomName: string;
+  baseUomID: number;
+  baseUomName: string;
+  categoryID: number;
+  categoryName: string;
   uomConversions?: { uom: string; factor: number }[];
   description?: string;
   isActive: boolean;
@@ -15,7 +17,7 @@ export type ProductUOM = {
   productName: string;
   uomID: number;
   uomName: string;
-  ConversionFactor: number;
+  conversionFactor: number;
   purchase_price: number;
   selling_price: number;
 }

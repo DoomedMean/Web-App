@@ -19,6 +19,7 @@ namespace JC.Server.Modules.TransactionTypes
     {
         public string TransactionTypeCode { get; set; } = null!;
         public string TransactionTypeName { get; set; } = null!;
+        public string? Description { get; set; }
         public bool AffectStock { get; set; }
     }
 

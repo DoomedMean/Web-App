@@ -1,5 +1,7 @@
 ﻿using JC.Server.Models;
 using JC.Server.Services;
+using System;
+using System.ComponentModel.DataAnnotations;
 
 namespace JC.Server.Modules.Products
 {
@@ -30,7 +32,10 @@ namespace JC.Server.Modules.Products
         public async Task<ProductDto> CreateAsync(CreateProductDto dto)
         {
             var productCode = dto.ProductCode.Trim().ToUpperInvariant();
-            
+
+            if (string.IsNullOrWhiteSpace(productCode))
+                throw new ValidationException("Purchase Order Type Code cannot be empty.");
+
             // Check if product code already exists
             if (await _repo.ExistsByCodeAsync(productCode))
             {
@@ -66,6 +71,10 @@ namespace JC.Server.Modules.Products
             if (dto.ProductCode != null)
             {
                 var newProductCode = dto.ProductCode.Trim().ToUpperInvariant();
+
+                if (string.IsNullOrWhiteSpace(newProductCode))
+                    throw new ValidationException("Purchase Order Code cannot be empty.");
+
                 if (newProductCode != product.ProductCode && await _repo.ExistsByCodeAsync(newProductCode, id))
                 {
                     throw new InvalidOperationException($"Product code '{newProductCode}' already exists");
@@ -97,6 +106,10 @@ namespace JC.Server.Modules.Products
                 ProductID = p.ProductID,
                 ProductCode = p.ProductCode,
                 ProductName = p.ProductName,
+                CategoryCode = p.Category.CategoryCode,
+                CategoryName = p.Category.CategoryName,
+                BaseUomCode = p.BaseUom.UomCode,
+                BaseUomName = p.BaseUom.UomName,
                 Description = p.Description,
                 IsActive = p.isActive,
                 CreatedAt = p.CreatedAt,

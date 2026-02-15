@@ -56,7 +56,8 @@ function LocationMaster() {
   const [sortField, setSortField] = useState<SortField>("locationCode");
   const [sortDirection, setSortDirection] = useState<SortDirection>("asc");
   const [loading, setLoading] = useState(false);
-  const [error, setError] = useState("");
+  const [pageError, setPageError] = useState("");
+  const [modalError, setModalError] = useState("");
   const [showModal, setShowModal] = useState(false);
   const [editingLocation, setEditingLocation] = useState<Location | null>(null);
   const [formData, setFormData] = useState({
@@ -117,14 +118,14 @@ function LocationMaster() {
 
   const loadLocations = async () => {
     setLoading(true);
-    setError("");
+    setPageError("");
     try {
       const data = await locationAPI.getAll();
       setLocations(data);
       setFilteredLocations(data);
     } catch (err) {
       const error = err as { response?: { data?: { message?: string } } };
-      setError(error.response?.data?.message || "Failed to load locations");
+      setPageError(error.response?.data?.message || "Failed to load locations");
     } finally {
       setLoading(false);
     }
@@ -138,6 +139,7 @@ function LocationMaster() {
       description: "",
       isActive: true,
     });
+    setModalError("");
     setShowModal(true);
   };
 
@@ -149,6 +151,7 @@ function LocationMaster() {
       description: location.description || "",
       isActive: location.isActive,
     });
+    setModalError("");
     setShowModal(true);
   };
 
@@ -163,7 +166,7 @@ function LocationMaster() {
         description: location.description,
         isActive: !location.isActive,
       });
-      setError("");
+      setPageError("");
       await loadLocations();
     } catch (err) {
       const error = err as {
@@ -172,11 +175,11 @@ function LocationMaster() {
       if (error.response?.status === 409) {
         const errorMessage =
           error.response?.data?.message || "Location code already exists";
-        setError(errorMessage);
+        setPageError(errorMessage);
       } else if (error.response?.status === 404) {
-        setError("Location not found");
+        setPageError("Location not found");
       } else {
-        setError(
+        setPageError(
           error.response?.data?.message || `Failed to ${action} location`,
         );
       }
@@ -186,20 +189,44 @@ function LocationMaster() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     try {
-      const user = JSON.parse(localStorage.getItem("user") || "{}");
-      const locationData = {
-        ...formData,
-        updatedBy: user.userName || "system",
-      };
       if (editingLocation?.locationID) {
-        await locationAPI.update(editingLocation.locationID, locationData);
+        await locationAPI.update(editingLocation.locationID, formData);
       } else {
-        await locationAPI.create(locationData);
+        await locationAPI.create(formData);
       }
       setShowModal(false);
       await loadLocations();
-    } catch {
-      setError("Failed to save location");
+    } catch (error: any) {
+      if (error.isAxiosError) {
+        if (error.response?.status === 400) {
+          const validationErrors = error.response?.data?.errors as
+            | Record<string, string[]>
+            | undefined;
+          if (validationErrors) {
+            const firstError =
+              validationErrors && Object.values(validationErrors).length > 0
+                ? Object.values(validationErrors)[0][0]
+                : "Invalid input data";
+            setModalError(firstError || "Invalid input data");
+          } else {
+            setModalError(error.response?.data?.message || "Bad request");
+          }
+        } else if (error.response?.status === 409) {
+          const errorMessage =
+            error.response?.data?.message || "Location code already exists";
+          setModalError(errorMessage);
+        } else if (error.response?.status === 404) {
+          setModalError("Location code not found");
+        } else {
+          setModalError(
+            error.response?.data?.message || "Failed to save location",
+          );
+        }
+      } else {
+        setModalError(
+          "Unexpected error occurred. Please contact IT Administrator.",
+        );
+      }
     }
   };
 
@@ -228,9 +255,9 @@ function LocationMaster() {
             Create Location
           </Button>
         </Toolbar>
-        {error && (
+        {pageError && (
           <Alert severity="error" sx={{ mt: 2, mb: 2 }}>
-            {error}
+            {pageError}
           </Alert>
         )}
 
@@ -247,10 +274,12 @@ function LocationMaster() {
             placeholder="Search by code or name..."
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
-            InputProps={{
-              startAdornment: (
-                <SearchIcon sx={{ mr: 1, color: "action.active" }} />
-              ),
+            slotProps={{
+              input: {
+                startAdornment: (
+                  <SearchIcon sx={{ mr: 1, color: "action.active" }} />
+                ),
+              },
             }}
             sx={{ flex: 1 }}
           />
@@ -471,6 +500,11 @@ function LocationMaster() {
         </DialogTitle>
         <form onSubmit={handleSubmit}>
           <DialogContent>
+            {modalError && (
+              <Alert severity="error" sx={{ mt: 2, mb: 2 }}>
+                {modalError}
+              </Alert>
+            )}
             <Stack spacing={3}>
               <TextField
                 label="Code"
@@ -480,7 +514,13 @@ function LocationMaster() {
                 }
                 required
                 fullWidth
-                inputProps={{ maxLength: 10 }}
+                slotProps={{
+                  htmlInput: {
+                    pattern: ".*\\S.*",
+                    title: "Code cannot be empty",
+                    maxLength: 10,
+                  },
+                }}
               />
               <TextField
                 label="Name"
@@ -490,7 +530,11 @@ function LocationMaster() {
                 }
                 required
                 fullWidth
-                inputProps={{ maxLength: 100 }}
+                slotProps={{
+                  htmlInput: {
+                    maxLength: 100,
+                  },
+                }}
               />
               <TextField
                 label="Description"
@@ -501,7 +545,11 @@ function LocationMaster() {
                 multiline
                 rows={3}
                 fullWidth
-                inputProps={{ maxLength: 255 }}
+                slotProps={{
+                  htmlInput: {
+                    maxLength: 255,
+                  },
+                }}
               />
 
               {/* Show isActive toggle only when creating new location */}

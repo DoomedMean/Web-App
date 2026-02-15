@@ -62,7 +62,8 @@ function PurchaseOrderTypeMaster() {
   );
   const [sortDirection, setSortDirection] = useState<SortDirection>("asc");
   const [loading, setLoading] = useState(false);
-  const [error, setError] = useState("");
+  const [pageError, setPageError] = useState("");
+  const [modalError, setModalError] = useState("");
   const [showModal, setShowModal] = useState(false);
   const [editingPurchaseOrderType, setEditingPurchaseOrderType] =
     useState<PurchaseOrderType | null>(null);
@@ -132,14 +133,14 @@ function PurchaseOrderTypeMaster() {
 
   const loadPurchaseOrderTypes = async () => {
     setLoading(true);
-    setError("");
+    setPageError("");
     try {
       const data = await purchaseOrderTypeAPI.getAll();
       setPurchaseOrderTypes(data);
       setFilteredPurchaseOrderTypes(data);
     } catch (err) {
       const error = err as { response?: { data?: { message?: string } } };
-      setError(
+      setPageError(
         error.response?.data?.message || "Failed to load purchase order types",
       );
     } finally {
@@ -155,6 +156,7 @@ function PurchaseOrderTypeMaster() {
       description: "",
       isActive: true,
     });
+    setModalError("");
     setShowModal(true);
   };
 
@@ -166,6 +168,7 @@ function PurchaseOrderTypeMaster() {
       description: purchaseOrderType.description || "",
       isActive: purchaseOrderType.isActive,
     });
+    setModalError("");
     setShowModal(true);
   };
 
@@ -183,7 +186,7 @@ function PurchaseOrderTypeMaster() {
         description: purchaseOrderType.description,
         isActive: !purchaseOrderType.isActive,
       });
-      setError("");
+      setPageError("");
       await loadPurchaseOrderTypes();
     } catch (err) {
       const error = err as {
@@ -193,11 +196,11 @@ function PurchaseOrderTypeMaster() {
         const errorMessage =
           error.response?.data?.message ||
           "Purchase order type code already exists";
-        setError(errorMessage);
+        setPageError(errorMessage);
       } else if (error.response?.status === 404) {
-        setError("Purchase order type not found");
+        setPageError("Purchase order type not found");
       } else {
-        setError(
+        setPageError(
           error.response?.data?.message ||
             `Failed to ${action} purchase order type`,
         );
@@ -208,23 +211,49 @@ function PurchaseOrderTypeMaster() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     try {
-      const user = JSON.parse(localStorage.getItem("user") || "{}");
-      const purchaseOrderTypeData = {
-        ...formData,
-        updatedBy: user.userName || "system",
-      };
       if (editingPurchaseOrderType?.purchaseOrderTypeID) {
         await purchaseOrderTypeAPI.update(
           editingPurchaseOrderType.purchaseOrderTypeID,
-          purchaseOrderTypeData,
+          formData,
         );
       } else {
-        await purchaseOrderTypeAPI.create(purchaseOrderTypeData);
+        await purchaseOrderTypeAPI.create(formData);
       }
       setShowModal(false);
       await loadPurchaseOrderTypes();
-    } catch {
-      setError("Failed to save purchase order type");
+    } catch (error: any) {
+      if (error.isAxiosError) {
+        if (error.response?.status === 400) {
+          const validationErrors = error.response?.data?.errors as
+            | Record<string, string[]>
+            | undefined;
+          if (validationErrors) {
+            const firstError =
+              validationErrors && Object.values(validationErrors).length > 0
+                ? Object.values(validationErrors)[0][0]
+                : "Invalid input data";
+            setModalError(firstError || "Invalid input data");
+          } else {
+            setModalError(error.response?.data?.message || "Bad request");
+          }
+        } else if (error.response?.status === 409) {
+          const errorMessage =
+            error.response?.data?.message ||
+            "Purchase order type code already exists";
+          setModalError(errorMessage);
+        } else if (error.response?.status === 404) {
+          setModalError("Purchase order type not found");
+        } else {
+          setModalError(
+            error.response?.data?.message ||
+              "Failed to save purchase order type",
+          );
+        }
+      } else {
+        setModalError(
+          "Unexpected error occurred. Please contact IT Administrator.",
+        );
+      }
     }
   };
 
@@ -253,9 +282,9 @@ function PurchaseOrderTypeMaster() {
             Create Purchase Order Type
           </Button>
         </Toolbar>
-        {error && (
+        {pageError && (
           <Alert severity="error" sx={{ mt: 2, mb: 2 }}>
-            {error}
+            {pageError}
           </Alert>
         )}
 
@@ -272,10 +301,12 @@ function PurchaseOrderTypeMaster() {
             placeholder="Search by code or name..."
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
-            InputProps={{
-              startAdornment: (
-                <SearchIcon sx={{ mr: 1, color: "action.active" }} />
-              ),
+            slotProps={{
+              input: {
+                startAdornment: (
+                  <SearchIcon sx={{ mr: 1, color: "action.active" }} />
+                ),
+              },
             }}
             sx={{ flex: 1 }}
           />
@@ -504,6 +535,11 @@ function PurchaseOrderTypeMaster() {
         </DialogTitle>
         <form onSubmit={handleSubmit}>
           <DialogContent>
+            {modalError && (
+              <Alert severity="error" sx={{ mt: 2, mb: 2 }}>
+                {modalError}
+              </Alert>
+            )}
             <Stack spacing={3}>
               <TextField
                 label="Code"

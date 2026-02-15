@@ -1,3 +1,5 @@
+using System.ComponentModel.DataAnnotations;
+
 namespace JC.Server.Modules.UoMs
 {
     public class UoMDto

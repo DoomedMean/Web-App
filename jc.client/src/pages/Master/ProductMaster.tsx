@@ -1,6 +1,11 @@
 import { useState, useEffect } from "react";
-import type { Product, UoM, ProductUOM } from "../../types/master/index";
-import { productAPI, uomAPI } from "../../services/master/api";
+import type {
+  Product,
+  UoM,
+  ProductUOM,
+  Category,
+} from "../../types/master/index";
+import { productAPI, uomAPI, categoryAPI } from "../../services/master/api";
 import {
   Box,
   Container,
@@ -43,11 +48,17 @@ import {
   CheckCircle as ActivateIcon,
 } from "@mui/icons-material";
 
-type SortField = "productName" | "productCode" | "status";
+type SortField =
+  | "productName"
+  | "productCode"
+  | "category"
+  | "baseUom"
+  | "status";
 type SortDirection = "asc" | "desc";
 
 function ProductMaster() {
   const [products, setProducts] = useState<Product[]>([]);
+  const [categories, setCategories] = useState<Category[]>([]);
   const [uoms, setUoms] = useState<UoM[]>([]);
   const [productUOMs, setProductUOMs] = useState<ProductUOM[]>([]);
   const [filteredProducts, setFilteredProducts] = useState<Product[]>([]);
@@ -58,14 +69,16 @@ function ProductMaster() {
   const [sortField, setSortField] = useState<SortField>("productName");
   const [sortDirection, setSortDirection] = useState<SortDirection>("asc");
   const [loading, setLoading] = useState(false);
-  const [error, setError] = useState("");
+  const [pageError, setPageError] = useState("");
+  const [modalError, setModalError] = useState("");
   const [success, setSuccess] = useState("");
   const [showModal, setShowModal] = useState(false);
   const [editingProduct, setEditingProduct] = useState<Product | null>(null);
   const [formData, setFormData] = useState({
     productCode: "",
     productName: "",
-    BaseUomID: -1,
+    baseUomCode: -1,
+    categoryCode: -1,
     description: "",
     isActive: true,
   });
@@ -108,6 +121,10 @@ function ProductMaster() {
         compareResult = a.productCode.localeCompare(b.productCode);
       } else if (sortField === "status") {
         compareResult = a.isActive === b.isActive ? 0 : a.isActive ? -1 : 1;
+      } else if (sortField === "category") {
+        compareResult = a.categoryName.localeCompare(b.categoryName);
+      } else if (sortField === "baseUom") {
+        compareResult = a.baseUomName.localeCompare(b.baseUomName);
       }
 
       return sortDirection === "asc" ? compareResult : -compareResult;
@@ -127,13 +144,13 @@ function ProductMaster() {
 
   const loadProducts = async () => {
     setLoading(true);
-    setError("");
+    setPageError("");
     try {
       const data = await productAPI.getAll();
       setProducts(data);
       setFilteredProducts(data);
     } catch (err: any) {
-      setError(err.response?.data?.message || "Failed to load products");
+      setPageError(err.response?.data?.message || "Failed to load products");
       if (import.meta.env.DEV) {
         console.error(err);
       }
@@ -144,12 +161,28 @@ function ProductMaster() {
 
   const loadUOMs = async () => {
     setLoading(true);
-    setError("");
+    setPageError("");
     try {
       const data = await uomAPI.getAll();
       setUoms(data);
     } catch (err: any) {
-      setError(err.response?.data?.message || "Failed to load UOMs");
+      setPageError(err.response?.data?.message || "Failed to load UOMs");
+      if (import.meta.env.DEV) {
+        console.error(err);
+      }
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const loadCategories = async () => {
+    setLoading(true);
+    setPageError("");
+    try {
+      const data = await categoryAPI.getAll();
+      setCategories(data);
+    } catch (err: any) {
+      setPageError(err.response?.data?.message || "Failed to load categories");
       if (import.meta.env.DEV) {
         console.error(err);
       }
@@ -163,11 +196,14 @@ function ProductMaster() {
     setFormData({
       productCode: "",
       productName: "",
-      BaseUomID: -1,
+      baseUomCode: -1,
       description: "",
+      categoryCode: -1,
       isActive: true,
     });
     loadUOMs();
+    loadCategories();
+    setModalError("");
     setShowModal(true);
   };
 
@@ -176,30 +212,33 @@ function ProductMaster() {
     setFormData({
       productCode: product.productCode,
       productName: product.productName,
-      BaseUomID: product.BaseUomID,
+      baseUomCode: product.baseUomID,
       description: product.description || "",
+      categoryCode: product.categoryID || -1,
       isActive: product.isActive,
     });
     const existingUOMs: ProductUOM[] =
       product.productUOMs?.map((u) => ({ ...u })) || [];
 
     // Ensure Base UOM is included
-    if (!existingUOMs.some((u) => u.uomID === product.BaseUomID)) {
-      const base = uoms.find((u) => u.uomID === product.BaseUomID);
+    if (!existingUOMs.some((u) => u.uomID === product.baseUomID)) {
+      const base = uoms.find((u) => u.uomID === product.baseUomID);
       if (base) {
         existingUOMs.unshift({
           uomID: base.uomID,
           uomName: base.uomName,
           productID: product.productID,
           productName: product.productName,
-          ConversionFactor: 1,
+          conversionFactor: 1,
           purchase_price: 0,
           selling_price: 0,
         });
       }
     }
     loadUOMs();
+    loadCategories();
     setProductUOMs(existingUOMs);
+    setModalError("");
     setShowModal(true);
   };
 
@@ -211,23 +250,25 @@ function ProductMaster() {
       await productAPI.update(product.productID, {
         productCode: product.productCode,
         productName: product.productName,
-        BaseUomID: product.BaseUomID,
+        baseUomID: product.baseUomID,
         description: product.description,
         isActive: !product.isActive,
       });
       setSuccess(`Product ${action}d successfully`);
-      setError("");
+      setPageError("");
       await loadProducts();
     } catch (err: any) {
       // Handle specific error status codes
       if (err.response?.status === 409) {
         const errorMessage =
           err.response?.data?.message || "Product code already exists";
-        setError(errorMessage);
+        setPageError(errorMessage);
       } else if (err.response?.status === 404) {
-        setError("Product not found");
+        setPageError("Product not found");
       } else {
-        setError(err.response?.data?.message || `Failed to ${action} product`);
+        setPageError(
+          err.response?.data?.message || `Failed to ${action} product`,
+        );
       }
       if (import.meta.env.DEV) {
         console.error(err);
@@ -237,21 +278,21 @@ function ProductMaster() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (formData.BaseUomID <= 0) {
-      setError("Base UOM must be selected");
+    if (formData.baseUomCode <= 0) {
+      setModalError("Base UOM must be selected");
       return;
     }
 
     let finalUOMs = [...productUOMs];
-    if (!finalUOMs.some((u) => u.uomID === formData.BaseUomID)) {
-      const base = uoms.find((u) => u.uomID === formData.BaseUomID);
+    if (!finalUOMs.some((u) => u.uomID === formData.baseUomCode)) {
+      const base = uoms.find((u) => u.uomID === formData.baseUomCode);
       if (base) {
         finalUOMs.unshift({
           uomID: base.uomID,
           uomName: base.uomName,
           productID: editingProduct?.productID || -1,
           productName: formData.productName,
-          ConversionFactor: 1,
+          conversionFactor: 1,
           purchase_price: 0,
           selling_price: 0,
         });
@@ -259,13 +300,13 @@ function ProductMaster() {
     }
 
     // Filter out incomplete UOM entries
-    finalUOMs = finalUOMs.filter((u) => u.uomID > 0 && u.ConversionFactor > 0);
+    finalUOMs = finalUOMs.filter((u) => u.uomID > 0 && u.conversionFactor > 0);
 
     if (finalUOMs.length === 0) {
-      setError("At least one valid UOM must be added with prices");
+      setModalError("At least one valid UOM must be added with prices");
       return;
     }
-    setError("");
+    setModalError("");
     setSuccess("");
 
     try {
@@ -279,24 +320,41 @@ function ProductMaster() {
         setSuccess("Product updated successfully");
       } else {
         await productAPI.create(productData);
-        setSuccess("Product created successfully");
+        setSuccess("Product added successfully");
       }
 
       setShowModal(false);
       await loadProducts();
-    } catch (err: any) {
-      // Handle specific error status codes
-      if (err.response?.status === 409) {
-        const errorMessage =
-          err.response?.data?.message || "Product code already exists";
-        setError(errorMessage);
-      } else if (err.response?.status === 404) {
-        setError("Product not found");
+    } catch (error: any) {
+      if (error.isAxiosError) {
+        if (error.response?.status === 400) {
+          const validationErrors = error.response?.data?.errors as
+            | Record<string, string[]>
+            | undefined;
+          if (validationErrors) {
+            const firstError =
+              validationErrors && Object.values(validationErrors).length > 0
+                ? Object.values(validationErrors)[0][0]
+                : "Invalid input data";
+            setModalError(firstError || "Invalid input data");
+          } else {
+            setModalError(error.response?.data?.message || "Bad request");
+          }
+        } else if (error.response?.status === 409) {
+          const errorMessage =
+            error.response?.data?.message || "Product code already exists";
+          setModalError(errorMessage);
+        } else if (error.response?.status === 404) {
+          setModalError("Product code not found");
+        } else {
+          setModalError(
+            error.response?.data?.message || "Failed to save product",
+          );
+        }
       } else {
-        setError(err.response?.data?.message || "Failed to save product");
-      }
-      if (import.meta.env.DEV) {
-        console.error(err);
+        setModalError(
+          "Unexpected error occurred. Please contact IT Administrator.",
+        );
       }
     }
   };
@@ -327,13 +385,13 @@ function ProductMaster() {
           </Button>
         </Toolbar>
 
-        {error && (
+        {pageError && (
           <Alert
             severity="error"
             sx={{ mt: 2, mb: 2 }}
-            onClose={() => setError("")}
+            onClose={() => setPageError("")}
           >
-            {error}
+            {pageError}
           </Alert>
         )}
         {success && (
@@ -356,13 +414,15 @@ function ProductMaster() {
         >
           <TextField
             fullWidth
-            placeholder="Search by product name, or code..."
+            placeholder="Search by code or name..."
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
-            InputProps={{
-              startAdornment: (
-                <SearchIcon sx={{ mr: 1, color: "action.active" }} />
-              ),
+            slotProps={{
+              input: {
+                startAdornment: (
+                  <SearchIcon sx={{ mr: 1, color: "action.active" }} />
+                ),
+              },
             }}
             sx={{ flex: 1 }}
           />
@@ -428,6 +488,28 @@ function ProductMaster() {
                     </TableCell>
                     <TableCell>
                       <TableSortLabel
+                        active={sortField === "category"}
+                        direction={
+                          sortField === "category" ? sortDirection : "asc"
+                        }
+                        onClick={() => handleSort("category")}
+                      >
+                        Category
+                      </TableSortLabel>
+                    </TableCell>
+                    <TableCell>
+                      <TableSortLabel
+                        active={sortField === "baseUom"}
+                        direction={
+                          sortField === "baseUom" ? sortDirection : "asc"
+                        }
+                        onClick={() => handleSort("baseUom")}
+                      >
+                        Base UOM
+                      </TableSortLabel>
+                    </TableCell>
+                    <TableCell>
+                      <TableSortLabel
                         active={sortField === "status"}
                         direction={
                           sortField === "status" ? sortDirection : "asc"
@@ -454,6 +536,8 @@ function ProductMaster() {
                       <TableRow key={product.productID} hover>
                         <TableCell>{product.productCode}</TableCell>
                         <TableCell>{product.productName}</TableCell>
+                        <TableCell>{product.categoryName}</TableCell>
+                        <TableCell>{product.baseUomName}</TableCell>
                         <TableCell>
                           <Chip
                             label={product.isActive ? "Active" : "Inactive"}
@@ -530,6 +614,12 @@ function ProductMaster() {
                             <Typography variant="h6">
                               {product.productName}
                             </Typography>
+                            <Typography variant="h6">
+                              {product.categoryName}
+                            </Typography>
+                            <Typography variant="h6">
+                              {product.baseUomName}
+                            </Typography>
                           </Box>
                           <Chip
                             label={product.isActive ? "Active" : "Inactive"}
@@ -588,6 +678,11 @@ function ProductMaster() {
         </DialogTitle>
         <form onSubmit={handleSubmit}>
           <DialogContent>
+            {modalError && (
+              <Alert severity="error" sx={{ mt: 2, mb: 2 }}>
+                {modalError}
+              </Alert>
+            )}
             <Stack spacing={3}>
               <TextField
                 fullWidth
@@ -597,6 +692,13 @@ function ProductMaster() {
                   setFormData({ ...formData, productCode: e.target.value })
                 }
                 required
+                slotProps={{
+                  htmlInput: {
+                    pattern: ".*\\S.*",
+                    title: "Code cannot be empty",
+                    maxLength: 10,
+                  },
+                }}
               />
 
               <TextField
@@ -607,14 +709,60 @@ function ProductMaster() {
                   setFormData({ ...formData, productName: e.target.value })
                 }
                 required
+                slotProps={{
+                  htmlInput: {
+                    maxLength: 150,
+                  },
+                }}
               />
+
+              <FormControl fullWidth required>
+                <InputLabel id="category-label">Category</InputLabel>
+                <Select
+                  labelId="category-label"
+                  label="Category"
+                  value={formData.categoryCode}
+                  displayEmpty
+                  renderValue={(selected) => {
+                    if (selected === -1) {
+                      return (
+                        <Typography color="text.secondary">
+                          Select Category
+                        </Typography>
+                      );
+                    }
+                    const category = categories.find(
+                      (c) => c.categoryID === selected,
+                    );
+                    return category ? `${category.categoryName}` : "";
+                  }}
+                  onChange={(e) =>
+                    setFormData({
+                      ...formData,
+                      categoryCode: e.target.value,
+                    })
+                  }
+                >
+                  <MenuItem value={-1} disabled>
+                    No options
+                  </MenuItem>
+                  {categories.map((category) => (
+                    <MenuItem
+                      key={category.categoryID}
+                      value={category.categoryID}
+                    >
+                      {category.categoryName}
+                    </MenuItem>
+                  ))}
+                </Select>
+              </FormControl>
 
               <FormControl fullWidth required>
                 <InputLabel id="base-uom-label">Base UOM</InputLabel>
                 <Select
                   labelId="base-uom-label"
                   label="Base UOM"
-                  value={formData.BaseUomID}
+                  value={formData.baseUomCode}
                   displayEmpty
                   renderValue={(selected) => {
                     if (selected === -1) {
@@ -625,12 +773,12 @@ function ProductMaster() {
                       );
                     }
                     const uom = uoms.find((u) => u.uomID === selected);
-                    return uom ? `${uom.uomCode} - ${uom.uomName}` : "";
+                    return uom ? `${uom.uomName}` : "";
                   }}
                   onChange={(e) =>
                     setFormData({
                       ...formData,
-                      BaseUomID: Number(e.target.value),
+                      baseUomCode: e.target.value,
                     })
                   }
                 >
@@ -639,7 +787,7 @@ function ProductMaster() {
                   </MenuItem>
                   {uoms.map((uom) => (
                     <MenuItem key={uom.uomID} value={uom.uomID}>
-                      {uom.uomCode} - {uom.uomName}
+                      {uom.uomName}
                     </MenuItem>
                   ))}
                 </Select>
@@ -650,13 +798,13 @@ function ProductMaster() {
                 label="Purchase Price"
                 required
                 value={
-                  productUOMs.find((u) => u.uomID === formData.BaseUomID)
+                  productUOMs.find((u) => u.uomID === formData.baseUomCode)
                     ?.purchase_price || 0
                 }
                 onChange={(e) => {
                   const arr = [...productUOMs];
                   const idx = arr.findIndex(
-                    (u) => u.uomID === formData.BaseUomID,
+                    (u) => u.uomID === formData.baseUomCode,
                   );
                   if (idx >= 0) {
                     arr[idx].purchase_price = Number(e.target.value);
@@ -669,13 +817,13 @@ function ProductMaster() {
                 label="Selling Price"
                 required
                 value={
-                  productUOMs.find((u) => u.uomID === formData.BaseUomID)
+                  productUOMs.find((u) => u.uomID === formData.baseUomCode)
                     ?.selling_price || 0
                 }
                 onChange={(e) => {
                   const arr = [...productUOMs];
                   const idx = arr.findIndex(
-                    (u) => u.uomID === formData.BaseUomID,
+                    (u) => u.uomID === formData.baseUomCode,
                   );
                   if (idx >= 0) {
                     arr[idx].selling_price = Number(e.target.value);
@@ -710,7 +858,7 @@ function ProductMaster() {
                         </MenuItem>
                         {uoms.map((u) => (
                           <MenuItem key={u.uomID} value={u.uomID}>
-                            {u.uomCode} - {u.uomName}
+                            {u.uomName}
                           </MenuItem>
                         ))}
                       </Select>
@@ -719,10 +867,10 @@ function ProductMaster() {
                       fullWidth={true}
                       type="number"
                       label="Conversion Factor"
-                      value={puom.ConversionFactor}
+                      value={puom.conversionFactor}
                       onChange={(e) => {
                         const newUOMs = [...productUOMs];
-                        newUOMs[index].ConversionFactor = Number(
+                        newUOMs[index].conversionFactor = Number(
                           e.target.value,
                         );
                         setProductUOMs(newUOMs);
@@ -780,7 +928,7 @@ function ProductMaster() {
                         productID: -1,
                         productName: "",
                         uomName: "",
-                        ConversionFactor: 1,
+                        conversionFactor: 1,
                       },
                     ])
                   }

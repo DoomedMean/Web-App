@@ -1,4 +1,6 @@
-﻿using JC.Server.Models;
+﻿using System;
+using System.Collections.Generic;
+using JC.Server.Models;
 using Microsoft.EntityFrameworkCore;
 
 namespace JC.Server.Data;
@@ -128,6 +130,14 @@ public partial class AppDbContext : DbContext
             entity.Property(e => e.CreatedAt).HasDefaultValueSql("(sysdatetime())", "DF_Product_CreatedAt");
             entity.Property(e => e.UpdatedAt).HasDefaultValueSql("(sysdatetime())", "DF_Product_UpdatedAt");
             entity.Property(e => e.isActive).HasDefaultValue(true, "DF_Product_isActive");
+
+            entity.HasOne(d => d.BaseUom).WithMany(p => p.Products)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("FK_Product_UoM");
+
+            entity.HasOne(d => d.Category).WithMany(p => p.Products)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("FK_Product_Category");
         });
 
         modelBuilder.Entity<ProductStock>(entity =>

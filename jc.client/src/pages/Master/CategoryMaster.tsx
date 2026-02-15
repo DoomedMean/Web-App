@@ -28,25 +28,39 @@ import {
   TableSortLabel,
   FormControlLabel,
   Switch,
+  InputLabel,
+  Select,
+  MenuItem,
+  FormControl,
+  Chip,
+  Tooltip,
 } from "@mui/material";
 import {
   Add as AddIcon,
   Edit as EditIcon,
-  Delete as DeleteIcon,
   Search as SearchIcon,
+  Block as BlockIcon,
+  CheckCircle as ActivateIcon,
 } from "@mui/icons-material";
 
-type SortField = "categoryCode" | "categoryName";
+type SortField = "categoryCode" | "categoryName" | "status";
 type SortDirection = "asc" | "desc";
 
 function CategoryMaster() {
+  const currentUser = JSON.parse(localStorage.getItem("user") || "{}");
+  const isAdmin = currentUser.roleID === 1;
   const [categories, setCategories] = useState<Category[]>([]);
   const [filteredCategories, setFilteredCategories] = useState<Category[]>([]);
   const [searchTerm, setSearchTerm] = useState("");
   const [sortField, setSortField] = useState<SortField>("categoryCode");
   const [sortDirection, setSortDirection] = useState<SortDirection>("asc");
+  const [statusFilter, setStatusFilter] = useState<
+    "all" | "active" | "inactive"
+  >("all");
   const [loading, setLoading] = useState(false);
-  const [error, setError] = useState("");
+  const [success, setSuccess] = useState("");
+  const [pageError, setPageError] = useState("");
+  const [modalError, setModalError] = useState("");
   const [showModal, setShowModal] = useState(false);
   const [editingCategory, setEditingCategory] = useState<Category | null>(null);
   const [formData, setFormData] = useState({
@@ -71,6 +85,12 @@ function CategoryMaster() {
       );
     }
 
+    if (statusFilter === "active") {
+      filtered = filtered.filter((category) => category.isActive);
+    } else if (statusFilter === "inactive") {
+      filtered = filtered.filter((category) => !category.isActive);
+    }
+
     // Apply sorting
     filtered = [...filtered].sort((a, b) => {
       let compareResult = 0;
@@ -85,7 +105,7 @@ function CategoryMaster() {
     });
 
     setFilteredCategories(filtered);
-  }, [searchTerm, sortField, sortDirection, categories]);
+  }, [searchTerm, statusFilter, sortField, sortDirection, categories]);
 
   const handleSort = (field: SortField) => {
     if (sortField === field) {
@@ -98,13 +118,13 @@ function CategoryMaster() {
 
   const loadCategories = async () => {
     setLoading(true);
-    setError("");
+    setPageError("");
     try {
       const data = await categoryAPI.getAll();
       setCategories(data);
       setFilteredCategories(data);
     } catch (err) {
-      setError("Failed to load categories");
+      setPageError("Failed to load categories");
     } finally {
       setLoading(false);
     }
@@ -118,6 +138,7 @@ function CategoryMaster() {
       description: "",
       isActive: true,
     });
+    setModalError("");
     setShowModal(true);
   };
 
@@ -129,21 +150,44 @@ function CategoryMaster() {
       description: category.description || "",
       isActive: category.isActive,
     });
+    setModalError("");
     setShowModal(true);
   };
 
-  const handleDelete = async (id: number) => {
-    if (!confirm("Are you sure?")) return;
+  const handleToggleActive = async (category: Category) => {
+    const action = category.isActive ? "deactivate" : "activate";
+    if (!confirm(`Are you sure you want to ${action} this category?`)) return;
+
     try {
-      await categoryAPI.delete(id);
+      await categoryAPI.update(category.categoryID, {
+        ...category,
+        isActive: !category.isActive,
+      });
+      setSuccess(`Category ${action}d successfully`);
+      setPageError("");
       await loadCategories();
     } catch (err) {
-      setError("Failed to delete category");
+      const error = err as {
+        response?: { status?: number; data?: { message?: string } };
+      };
+      if (error.response?.status === 409) {
+        const errorMessage =
+          error.response?.data?.message || "Category code already exists";
+        setPageError(errorMessage);
+      } else if (error.response?.status === 404) {
+        setPageError("Category not found");
+      } else {
+        setPageError(
+          error.response?.data?.message || `Failed to ${action} category`,
+        );
+      }
     }
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    setSuccess("");
+
     try {
       const user = JSON.parse(localStorage.getItem("user") || "{}");
       const categoryData = {
@@ -152,13 +196,44 @@ function CategoryMaster() {
       };
       if (editingCategory?.categoryID) {
         await categoryAPI.update(editingCategory.categoryID, categoryData);
+        setSuccess("Category updated successfully");
       } else {
         await categoryAPI.create(categoryData);
+        setSuccess("Category added successfully");
       }
       setShowModal(false);
       await loadCategories();
-    } catch (err) {
-      setError("Failed to save category");
+    } catch (error: any) {
+      if (error.isAxiosError) {
+        if (error.response?.status === 400) {
+          const validationErrors = error.response?.data?.errors as
+            | Record<string, string[]>
+            | undefined;
+          if (validationErrors) {
+            const firstError =
+              validationErrors && Object.values(validationErrors).length > 0
+                ? Object.values(validationErrors)[0][0]
+                : "Invalid input data";
+            setModalError(firstError || "Invalid input data");
+          } else {
+            setModalError(error.response?.data?.message || "Bad request");
+          }
+        } else if (error.response?.status === 409) {
+          const errorMessage =
+            error.response?.data?.message || "Category code already exists";
+          setModalError(errorMessage);
+        } else if (error.response?.status === 404) {
+          setModalError("Category code not found");
+        } else {
+          setModalError(
+            error.response?.data?.message || "Failed to save category",
+          );
+        }
+      } else {
+        setModalError(
+          "Unexpected error occurred. Please contact IT Administrator.",
+        );
+      }
     }
   };
 
@@ -187,23 +262,56 @@ function CategoryMaster() {
             Create Category
           </Button>
         </Toolbar>
-        {error && (
+        {pageError && (
           <Alert severity="error" sx={{ mt: 2, mb: 2 }}>
-            {error}
+            {pageError}
           </Alert>
         )}
-        <Box sx={{ mt: 3, mb: 3 }}>
+        {success && (
+          <Alert
+            severity="success"
+            sx={{ mt: 2, mb: 2 }}
+            onClose={() => setSuccess("")}
+          >
+            {success}
+          </Alert>
+        )}
+        <Box
+          sx={{
+            mt: 3,
+            mb: 3,
+            display: "flex",
+            gap: 2,
+            flexDirection: { xs: "column", sm: "row" },
+          }}
+        >
           <TextField
             fullWidth
             placeholder="Search by code or name..."
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
-            InputProps={{
-              startAdornment: (
-                <SearchIcon sx={{ mr: 1, color: "action.active" }} />
-              ),
+            slotProps={{
+              input: {
+                startAdornment: (
+                  <SearchIcon sx={{ mr: 1, color: "action.active" }} />
+                ),
+              },
             }}
           />
+          <FormControl sx={{ minWidth: 150 }}>
+            <InputLabel>Status</InputLabel>
+            <Select
+              value={statusFilter}
+              label="Status"
+              onChange={(e) =>
+                setStatusFilter(e.target.value as "all" | "active" | "inactive")
+              }
+            >
+              <MenuItem value="all">All</MenuItem>
+              <MenuItem value="active">Active</MenuItem>
+              <MenuItem value="inactive">InActive</MenuItem>
+            </Select>
+          </FormControl>
         </Box>
         {loading ? (
           <Box
@@ -247,7 +355,17 @@ function CategoryMaster() {
                         Category Name
                       </TableSortLabel>
                     </TableCell>
-                    <TableCell>Status</TableCell>
+                    <TableCell>
+                      <TableSortLabel
+                        active={sortField === "status"}
+                        direction={
+                          sortField === "status" ? sortDirection : "asc"
+                        }
+                        onClick={() => handleSort("status")}
+                      >
+                        Status
+                      </TableSortLabel>
+                    </TableCell>
                     <TableCell align="right">Actions</TableCell>
                   </TableRow>
                 </TableHead>
@@ -266,41 +384,42 @@ function CategoryMaster() {
                         <TableCell>{category.categoryCode}</TableCell>
                         <TableCell>{category.categoryName}</TableCell>
                         <TableCell>
-                          <Box
-                            component="span"
-                            sx={{
-                              px: 1,
-                              py: 0.5,
-                              borderRadius: 1,
-                              fontSize: "0.75rem",
-                              fontWeight: "bold",
-                              bgcolor: category.isActive
-                                ? "success.light"
-                                : "error.light",
-                              color: category.isActive
-                                ? "success.dark"
-                                : "error.dark",
-                            }}
-                          >
-                            {category.isActive ? "Active" : "Inactive"}
-                          </Box>
-                        </TableCell>
-                        <TableCell align="right">
-                          <IconButton
-                            color="primary"
-                            onClick={() => handleEdit(category)}
+                          <Chip
+                            label={category.isActive ? "Active" : "Inactive"}
+                            color={category.isActive ? "success" : "default"}
                             size="small"
-                          >
-                            <EditIcon />
-                          </IconButton>
-                          <IconButton
-                            color="error"
-                            onClick={() => handleDelete(category.categoryID)}
-                            size="small"
-                          >
-                            <DeleteIcon />
-                          </IconButton>
+                          />
                         </TableCell>
+                        {isAdmin && (
+                          <TableCell align="right">
+                            <Tooltip title="Edit Category">
+                              <IconButton
+                                color="primary"
+                                onClick={() => handleEdit(category)}
+                                size="small"
+                              >
+                                <EditIcon />
+                              </IconButton>
+                            </Tooltip>
+                            <Tooltip
+                              title={
+                                category.isActive ? "Deactivate" : "Activate"
+                              }
+                            >
+                              <IconButton
+                                color={category.isActive ? "error" : "success"}
+                                onClick={() => handleToggleActive(category)}
+                                size="small"
+                              >
+                                {category.isActive ? (
+                                  <BlockIcon />
+                                ) : (
+                                  <ActivateIcon />
+                                )}
+                              </IconButton>
+                            </Tooltip>
+                          </TableCell>
+                        )}
                       </TableRow>
                     ))
                   )}
@@ -325,70 +444,60 @@ function CategoryMaster() {
                           sx={{
                             display: "flex",
                             justifyContent: "space-between",
+                            alignItems: "center",
                             mb: 2,
                           }}
                         >
-                          <Box>
-                            <Typography
-                              variant="caption"
-                              color="text.secondary"
+                          <Typography variant="caption" color="text.secondary">
+                            {category.categoryCode}
+                          </Typography>
+                          <Chip
+                            label={category.isActive ? "Active" : "Inactive"}
+                            color={category.isActive ? "success" : "default"}
+                            size="small"
+                          />
+                        </Box>
+                        <Typography variant="h6">
+                          {category.categoryName}
+                        </Typography>
+                        {category.description && (
+                          <Typography
+                            variant="body2"
+                            color="text.secondary"
+                            sx={{ mt: 0.5 }}
+                          >
+                            {category.description}
+                          </Typography>
+                        )}
+                        {isAdmin && (
+                          <Box sx={{ display: "flex", gap: 1 }}>
+                            <Button
+                              variant="outlined"
+                              size="small"
+                              startIcon={<EditIcon />}
+                              onClick={() => handleEdit(category)}
+                              fullWidth
                             >
-                              {category.categoryCode}
-                            </Typography>
-                            <Typography variant="h6">
-                              {category.categoryName}
-                            </Typography>
-                            {category.description && (
-                              <Typography
-                                variant="body2"
-                                color="text.secondary"
-                                sx={{ mt: 0.5 }}
-                              >
-                                {category.description}
-                              </Typography>
-                            )}
+                              Edit
+                            </Button>
+                            <Button
+                              variant="outlined"
+                              color={category.isActive ? "error" : "success"}
+                              size="small"
+                              startIcon={
+                                category.isActive ? (
+                                  <BlockIcon />
+                                ) : (
+                                  <ActivateIcon />
+                                )
+                              }
+                              onClick={() => handleToggleActive(category)}
+                              fullWidth
+                            >
+                              {category.isActive ? "Deactivate" : "Activate"}
+                            </Button>
                           </Box>
-                          <Box
-                            component="span"
-                            sx={{
-                              px: 1,
-                              py: 0.5,
-                              borderRadius: 1,
-                              fontSize: "0.75rem",
-                              fontWeight: "bold",
-                              height: "fit-content",
-                              bgcolor: category.isActive
-                                ? "success.light"
-                                : "error.light",
-                              color: category.isActive
-                                ? "success.dark"
-                                : "error.dark",
-                            }}
-                          >
-                            {category.isActive ? "Active" : "Inactive"}
-                          </Box>
-                        </Box>
-                        <Box sx={{ display: "flex", gap: 1 }}>
-                          <Button
-                            variant="outlined"
-                            size="small"
-                            startIcon={<EditIcon />}
-                            onClick={() => handleEdit(category)}
-                            fullWidth
-                          >
-                            Edit
-                          </Button>
-                          <Button
-                            variant="outlined"
-                            color="error"
-                            size="small"
-                            startIcon={<DeleteIcon />}
-                            onClick={() => handleDelete(category.categoryID)}
-                            fullWidth
-                          >
-                            Delete
-                          </Button>
-                        </Box>
+                        )}
                       </CardContent>
                     </Card>
                   ))}
@@ -409,6 +518,11 @@ function CategoryMaster() {
         </DialogTitle>
         <form onSubmit={handleSubmit}>
           <DialogContent>
+            {modalError && (
+              <Alert severity="error" sx={{ mt: 2, mb: 2 }}>
+                {modalError}
+              </Alert>
+            )}
             <Stack spacing={3}>
               <TextField
                 fullWidth
@@ -418,6 +532,13 @@ function CategoryMaster() {
                   setFormData({ ...formData, categoryCode: e.target.value })
                 }
                 required
+                slotProps={{
+                  htmlInput: {
+                    pattern: ".*\\S.*",
+                    title: "Code cannot be empty",
+                    maxLength: 10,
+                  },
+                }}
               />
               <TextField
                 fullWidth
@@ -427,6 +548,11 @@ function CategoryMaster() {
                   setFormData({ ...formData, categoryName: e.target.value })
                 }
                 required
+                slotProps={{
+                  htmlInput: {
+                    maxLength: 100,
+                  },
+                }}
               />
               <TextField
                 fullWidth
@@ -436,6 +562,11 @@ function CategoryMaster() {
                   setFormData({ ...formData, description: e.target.value })
                 }
                 multiline
+                slotProps={{
+                  htmlInput: {
+                    maxLength: 255,
+                  },
+                }}
                 rows={3}
               />
               <FormControlLabel
