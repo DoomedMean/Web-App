@@ -1,4 +1,4 @@
-using System;
+using JC.Server.Models;
 
 namespace JC.Server.Modules.Products
 {
@@ -13,20 +13,18 @@ namespace JC.Server.Modules.Products
         public string BaseUomName { get; set; } = null!;
         public string? Description { get; set; }
         public bool IsActive { get; set; }
-        public DateTime CreatedAt { get; set; }
-        public string CreatedBy { get; set; } = null!;
-        public DateTime UpdatedAt { get; set; }
-        public string UpdatedBy { get; set; } = null!;
     }
 
     public class CreateProductDto
     {
-        public string ProductCode { get; set; } = null!;
-        public string ProductName { get; set; } = null!;
+        public string? ProductCode { get; set; }
+        public string? ProductName { get; set; }
         public string CategoryCode { get; set; } = null!;
         public string BaseUomCode { get; set; } = null!;
         public string? Description { get; set; }
         public bool IsActive { get; set; } = true;
+
+        public List<ProductUoM> ProductUoMs { get; set; } = new List<ProductUoM>();
     }
 
     public class UpdateProductDto
@@ -37,5 +35,7 @@ namespace JC.Server.Modules.Products
         public string BaseUomCode { get; set; } = null!;
         public string? Description { get; set; }
         public bool? IsActive { get; set; }
+
+        public List<ProductUoM> ProductUoMs { get; set; } = new List<ProductUoM>();
     }
 }

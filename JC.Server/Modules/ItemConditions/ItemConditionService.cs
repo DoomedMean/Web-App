@@ -93,7 +93,7 @@ namespace JC.Server.Modules.ItemConditions
                 throw new InvalidOperationException("Item Condition not found.");
             }
 
-            await _repository.DeleteAsync(id);
+            await _repository.DeleteAsync(entity);
         }
 
         private static ItemConditionDto MapToDto(ItemCondition entity)
@@ -104,9 +104,7 @@ namespace JC.Server.Modules.ItemConditions
                 ItemConditionCode = entity.ItemConditionCode,
                 ItemConditionName = entity.ItemConditionName,
                 Description = entity.Description,
-                isActive = entity.isActive,
-                UpdatedAt = entity.UpdatedAt,
-                UpdatedBy = entity.UpdatedBy
+                isActive = entity.isActive
             };
         }
     }

@@ -1,6 +1,9 @@
 ﻿using JC.Server.Models;
+using JC.Server.Modules.Categories;
+using JC.Server.Modules.UoMs;
 using JC.Server.Services;
-using System;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.EntityFrameworkCore;
 using System.ComponentModel.DataAnnotations;
 
 namespace JC.Server.Modules.Products
@@ -8,11 +11,19 @@ namespace JC.Server.Modules.Products
     public class ProductService : IProductService
     {
         private readonly IProductRepository _repo;
+        private readonly IUoMRepository _uomRepo;
+        private readonly ICategoryRepository _categoryRepo;
         private readonly ICurrentUserService _currentUser;
 
-        public ProductService(IProductRepository repo, ICurrentUserService currentUser)
+        public ProductService(
+            IProductRepository repo, 
+            ICategoryRepository categoryRepo, 
+            IUoMRepository uomRepo,
+            ICurrentUserService currentUser)
         {
             _repo = repo;
+            _categoryRepo = categoryRepo;
+            _uomRepo = uomRepo;
             _currentUser = currentUser;
         }
 
@@ -31,30 +42,67 @@ namespace JC.Server.Modules.Products
 
         public async Task<ProductDto> CreateAsync(CreateProductDto dto)
         {
-            var productCode = dto.ProductCode.Trim().ToUpperInvariant();
+            var productCode = dto.ProductCode?.Trim().ToUpperInvariant();
 
             if (string.IsNullOrWhiteSpace(productCode))
-                throw new ValidationException("Purchase Order Type Code cannot be empty.");
+                throw new ValidationException("Product Code cannot be empty.");
 
-            // Check if product code already exists
             if (await _repo.ExistsByCodeAsync(productCode))
-            {
                 throw new InvalidOperationException($"Product code '{productCode}' already exists");
-            }
+
+            var category = await _categoryRepo.GetByCodeAsync(dto.CategoryCode.Trim());
+            if (category == null) 
+                throw new KeyNotFoundException($"Category with code '{dto.CategoryCode}' not found");
+
+            var baseUom = await _uomRepo.GetByCodeAsync(dto.BaseUomCode.Trim());
+            if (baseUom == null) 
+                throw new KeyNotFoundException($"Base UoM with code '{dto.BaseUomCode}' not found");
 
             var now = DateTime.UtcNow;
             var currentUserName = _currentUser.GetCurrentUserName();
 
+            var productUoMs = dto.ProductUoMs
+                        .Select(u => new ProductUoM
+                        {
+                            UomID = u.UomID,
+                            ConversionFactor = u.ConversionFactor,
+                            purchase_price = u.purchase_price,
+                            selling_price = u.selling_price,
+                            CreatedAt = now,
+                            CreatedBy = currentUserName,
+                            UpdatedAt = now,
+                            UpdatedBy = currentUserName
+                        })
+                        .ToList();
+
+            if (!productUoMs.Any(u => u.UomID == baseUom.UomID))
+            {
+                productUoMs.Insert(0, new ProductUoM
+                {
+                    UomID = baseUom.UomID,
+                    ConversionFactor = 1,
+                    purchase_price = 0,
+                    selling_price = 0,
+                    CreatedAt = now,
+                    CreatedBy = currentUserName,
+                    UpdatedAt = now,
+                    UpdatedBy = currentUserName
+                });
+            }
+
             var product = new Product
             {
                 ProductCode = productCode,
-                ProductName = dto.ProductName.Trim(),
+                ProductName = dto.ProductName?.Trim() ?? string.Empty,
                 Description = dto.Description?.Trim(),
+                CategoryID = category.CategoryID,
+                BaseUomID = baseUom.UomID,
                 isActive = dto.IsActive,
                 CreatedAt = now,
                 CreatedBy = currentUserName,
                 UpdatedAt = now,
                 UpdatedBy = currentUserName,
+                ProductUoMs = productUoMs
             };
 
             await _repo.AddAsync(product);
@@ -62,41 +110,91 @@ namespace JC.Server.Modules.Products
             return MapToDto(product);
         }
 
-        public async Task UpdateAsync(int id, UpdateProductDto dto)
+        public async Task<ProductDto> UpdateAsync(int id, UpdateProductDto dto)
         {
             var product = await _repo.GetByIdAsync(id);
-            if (product == null) throw new KeyNotFoundException("Product not found");
+            if (product == null)
+                throw new KeyNotFoundException("Product not found");
 
-            // Check if the new product code already exists (excluding current product)
-            if (dto.ProductCode != null)
-            {
-                var newProductCode = dto.ProductCode.Trim().ToUpperInvariant();
+            var category = await _categoryRepo.GetByCodeAsync(dto.CategoryCode.Trim());
+            if (category == null)
+                throw new KeyNotFoundException($"Category with code '{dto.CategoryCode}' not found");
 
-                if (string.IsNullOrWhiteSpace(newProductCode))
-                    throw new ValidationException("Purchase Order Code cannot be empty.");
+            var baseUom = await _uomRepo.GetByCodeAsync(dto.BaseUomCode.Trim());
+            if (baseUom == null)
+                throw new KeyNotFoundException($"Base UoM with code '{dto.BaseUomCode}' not found");
 
-                if (newProductCode != product.ProductCode && await _repo.ExistsByCodeAsync(newProductCode, id))
-                {
-                    throw new InvalidOperationException($"Product code '{newProductCode}' already exists");
-                }
-                product.ProductCode = newProductCode;
-            }
+            var newProductCode = dto.ProductCode?.Trim().ToUpperInvariant();
 
+            if (string.IsNullOrWhiteSpace(newProductCode))
+                throw new ValidationException("Product Code cannot be empty.");
+
+            if (newProductCode != product.ProductCode && await _repo.ExistsByCodeAsync(newProductCode, id))
+                throw new InvalidOperationException($"Product code '{newProductCode}' already exists");
+
+            var now = DateTime.Now;
+            var currentUserName = _currentUser.GetCurrentUserName();
+            product.ProductCode = newProductCode;
             product.ProductName = dto.ProductName?.Trim() ?? product.ProductName;
             product.Description = dto.Description?.Trim() ?? product.Description;
             product.isActive = dto.IsActive ?? product.isActive;
-            product.UpdatedAt = DateTime.UtcNow;
-            product.UpdatedBy = _currentUser.GetCurrentUserName();
+            product.CategoryID = category.CategoryID;
+            product.BaseUomID = baseUom.UomID;
+            product.UpdatedAt = now;
+            product.UpdatedBy = currentUserName;
+
+            // === Update ProductUoMs ===
+            var incomingUoMs = dto.ProductUoMs ?? new List<ProductUoM>();
+
+            // 1. Remove UOMs that are no longer present
+            var toRemove = product.ProductUoMs
+                .Where(u => !incomingUoMs.Any(i => i.UomID == u.UomID))
+                .ToList();
+            foreach (var u in toRemove)
+                product.ProductUoMs.Remove(u);
+
+            // 2. Add new or update existing
+            foreach (var uDto in incomingUoMs)
+            {
+                var existing = product.ProductUoMs.FirstOrDefault(u => u.UomID == uDto.UomID);
+                if (existing != null)
+                {
+                    // update
+                    existing.ConversionFactor = uDto.ConversionFactor;
+                    existing.purchase_price = uDto.purchase_price;
+                    existing.selling_price = uDto.selling_price;
+                    existing.UpdatedAt = now;
+                    existing.UpdatedBy = currentUserName;
+                }
+                else
+                {
+                    // add new
+                    product.ProductUoMs.Add(new ProductUoM
+                    {
+                        UomID = uDto.UomID,
+                        ConversionFactor = uDto.ConversionFactor,
+                        purchase_price = uDto.purchase_price,
+                        selling_price = uDto.selling_price,
+                        CreatedAt = now,
+                        CreatedBy = currentUserName,
+                        UpdatedAt = now,
+                        UpdatedBy = currentUserName
+                    });
+                }
+            }
 
             await _repo.UpdateAsync(product);
+
+            return MapToDto(product);
         }
 
         public async Task DeleteAsync(int id)
         {
             var product = await _repo.GetByIdAsync(id);
-            if (product == null) throw new KeyNotFoundException("Product not found");
+            if (product == null) 
+                throw new KeyNotFoundException("Product not found");
 
-            await _repo.DeleteAsync(id);
+            await _repo.DeleteAsync(product);
         }
 
         private static ProductDto MapToDto(Product p)
@@ -112,10 +210,6 @@ namespace JC.Server.Modules.Products
                 BaseUomName = p.BaseUom.UomName,
                 Description = p.Description,
                 IsActive = p.isActive,
-                CreatedAt = p.CreatedAt,
-                CreatedBy = p.CreatedBy,
-                UpdatedAt = p.UpdatedAt,
-                UpdatedBy = p.UpdatedBy
             };
         }
     }

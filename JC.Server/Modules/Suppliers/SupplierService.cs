@@ -99,10 +99,10 @@ namespace JC.Server.Modules.Suppliers
 
         public async Task DeleteAsync(int id)
         {
-            var supplier = await _repo.GetByIdAsync(id);
-            if (supplier == null) throw new KeyNotFoundException("Supplier not found");
+            var entity = await _repo.GetByIdAsync(id);
+            if (entity == null) throw new KeyNotFoundException("Supplier not found");
 
-            await _repo.DeleteAsync(id);
+            await _repo.DeleteAsync(entity);
         }
 
         private static SupplierDto MapToDto(Supplier s)
@@ -113,11 +113,7 @@ namespace JC.Server.Modules.Suppliers
                 SupplierCode = s.SupplierCode,
                 SupplierName = s.SupplierName,
                 Description = s.Description,
-                isActive = s.isActive,
-                CreatedAt = s.CreatedAt,
-                CreatedBy = s.CreatedBy,
-                UpdatedAt = s.UpdatedAt,
-                UpdatedBy = s.UpdatedBy
+                isActive = s.isActive
             };
         }        
     }

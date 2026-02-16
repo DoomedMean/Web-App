@@ -44,14 +44,10 @@ namespace JC.Server.Modules.PurchaseOrderTypes
             await _context.SaveChangesAsync();
         }
 
-        public async Task DeleteAsync(int id)
+        public async Task DeleteAsync(PurchaseOrderType entity)
         {
-            var entity = await GetByIdAsync(id);
-            if (entity != null)
-            {
-                _context.PurchaseOrderTypes.Remove(entity);
-                await _context.SaveChangesAsync();
-            }
+            _context.PurchaseOrderTypes.Remove(entity);
+            await _context.SaveChangesAsync();
         }
 
         public async Task<bool> ExistsByCodeAsync(string code, int? excludeId = null)

@@ -98,7 +98,7 @@ namespace JC.Server.Modules.Categories
             var category = await _repo.GetByIdAsync(id);
             if (category == null) throw new KeyNotFoundException("Category not found");
 
-            await _repo.DeleteAsync(id);
+            await _repo.DeleteAsync(category);
         }
 
         private static CategoryDto MapToDto(Category c)
@@ -110,8 +110,6 @@ namespace JC.Server.Modules.Categories
                 CategoryName = c.CategoryName,
                 Description = c.Description,
                 isActive = c.isActive,
-                UpdatedAt = c.UpdatedAt,
-                UpdatedBy = c.UpdatedBy
             };
         }
     }

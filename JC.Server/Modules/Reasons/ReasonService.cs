@@ -79,10 +79,10 @@ namespace JC.Server.Modules.Reasons
 
         public async Task DeleteAsync(int id)
         {
-            var reason = await _repo.GetByIdAsync(id);
-            if (reason == null) throw new KeyNotFoundException("Reason not found");
+            var entity = await _repo.GetByIdAsync(id);
+            if (entity == null) throw new KeyNotFoundException("Reason not found");
 
-            await _repo.DeleteAsync(id);
+            await _repo.DeleteAsync(entity);
         }
 
         private static ReasonDto MapToDto(Reason r)
@@ -93,9 +93,7 @@ namespace JC.Server.Modules.Reasons
                 ReasonCode = r.ReasonCode,
                 ReasonName = r.ReasonName,
                 Description = r.Description,
-                isActive = r.isActive,
-                UpdatedAt = r.UpdatedAt,
-                UpdatedBy = r.UpdatedBy
+                isActive = r.isActive
             };
         }
     }

@@ -48,14 +48,10 @@ namespace JC.Server.Modules.Reasons
             await _context.SaveChangesAsync();
         }
 
-        public async Task DeleteAsync(int id)
+        public async Task DeleteAsync(Reason entity)
         {
-            var reason = await _context.Reasons.FindAsync(id);
-            if (reason != null)
-            {
-                _context.Reasons.Remove(reason);
-                await _context.SaveChangesAsync();
-            }
+            _context.Reasons.Remove(entity);
+            await _context.SaveChangesAsync();
         }
     }
 }

@@ -1,9 +1,6 @@
 using JC.Server.Data;
 using JC.Server.Models;
 using Microsoft.EntityFrameworkCore;
-using System.Collections.Generic;
-using System.Linq;
-using System.Threading.Tasks;
 
 namespace JC.Server.Modules.Categories
 {
@@ -56,14 +53,10 @@ namespace JC.Server.Modules.Categories
             await _context.SaveChangesAsync();
         }
 
-        public async Task DeleteAsync(int id)
+        public async Task DeleteAsync(Category entity)
         {
-            var category = await _context.Categories.FindAsync(id);
-            if (category != null)
-            {
-                _context.Categories.Remove(category);
-                await _context.SaveChangesAsync();
-            }
+            _context.Categories.Remove(entity);
+            await _context.SaveChangesAsync();
         }
     }
 }

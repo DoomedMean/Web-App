@@ -59,14 +59,10 @@ namespace JC.Server.Modules.Suppliers
             await _context.SaveChangesAsync();
         }
 
-        public async Task DeleteAsync(int id)
+        public async Task DeleteAsync(Supplier entity)
         {
-            var supplier = await _context.Suppliers.FindAsync(id);
-            if (supplier != null)
-            {
-                _context.Suppliers.Remove(supplier);
-                await _context.SaveChangesAsync();
-            }
+            _context.Suppliers.Remove(entity);
+            await _context.SaveChangesAsync();
         }
     }
 }

@@ -1,7 +1,6 @@
 using JC.Server.Data;
 using JC.Server.Models;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Data.SqlClient;
 
 namespace JC.Server.Modules.PurchaseOrders
 {
@@ -175,18 +174,10 @@ namespace JC.Server.Modules.PurchaseOrders
             );
         }
 
-        public async Task DeleteAsync(int id)
+        public async Task DeleteAsync(PurchaseOrder entity)
         {
-            var purchaseOrder = await _context.PurchaseOrders
-                .Include(po => po.PurchaseOrderDetails)
-                .FirstOrDefaultAsync(po => po.PurchaseOrderID == id);
-                
-            if (purchaseOrder != null)
-            {
-                _context.PurchaseOrderDetails.RemoveRange(purchaseOrder.PurchaseOrderDetails);
-                _context.PurchaseOrders.Remove(purchaseOrder);
-                await _context.SaveChangesAsync();
-            }
+            _context.PurchaseOrders.Remove(entity);
+            await _context.SaveChangesAsync();
         }
 
         public async Task<bool> ExistsByNoAsync(string purchaseOrderNo, int? excludeId = null)

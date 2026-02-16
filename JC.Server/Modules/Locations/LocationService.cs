@@ -106,7 +106,7 @@ namespace JC.Server.Modules.Locations
                 throw new KeyNotFoundException("Location not found.");
             }
 
-            await _repository.DeleteAsync(id);
+            await _repository.DeleteAsync(entity);
         }
 
         private static LocationDto MapToDto(Location entity)
@@ -117,9 +117,7 @@ namespace JC.Server.Modules.Locations
                 LocationCode = entity.LocationCode,
                 LocationName = entity.LocationName,
                 Description = entity.Description,
-                IsActive = entity.isActive,
-                UpdatedAt = entity.UpdatedAt,
-                UpdatedBy = entity.UpdatedBy
+                IsActive = entity.isActive
             };
         }
     }

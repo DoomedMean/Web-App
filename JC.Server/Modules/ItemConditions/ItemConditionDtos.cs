@@ -9,8 +9,6 @@ namespace JC.Server.Modules.ItemConditions
         public string ItemConditionName { get; set; } = null!;
         public string? Description { get; set; }
         public bool isActive { get; set; }
-        public DateTime UpdatedAt { get; set; }
-        public string UpdatedBy { get; set; } = null!;
     }
 
     public class CreateItemConditionDto

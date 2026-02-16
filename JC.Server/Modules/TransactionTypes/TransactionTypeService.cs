@@ -107,7 +107,7 @@ namespace JC.Server.Modules.TransactionTypes
                 throw new KeyNotFoundException("Transaction Type not found.");
             }
 
-            await _repository.DeleteAsync(id);
+            await _repository.DeleteAsync(entity);
         }
 
         private static TransactionTypeDto MapToDto(TransactionType entity)
@@ -118,11 +118,7 @@ namespace JC.Server.Modules.TransactionTypes
                 TransactionTypeCode = entity.TransactionTypeCode,
                 TransactionTypeName = entity.TransactionTypeName,
                 Description = entity.Description,
-                AffectStock = entity.AffectStock,
-                CreatedAt = entity.CreatedAt,
-                CreatedBy = entity.CreatedBy,
-                UpdatedAt = entity.UpdatedAt,
-                UpdatedBy = entity.UpdatedBy
+                AffectStock = entity.AffectStock
             };
         }
     }

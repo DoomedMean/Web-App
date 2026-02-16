@@ -92,10 +92,10 @@ namespace JC.Server.Modules.UoMs
 
         public async Task DeleteAsync(int id)
         {
-            var uom = await _repo.GetByIdAsync(id);
-            if (uom == null) throw new KeyNotFoundException("UoM not found");
+            var entity = await _repo.GetByIdAsync(id);
+            if (entity == null) throw new KeyNotFoundException("UoM not found");
 
-            await _repo.DeleteAsync(id);
+            await _repo.DeleteAsync(entity);
         }
 
         private static UoMDto MapToDto(UoM u)
@@ -106,11 +106,7 @@ namespace JC.Server.Modules.UoMs
                 UomCode = u.UomCode,
                 UomName = u.UomName,
                 Description = u.Description,
-                IsActive = u.isActive,
-                CreatedAt = u.CreatedAt,
-                CreatedBy = u.CreatedBy,
-                UpdatedAt = u.UpdatedAt,
-                UpdatedBy = u.UpdatedBy
+                IsActive = u.isActive
             };
         }
     }

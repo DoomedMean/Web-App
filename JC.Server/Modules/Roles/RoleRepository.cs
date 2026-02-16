@@ -47,14 +47,10 @@ namespace JC.Server.Modules.Roles
             await _context.SaveChangesAsync();
         }
 
-        public async Task DeleteAsync(int id)
+        public async Task DeleteAsync(Role entity)
         {
-            var role = await _context.Roles.FindAsync(id);
-            if (role != null)
-            {
-                _context.Roles.Remove(role);
-                await _context.SaveChangesAsync();
-            }
+            _context.Roles.Remove(entity);
+            await _context.SaveChangesAsync();
         }
     }
 }

@@ -15,12 +15,12 @@ namespace JC.Server.Modules.Products
 
         public async Task<IEnumerable<Product>> GetAllAsync()
         {
-            return await _context.Products.Include(p => p.CategoryID).Include(p => p.BaseUomID).ToListAsync();
+            return await _context.Products.Include(p => p.Category).Include(p => p.ProductUoMs).ToListAsync();
         }
 
         public async Task<Product?> GetByIdAsync(int id)
         {
-            var product = await _context.Products.Include(p => p.CategoryID).Include(p => p.BaseUomID).FirstOrDefaultAsync(p => p.ProductID == id);
+            var product = await _context.Products.Include(p => p.Category).Include(p => p.ProductUoMs).FirstOrDefaultAsync(p => p.ProductID == id);
             return product;
         }
 
@@ -30,14 +30,10 @@ namespace JC.Server.Modules.Products
             await _context.SaveChangesAsync();
         }
 
-        public async Task DeleteAsync(int id)
+        public async Task DeleteAsync(Product entity)
         {
-            var product = await _context.Products.FindAsync(id);
-            if (product != null)
-            {
-                _context.Products.Remove(product);
-                await _context.SaveChangesAsync();
-            }
+            _context.Products.Remove(entity);
+            await _context.SaveChangesAsync();
         }
 
         public async Task UpdateAsync(Product entity)

@@ -81,10 +81,10 @@ namespace JC.Server.Modules.Roles
 
         public async Task DeleteAsync(int id)
         {
-            var role = await _repo.GetByIdAsync(id);
-            if (role == null) throw new KeyNotFoundException("Role not found");
+            var entity = await _repo.GetByIdAsync(id);
+            if (entity == null) throw new KeyNotFoundException("Role not found");
 
-            await _repo.DeleteAsync(id);
+            await _repo.DeleteAsync(entity);
         }
 
         private static RoleDto MapToDto(Role r)
@@ -94,11 +94,7 @@ namespace JC.Server.Modules.Roles
                 RoleID = r.RoleID,
                 RoleName = r.RoleName!,
                 Description = r.Description,
-                isActive = r.isActive,
-                CreatedAt = r.CreatedAt,
-                CreatedBy = r.CreatedBy,
-                UpdatedAt = r.UpdatedAt,
-                UpdatedBy = r.UpdatedBy
+                isActive = r.isActive
             };
         }        
     }

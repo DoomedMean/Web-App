@@ -44,14 +44,10 @@ namespace JC.Server.Modules.Locations
             await _context.SaveChangesAsync();
         }
 
-        public async Task DeleteAsync(int id)
+        public async Task DeleteAsync(Location entity)
         {
-            var entity = await GetByIdAsync(id);
-            if (entity != null)
-            {
-                _context.Locations.Remove(entity);
-                await _context.SaveChangesAsync();
-            }
+            _context.Locations.Remove(entity);
+            await _context.SaveChangesAsync();
         }
 
         public async Task<bool> ExistsByCodeAsync(string code, int? excludeId = null)

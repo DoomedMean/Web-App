@@ -32,14 +32,10 @@ namespace JC.Server.Modules.Users
             await _context.SaveChangesAsync();
         }
 
-        public async Task DeleteAsync(int id)
+        public async Task DeleteAsync(User entity)
         {
-            var user = await _context.Users.FindAsync(id);
-            if (user != null)
-            {
-                _context.Users.Remove(user);
-                await _context.SaveChangesAsync();
-            }
+            _context.Users.Remove(entity);
+            await _context.SaveChangesAsync();
         }
 
         public async Task UpdateAsync(User entity)

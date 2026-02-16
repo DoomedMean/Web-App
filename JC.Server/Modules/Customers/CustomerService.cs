@@ -83,7 +83,7 @@ namespace JC.Server.Modules.Customers
             var customer = await _repo.GetByIdAsync(id);
             if (customer == null) throw new KeyNotFoundException("Customer not found");
 
-            await _repo.DeleteAsync(id);
+            await _repo.DeleteAsync(customer);
         }
 
         private static CustomerDto MapToDto(Customer c)
@@ -94,10 +94,6 @@ namespace JC.Server.Modules.Customers
                 CustomerName = c.CustomerName!,
                 Description = c.Description,
                 isActive = c.isActive,
-                CreatedAt = c.CreatedAt,
-                CreatedBy = c.CreatedBy,
-                UpdatedAt = c.UpdatedAt,
-                UpdatedBy = c.UpdatedBy
             };
         }        
     }

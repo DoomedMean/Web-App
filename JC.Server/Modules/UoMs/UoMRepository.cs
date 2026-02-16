@@ -30,14 +30,10 @@ namespace JC.Server.Modules.UoMs
             await _context.SaveChangesAsync();
         }
 
-        public async Task DeleteAsync(int id)
+        public async Task DeleteAsync(UoM entity)
         {
-            var product = await _context.Products.FindAsync(id);
-            if (product != null)
-            {
-                _context.Products.Remove(product);
-                await _context.SaveChangesAsync();
-            }
+            _context.UoMs.Remove(entity);
+            await _context.SaveChangesAsync();
         }
 
         public async Task UpdateAsync(UoM entity)
@@ -56,6 +52,12 @@ namespace JC.Server.Modules.UoMs
             }
             
             return await query.AnyAsync();
+        }
+
+        public async Task<UoM?> GetByCodeAsync(string code)
+        {
+            return await _context.UoMs
+                .FirstOrDefaultAsync(c => c.UomCode.ToUpper() == code.ToUpper());
         }
     }
 }

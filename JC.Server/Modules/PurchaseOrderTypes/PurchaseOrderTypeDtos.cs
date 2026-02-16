@@ -9,8 +9,6 @@ namespace JC.Server.Modules.PurchaseOrderTypes
         public string PurchaseOrderTypeName { get; set; } = null!;
         public string? Description { get; set; }
         public bool IsActive { get; set; }
-        public DateTime UpdatedAt { get; set; }
-        public string UpdatedBy { get; set; } = null!;
     }
 
     public class CreatePurchaseOrderTypeDto

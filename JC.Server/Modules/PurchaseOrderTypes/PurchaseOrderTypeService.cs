@@ -104,7 +104,7 @@ namespace JC.Server.Modules.PurchaseOrderTypes
                 throw new KeyNotFoundException("Purchase Order Type not found.");
             }
 
-            await _repository.DeleteAsync(id);
+            await _repository.DeleteAsync(entity);
         }
 
         private static PurchaseOrderTypeDto MapToDto(PurchaseOrderType entity)
@@ -115,9 +115,7 @@ namespace JC.Server.Modules.PurchaseOrderTypes
                 PurchaseOrderTypeCode = entity.PurchaseOrderTypeCode,
                 PurchaseOrderTypeName = entity.PurchaseOrderTypeName,
                 Description = entity.Description,
-                IsActive = entity.IsActive,
-                UpdatedAt = entity.UpdatedAt,
-                UpdatedBy = entity.UpdatedBy
+                IsActive = entity.IsActive
             };
         }
     }

@@ -106,10 +106,10 @@ namespace JC.Server.Modules.PurchaseOrders
 
         public async Task DeleteAsync(int id)
         {
-            var purchaseOrder = await _repo.GetByIdAsync(id);
-            if (purchaseOrder == null) throw new KeyNotFoundException("Purchase Order not found");
+            var entity = await _repo.GetByIdAsync(id);
+            if (entity == null) throw new KeyNotFoundException("Purchase Order not found");
 
-            await _repo.DeleteAsync(id);
+            await _repo.DeleteAsync(entity);
         }
 
         private static PurchaseOrderDto MapToDto(PurchaseOrder po)
@@ -125,10 +125,6 @@ namespace JC.Server.Modules.PurchaseOrders
                 OrderDate = po.OrderDate,
                 TotalAmount = po.TotalAmount,
                 Status = po.Status,
-                CreatedAt = po.CreatedAt,
-                CreatedBy = po.CreatedBy,
-                UpdatedAt = po.UpdatedAt,
-                UpdatedBy = po.UpdatedBy,
                 Details = po.PurchaseOrderDetails?.Select(d => new PurchaseOrderDetailDto
                 {
                     PurchaseOrderDetailID = d.PurchaseOrderDetailID,

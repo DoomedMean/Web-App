@@ -47,14 +47,10 @@ namespace JC.Server.Modules.Customers
             await _context.SaveChangesAsync();
         }
 
-        public async Task DeleteAsync(int id)
+        public async Task DeleteAsync(Customer entity)
         {
-            var customer = await _context.Customers.FindAsync(id);
-            if (customer != null)
-            {
-                _context.Customers.Remove(customer);
-                await _context.SaveChangesAsync();
-            }
+            _context.Customers.Remove(entity);
+            await _context.SaveChangesAsync();
         }
     }
 }

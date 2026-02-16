@@ -92,10 +92,10 @@ namespace JC.Server.Modules.Users
 
         public async Task DeleteAsync(int id)
         {
-            var user = await _repo.GetByIdAsync(id);
-            if (user == null) throw new KeyNotFoundException("User not found");
+            var entity = await _repo.GetByIdAsync(id);
+            if (entity == null) throw new KeyNotFoundException("User not found");
 
-            await _repo.DeleteAsync(id);
+            await _repo.DeleteAsync(entity);
         }
 
         public async Task ChangePasswordAsync(int userId, ChangePasswordDto dto)
@@ -168,11 +168,7 @@ namespace JC.Server.Modules.Users
                 UserName = u.UserName,
                 RoleID = u.RoleID,
                 RoleName = u.Role?.RoleName!,
-                isActive = u.isActive,
-                CreatedAt = u.CreatedAt,
-                CreatedBy = u.CreatedBy,
-                UpdatedAt = u.UpdatedAt,
-                UpdatedBy = u.UpdatedBy
+                isActive = u.isActive
             };
         }
 
