@@ -121,7 +121,7 @@ function UoMMaster() {
     setLoading(true);
     setPageError("");
     try {
-      const data = await uomAPI.getAll();
+      const data = await uomAPI.getAll(true);
       setUoms(data);
       setFilteredUoms(data);
     } catch (err) {

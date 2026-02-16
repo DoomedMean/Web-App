@@ -120,7 +120,7 @@ function LocationMaster() {
     setLoading(true);
     setPageError("");
     try {
-      const data = await locationAPI.getAll();
+      const data = await locationAPI.getAll(true);
       setLocations(data);
       setFilteredLocations(data);
     } catch (err) {

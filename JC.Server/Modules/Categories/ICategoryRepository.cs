@@ -5,7 +5,7 @@ using System.Threading.Tasks;
 
 namespace JC.Server.Modules.Categories
 {
-    public interface ICategoryRepository : IGenericRepository<Category>
+    public interface ICategoryRepository : IGenericMasterRepository<Category>
     {
         Task<Category?> GetByCodeAsync(string code);
         Task<bool> ExistsByCodeAsync(string code, int? excludeId = null);

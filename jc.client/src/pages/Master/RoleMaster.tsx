@@ -118,7 +118,7 @@ function RoleMaster() {
     setLoading(true);
     setError("");
     try {
-      const data = await roleAPI.getAll();
+      const data = await roleAPI.getAll(true);
       setRoles(data);
       setFilteredRoles(data);
     } catch (err: any) {

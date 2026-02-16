@@ -13,11 +13,9 @@ namespace JC.Server.Modules.ItemConditions
             _context = context;
         }
 
-        public async Task<IEnumerable<ItemCondition>> GetAllAsync()
+        public async Task<IEnumerable<ItemCondition>> GetAllAsync(bool isMasterPage = false)
         {
-            return await _context.ItemConditions
-                .OrderBy(x => x.ItemConditionName)
-                .ToListAsync();
+            return isMasterPage ? await _context.ItemConditions.ToListAsync() : await _context.ItemConditions.Where(x => x.isActive).ToListAsync();
         }
 
         public async Task<ItemCondition?> GetByIdAsync(int id)

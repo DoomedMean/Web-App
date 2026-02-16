@@ -5,7 +5,7 @@ using System.Threading.Tasks;
 
 namespace JC.Server.Modules.ItemConditions
 {
-    public interface IItemConditionRepository : IGenericRepository<ItemCondition>
+    public interface IItemConditionRepository : IGenericMasterRepository<ItemCondition>
     {
         Task<ItemCondition?> GetByCodeAsync(string code);
         Task<bool> ExistsByCodeAsync(string code, int? excludeId = null);

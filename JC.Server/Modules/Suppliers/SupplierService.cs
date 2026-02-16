@@ -1,5 +1,7 @@
 using JC.Server.Models;
 using JC.Server.Services;
+using System.ComponentModel.DataAnnotations;
+using System.Reflection.Emit;
 
 namespace JC.Server.Modules.Suppliers
 {
@@ -14,9 +16,9 @@ namespace JC.Server.Modules.Suppliers
             _currentUser = currentUser;
         }
 
-        public async Task<IEnumerable<SupplierDto>> GetAllAsync()
+        public async Task<IEnumerable<SupplierDto>> GetAllAsync(bool isMasterPage = false)
         {
-            var suppliers = await _repo.GetAllAsync();
+            var suppliers = await _repo.GetAllAsync(isMasterPage);
             return suppliers.Select(MapToDto);
         }
 
@@ -29,19 +31,16 @@ namespace JC.Server.Modules.Suppliers
 
         public async Task<SupplierDto> CreateAsync(CreateSupplierDto dto)
         {
-            var supplierCode = dto.SupplierCode.Trim().ToUpperInvariant();
-            var supplierName = dto.SupplierName.Trim();
-            
+            var supplierCode = dto.SupplierCode?.Trim().ToUpperInvariant();
+            var supplierName = dto.SupplierName?.Trim() ?? string.Empty;
+
+            if (string.IsNullOrWhiteSpace(supplierCode))
+                throw new ValidationException("Supplier Code cannot be empty.");
+
             // Check if supplier code already exists
             if (await _repo.ExistsByCodeAsync(supplierCode))
             {
                 throw new InvalidOperationException($"Supplier with code '{supplierCode}' already exists");
-            }
-
-            // Check if supplier name already exists
-            if (await _repo.ExistsByNameAsync(supplierName))
-            {
-                throw new InvalidOperationException($"Supplier with name '{supplierName}' already exists");
             }
 
             var now = DateTime.UtcNow;
@@ -71,6 +70,10 @@ namespace JC.Server.Modules.Suppliers
             if (dto.SupplierCode != null)
             {
                 var newSupplierCode = dto.SupplierCode.Trim().ToUpperInvariant();
+
+                if (string.IsNullOrWhiteSpace(newSupplierCode))
+                    throw new ValidationException("Supplier Code cannot be empty.");
+
                 if (newSupplierCode != supplier.SupplierCode && await _repo.ExistsByCodeAsync(newSupplierCode, id))
                 {
                     throw new InvalidOperationException($"Supplier with code '{newSupplierCode}' already exists");
@@ -78,17 +81,7 @@ namespace JC.Server.Modules.Suppliers
                 supplier.SupplierCode = newSupplierCode;
             }
 
-            // Check if the new supplier name already exists (excluding current supplier)
-            if (dto.SupplierName != null)
-            {
-                var newSupplierName = dto.SupplierName.Trim();
-                if (newSupplierName != supplier.SupplierName && await _repo.ExistsByNameAsync(newSupplierName, id))
-                {
-                    throw new InvalidOperationException($"Supplier with name '{newSupplierName}' already exists");
-                }
-                supplier.SupplierName = newSupplierName;
-            }
-
+            supplier.SupplierName = dto.SupplierName?.Trim() ?? string.Empty;
             supplier.Description = dto.Description?.Trim() ?? supplier.Description;
             supplier.isActive = dto.IsActive ?? supplier.isActive;
             supplier.UpdatedAt = DateTime.UtcNow;

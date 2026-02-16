@@ -17,9 +17,9 @@ namespace JC.Server.Modules.Locations
             _currentUserService = currentUserService;
         }
 
-        public async Task<IEnumerable<LocationDto>> GetAllAsync()
+        public async Task<IEnumerable<LocationDto>> GetAllAsync(bool isMasterPage = false)
         {
-            var locations = await _repository.GetAllAsync();
+            var locations = await _repository.GetAllAsync(isMasterPage);
             return locations.Select(MapToDto);
         }
 
@@ -74,7 +74,7 @@ namespace JC.Server.Modules.Locations
                 var newLocCode = dto.LocationCode.Trim().ToUpperInvariant();
 
                 if (string.IsNullOrWhiteSpace(newLocCode))
-                    throw new ValidationException("UoM Code cannot be empty.");
+                    throw new ValidationException("Location Code cannot be empty.");
 
                 // Validate unique code (excluding current record)
                 if (dto.LocationCode != entity.LocationCode && await _repository.ExistsByCodeAsync(newLocCode, id))

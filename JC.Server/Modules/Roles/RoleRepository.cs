@@ -12,9 +12,9 @@ namespace JC.Server.Modules.Roles
             _context = context;
         }
 
-        public async Task<IEnumerable<Role>> GetAllAsync()
+        public async Task<IEnumerable<Role>> GetAllAsync(bool isMasterPage = false)
         {
-            return await _context.Roles.ToListAsync();
+            return isMasterPage ? await _context.Roles.ToListAsync() : await _context.Roles.Where(x => x.isActive).ToListAsync();
         }
 
         public async Task<Role?> GetByIdAsync(int id)

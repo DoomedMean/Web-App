@@ -1,11 +1,6 @@
 using JC.Server.Models;
 using JC.Server.Services;
-using System;
-using System.Collections.Generic;
 using System.ComponentModel.DataAnnotations;
-using System.Linq;
-using System.Reflection.Emit;
-using System.Threading.Tasks;
 
 namespace JC.Server.Modules.Categories
 {
@@ -20,9 +15,9 @@ namespace JC.Server.Modules.Categories
             _currentUser = currentUser;
         }
 
-        public async Task<IEnumerable<CategoryDto>> GetAllAsync()
+        public async Task<IEnumerable<CategoryDto>> GetAllAsync(bool isMasterPage = false)
         {
-            var categories = await _repo.GetAllAsync();
+            var categories = await _repo.GetAllAsync(isMasterPage);
             return categories.Select(MapToDto);
         }
 
@@ -73,7 +68,7 @@ namespace JC.Server.Modules.Categories
                 var newCategoryCode = dto.CategoryCode.Trim().ToUpperInvariant();
 
                 if (string.IsNullOrWhiteSpace(newCategoryCode))
-                    throw new ValidationException("UoM Code cannot be empty.");
+                    throw new ValidationException("Category Code cannot be empty.");
 
                 if (newCategoryCode != category.CategoryCode && await _repo.ExistsByCodeAsync(newCategoryCode, id))
                 {

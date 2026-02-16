@@ -152,7 +152,7 @@ function UserManagement() {
     setLoading(true);
     setError("");
     try {
-      const data = await userAPI.getAll();
+      const data = await userAPI.getAll(true);
       setUsers(data);
       setFilteredUsers(data);
     } catch (err: any) {

@@ -12,7 +12,7 @@ namespace JC.Server.Modules.Roles
 
     public class CreateRoleDto
     {
-        public string RoleName { get; set; } = null!;
+        public string? RoleName { get; set; }
         public string? Description { get; set; }
         public bool IsActive { get; set; } = true;
     }
@@ -20,7 +20,7 @@ namespace JC.Server.Modules.Roles
     public class UpdateRoleDto
     {
         public int RoleID { get; set; }
-        public string RoleName { get; set; } = null!;
+        public string? RoleName { get; set; }
         public string? Description { get; set; }
         public bool? IsActive { get; set; }
     }

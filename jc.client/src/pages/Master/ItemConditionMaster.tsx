@@ -124,7 +124,7 @@ function ItemConditionMaster() {
     setLoading(true);
     setError("");
     try {
-      const data = await itemConditionAPI.getAll();
+      const data = await itemConditionAPI.getAll(true);
       setItemConditions(data);
       setFilteredItemConditions(data);
     } catch (err) {

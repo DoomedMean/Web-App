@@ -146,7 +146,7 @@ function ProductMaster() {
     setLoading(true);
     setPageError("");
     try {
-      const data = await productAPI.getAll();
+      const data = await productAPI.getAll(true);
       setProducts(data);
       setFilteredProducts(data);
     } catch (err: any) {

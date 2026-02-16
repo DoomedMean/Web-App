@@ -13,9 +13,9 @@ namespace JC.Server.Modules.Categories
             _context = context;
         }
 
-        public async Task<IEnumerable<Category>> GetAllAsync()
+        public async Task<IEnumerable<Category>> GetAllAsync(bool isMasterPage = false)
         {
-            return await _context.Categories.ToListAsync();
+            return isMasterPage ? await _context.Categories.ToListAsync() : await _context.Categories.Where(c => c.isActive).ToListAsync();
         }
 
         public async Task<Category?> GetByIdAsync(int id)

@@ -201,7 +201,7 @@ public partial class AppDbContext : DbContext
         {
             entity.HasKey(e => e.PurchaseOrderTypeID).HasName("PK__Purchase__56C0CCC091EA919E");
 
-            entity.Property(e => e.IsActive).HasDefaultValue(true);
+            entity.Property(e => e.isActive).HasDefaultValue(true);
             entity.Property(e => e.UpdatedAt).HasDefaultValueSql("(getdate())");
         });
 

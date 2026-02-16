@@ -120,7 +120,7 @@ function CategoryMaster() {
     setLoading(true);
     setPageError("");
     try {
-      const data = await categoryAPI.getAll();
+      const data = await categoryAPI.getAll(true);
       setCategories(data);
       setFilteredCategories(data);
     } catch (err) {

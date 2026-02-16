@@ -13,9 +13,9 @@ namespace JC.Server.Modules.Reasons
             _context = context;
         }
 
-        public async Task<IEnumerable<Reason>> GetAllAsync()
+        public async Task<IEnumerable<Reason>> GetAllAsync(bool isMasterPage = false)
         {
-            return await _context.Reasons.ToListAsync();
+            return isMasterPage ? await _context.Reasons.ToListAsync() : await _context.Reasons.Where(x => x.isActive).ToListAsync();
         }
 
         public async Task<Reason?> GetByIdAsync(int id)

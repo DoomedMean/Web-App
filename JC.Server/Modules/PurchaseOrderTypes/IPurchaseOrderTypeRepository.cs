@@ -5,7 +5,7 @@ using System.Threading.Tasks;
 
 namespace JC.Server.Modules.PurchaseOrderTypes
 {
-    public interface IPurchaseOrderTypeRepository : IGenericRepository<PurchaseOrderType>
+    public interface IPurchaseOrderTypeRepository : IGenericMasterRepository<PurchaseOrderType>
     {
         Task<PurchaseOrderType?> GetByCodeAsync(string code);
         Task<bool> ExistsByCodeAsync(string code, int? excludeId = null);

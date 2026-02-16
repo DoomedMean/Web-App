@@ -47,8 +47,8 @@ namespace JC.Server.Controllers.Master
         [HttpPut("{id}")]
         public async Task<IActionResult> Update(int id, [FromBody] UpdateTransactionTypeDto dto)
         {
-            var updated = await _service.UpdateAsync(id, dto);
-            return Ok(updated);
+            await _service.UpdateAsync(id, dto);
+            return NoContent();
         }
 
         // DELETE: api/TransactionType/{id}

@@ -13,11 +13,9 @@ namespace JC.Server.Modules.TransactionTypes
             _context = context;
         }
 
-        public async Task<IEnumerable<TransactionType>> GetAllAsync()
+        public async Task<IEnumerable<TransactionType>> GetAllAsync(bool isMasterPage = false)
         {
-            return await _context.TransactionTypes
-                .OrderBy(x => x.TransactionTypeName)
-                .ToListAsync();
+            return await _context.TransactionTypes.ToListAsync();
         }
 
         public async Task<TransactionType?> GetByIdAsync(int id)

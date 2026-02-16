@@ -1,5 +1,7 @@
 using JC.Server.Models;
 using JC.Server.Services;
+using System.ComponentModel.DataAnnotations;
+using System.Reflection.Emit;
 
 namespace JC.Server.Modules.Customers
 {
@@ -14,9 +16,9 @@ namespace JC.Server.Modules.Customers
             _currentUser = currentUser;
         }
 
-        public async Task<IEnumerable<CustomerDto>> GetAllAsync()
+        public async Task<IEnumerable<CustomerDto>> GetAllAsync(bool isMasterPage = false)
         {
-            var customers = await _repo.GetAllAsync();
+            var customers = await _repo.GetAllAsync(isMasterPage);
             return customers.Select(MapToDto);
         }
 
@@ -30,7 +32,10 @@ namespace JC.Server.Modules.Customers
         public async Task<CustomerDto> CreateAsync(CreateCustomerDto dto)
         {
             var customerName = dto.CustomerName.Trim();
-            
+
+            if (string.IsNullOrWhiteSpace(customerName))
+                throw new ValidationException("Customer Name cannot be empty.");
+
             // Check if customer name already exists
             if (await _repo.ExistsByNameAsync(customerName))
             {
@@ -63,6 +68,10 @@ namespace JC.Server.Modules.Customers
             if (dto.CustomerName != null)
             {
                 var newCustomerName = dto.CustomerName.Trim();
+
+                if (string.IsNullOrWhiteSpace(newCustomerName))
+                    throw new ValidationException("Customer Name cannot be empty.");
+
                 if (newCustomerName != customer.CustomerName && await _repo.ExistsByNameAsync(newCustomerName, id))
                 {
                     throw new InvalidOperationException($"Customer with name '{newCustomerName}' already exists");

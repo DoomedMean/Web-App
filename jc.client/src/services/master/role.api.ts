@@ -2,8 +2,10 @@ import api from '../api';
 import type { Role } from '../../types/master/index';
 
 export const roleAPI = {
-  getAll: async (): Promise<Role[]> => {
-    const response = await api.get<Role[]>('/api/master/Role');
+  getAll: async (isMasterPage: boolean = false): Promise<Role[]> => {
+    const response = await api.get<Role[]>('/api/master/Role', {
+      params: { isMasterPage },
+    });
     return response.data;
   },
   

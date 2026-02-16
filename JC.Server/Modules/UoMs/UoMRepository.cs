@@ -13,9 +13,9 @@ namespace JC.Server.Modules.UoMs
             _context = context;
         }
 
-        public async Task<IEnumerable<UoM>> GetAllAsync()
+        public async Task<IEnumerable<UoM>> GetAllAsync(bool isMasterPage = false)
         {
-            return await _context.UoMs.ToListAsync();
+            return isMasterPage ? await _context.UoMs.ToListAsync() : await _context.UoMs.Where(u => u.isActive).ToListAsync();
         }
 
         public async Task<UoM?> GetByIdAsync(int id)

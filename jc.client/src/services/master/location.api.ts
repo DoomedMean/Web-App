@@ -2,8 +2,10 @@ import api from '../api';
 import type { Location } from '../../types/master/index';
 
 export const locationAPI = {
-  getAll: async (): Promise<Location[]> => {
-    const response = await api.get<Location[]>('/api/master/Location');
+  getAll: async (isMasterPage: boolean = false): Promise<Location[]> => {
+    const response = await api.get<Location[]>('/api/master/Location', {
+      params: { isMasterPage },
+    });
     return response.data;
   },
   

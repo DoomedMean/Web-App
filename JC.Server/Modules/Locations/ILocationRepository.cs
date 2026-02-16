@@ -5,7 +5,7 @@ using System.Threading.Tasks;
 
 namespace JC.Server.Modules.Locations
 {
-    public interface ILocationRepository : IGenericRepository<Location>
+    public interface ILocationRepository : IGenericMasterRepository<Location>
     {
         Task<Location?> GetByCodeAsync(string code);
         Task<bool> ExistsByCodeAsync(string code, int? excludeId = null);

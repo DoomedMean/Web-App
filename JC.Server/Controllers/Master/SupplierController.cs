@@ -18,9 +18,9 @@ namespace JC.Server.Controllers.Master
 
         // GET: api/Supplier
         [HttpGet]
-        public async Task<IActionResult> GetAll()
+        public async Task<IActionResult> GetAll([FromQuery] bool isMasterPage = false)
         {
-            var suppliers = await _service.GetAllAsync();
+            var suppliers = await _service.GetAllAsync(isMasterPage);
 
             return Ok(suppliers);
         }
@@ -41,42 +41,17 @@ namespace JC.Server.Controllers.Master
         [HttpPost]
         public async Task<IActionResult> Create([FromBody] CreateSupplierDto dto)
         {
-            if (dto == null) return BadRequest();
+            var created = await _service.CreateAsync(dto);
 
-            try
-            {
-                var created = await _service.CreateAsync(dto);
-
-                // Return 201 Created with the created supplier
-                return CreatedAtAction(nameof(GetAll), new { }, created);
-            }
-            catch (InvalidOperationException ex)
-            {
-                return Conflict(new { message = ex.Message });
-            }
+            // Return 201 Created with the created supplier
+            return CreatedAtAction(nameof(GetAll), new { }, created);
         }
 
         // PUT: api/Supplier/5
         [HttpPut("{id}")]
         public async Task<IActionResult> Update(int id, [FromBody] UpdateSupplierDto dto)
         {
-            if (dto == null) return BadRequest();
-
-            // Ensure the DTO's id matches the route id
-            dto.SupplierID = id;
-
-            try
-            {
-                await _service.UpdateAsync(id, dto);
-            }
-            catch (KeyNotFoundException)
-            {
-                return NotFound();
-            }
-            catch (InvalidOperationException ex)
-            {
-                return Conflict(new { message = ex.Message });
-            }
+            await _service.UpdateAsync(id, dto);
 
             return NoContent();
         }
@@ -85,14 +60,7 @@ namespace JC.Server.Controllers.Master
         [HttpDelete("{id}")]
         public async Task<IActionResult> Delete(int id)
         {
-            try
-            {
-                await _service.DeleteAsync(id);
-            }
-            catch (KeyNotFoundException)
-            {
-                return NotFound();
-            }
+            await _service.DeleteAsync(id);
 
             return NoContent();
         }

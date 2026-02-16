@@ -119,7 +119,7 @@ function ReasonMaster() {
     setLoading(true);
     setError("");
     try {
-      const data = await reasonAPI.getAll();
+      const data = await reasonAPI.getAll(true);
       setReasons(data);
       setFilteredReasons(data);
     } catch (err) {

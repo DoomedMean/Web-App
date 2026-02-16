@@ -13,9 +13,11 @@ namespace JC.Server.Modules.Products
             _context = context;
         }
 
-        public async Task<IEnumerable<Product>> GetAllAsync()
+        public async Task<IEnumerable<Product>> GetAllAsync(bool isMasterPage = false)
         {
-            return await _context.Products.Include(p => p.Category).Include(p => p.ProductUoMs).ToListAsync();
+            return isMasterPage ? 
+                await _context.Products.Include(p => p.Category).Include(p => p.ProductUoMs).ToListAsync() 
+                : await _context.Products.Include(p => p.Category).Include(p => p.ProductUoMs).Where(p => p.isActive).ToListAsync();
         }
 
         public async Task<Product?> GetByIdAsync(int id)

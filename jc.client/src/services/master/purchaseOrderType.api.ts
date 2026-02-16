@@ -2,8 +2,10 @@ import api from '../api';
 import type { PurchaseOrderType } from '../../types/master/index';
 
 export const purchaseOrderTypeAPI = {
-  getAll: async (): Promise<PurchaseOrderType[]> => {
-    const response = await api.get<PurchaseOrderType[]>('/api/master/PurchaseOrderType');
+  getAll: async (isMasterPage: boolean = false): Promise<PurchaseOrderType[]> => {
+    const response = await api.get<PurchaseOrderType[]>('/api/master/PurchaseOrderType', {
+      params: { isMasterPage },
+    });
     return response.data;
   },
   

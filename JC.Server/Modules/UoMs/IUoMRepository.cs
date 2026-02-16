@@ -3,7 +3,7 @@ using JC.Server.Data;
 
 namespace JC.Server.Modules.UoMs
 {
-    public interface IUoMRepository : IGenericRepository<UoM>
+    public interface IUoMRepository : IGenericMasterRepository<UoM>
     {
         Task<UoM?> GetByCodeAsync(string code);
 

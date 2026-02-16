@@ -18,9 +18,9 @@ namespace JC.Server.Controllers.Master
 
         // GET: api/Reason
         [HttpGet]
-        public async Task<IActionResult> GetAll()
+        public async Task<IActionResult> GetAll([FromQuery] bool isMasterPage = false)
         {
-            var reasons = await _service.GetAllAsync();
+            var reasons = await _service.GetAllAsync(isMasterPage);
             return Ok(reasons);
         }
 
@@ -39,53 +39,24 @@ namespace JC.Server.Controllers.Master
         [HttpPost]
         public async Task<IActionResult> Create([FromBody] CreateReasonDto dto)
         {
-            if (dto == null) return BadRequest();
-
-            try
-            {
-                var created = await _service.CreateAsync(dto);
-                return CreatedAtAction(nameof(GetById), new { id = created.ReasonID }, created);
-            }
-            catch (InvalidOperationException ex)
-            {
-                return Conflict(new { message = ex.Message });
-            }
+            var created = await _service.CreateAsync(dto);
+            return CreatedAtAction(nameof(GetById), new { id = created.ReasonID }, created);
         }
 
         // PUT: api/Reason/{id}
         [HttpPut("{id}")]
         public async Task<IActionResult> Update(int id, [FromBody] UpdateReasonDto dto)
         {
-            if (dto == null) return BadRequest();
-
-            try
-            {
-                var updated = await _service.UpdateAsync(id, dto);
-                return Ok(updated);
-            }
-            catch (KeyNotFoundException)
-            {
-                return NotFound();
-            }
-            catch (InvalidOperationException ex)
-            {
-                return Conflict(new { message = ex.Message });
-            }
+            await _service.UpdateAsync(id, dto);
+            return NoContent();
         }
 
         // DELETE: api/Reason/{id}
         [HttpDelete("{id}")]
         public async Task<IActionResult> Delete(int id)
         {
-            try
-            {
-                await _service.DeleteAsync(id);
-                return NoContent();
-            }
-            catch (KeyNotFoundException)
-            {
-                return NotFound();
-            }
+            await _service.DeleteAsync(id);
+            return NoContent();
         }
     }
 }

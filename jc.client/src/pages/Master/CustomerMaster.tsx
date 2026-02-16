@@ -117,7 +117,7 @@ function CustomerMaster() {
     setLoading(true);
     setError("");
     try {
-      const data = await customerAPI.getAll();
+      const data = await customerAPI.getAll(true);
       setCustomers(data);
       setFilteredCustomers(data);
     } catch (err) {

@@ -18,9 +18,9 @@ namespace JC.Server.Controllers.Master
 
         // GET: api/Location
         [HttpGet]
-        public async Task<IActionResult> GetAll()
+        public async Task<IActionResult> GetAll([FromQuery] bool isMasterPage = false)
         {
-            var locations = await _service.GetAllAsync();
+            var locations = await _service.GetAllAsync(isMasterPage);
             return Ok(locations);
         }
 
@@ -47,8 +47,8 @@ namespace JC.Server.Controllers.Master
         [HttpPut("{id}")]
         public async Task<IActionResult> Update(int id, [FromBody] UpdateLocationDto dto)
         {
-            var updated = await _service.UpdateAsync(id, dto);
-            return Ok(updated);
+            await _service.UpdateAsync(id, dto);
+            return NoContent();
         }
 
         // DELETE: api/Location/{id}

@@ -1,9 +1,6 @@
 using JC.Server.Models;
 using JC.Server.Services;
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Threading.Tasks;
+using System.ComponentModel.DataAnnotations;
 
 namespace JC.Server.Modules.ItemConditions
 {
@@ -20,9 +17,9 @@ namespace JC.Server.Modules.ItemConditions
             _currentUserService = currentUserService;
         }
 
-        public async Task<IEnumerable<ItemConditionDto>> GetAllAsync()
+        public async Task<IEnumerable<ItemConditionDto>> GetAllAsync(bool isMasterPage = false)
         {
-            var conditions = await _repository.GetAllAsync();
+            var conditions = await _repository.GetAllAsync(isMasterPage);
             return conditions.Select(MapToDto);
         }
 
@@ -34,8 +31,13 @@ namespace JC.Server.Modules.ItemConditions
 
         public async Task<ItemConditionDto> CreateAsync(CreateItemConditionDto dto)
         {
+            var itCode = dto.ItemConditionCode?.Trim().ToUpperInvariant();
+
+            if (string.IsNullOrWhiteSpace(itCode))
+                throw new ValidationException("Item Condition Code cannot be empty.");
+
             // Validate unique code
-            if (await _repository.ExistsByCodeAsync(dto.ItemConditionCode))
+            if (await _repository.ExistsByCodeAsync(itCode))
             {
                 throw new InvalidOperationException($"Item Condition with code '{dto.ItemConditionCode}' already exists.");
             }
@@ -45,8 +47,8 @@ namespace JC.Server.Modules.ItemConditions
 
             var entity = new ItemCondition
             {
-                ItemConditionCode = dto.ItemConditionCode.Trim().ToUpper(),
-                ItemConditionName = dto.ItemConditionName.Trim(),
+                ItemConditionCode = itCode,
+                ItemConditionName = dto.ItemConditionName?.Trim() ?? string.Empty,
                 Description = dto.Description?.Trim(),
                 isActive = dto.isActive,
                 UpdatedAt = now,
@@ -57,7 +59,7 @@ namespace JC.Server.Modules.ItemConditions
             return MapToDto(entity);
         }
 
-        public async Task<ItemConditionDto> UpdateAsync(int id, UpdateItemConditionDto dto)
+        public async Task UpdateAsync(int id, UpdateItemConditionDto dto)
         {
             var entity = await _repository.GetByIdAsync(id);
             if (entity == null)
@@ -65,24 +67,31 @@ namespace JC.Server.Modules.ItemConditions
                 throw new InvalidOperationException("Item Condition not found.");
             }
 
-            // Validate unique code (excluding current record)
-            if (await _repository.ExistsByCodeAsync(dto.ItemConditionCode, id))
+            if(dto.ItemConditionCode != null)
             {
-                throw new InvalidOperationException($"Item Condition with code '{dto.ItemConditionCode}' already exists.");
+                var newitCode = dto.ItemConditionCode?.Trim().ToUpperInvariant();
+
+                if (string.IsNullOrWhiteSpace(newitCode))
+                    throw new ValidationException("Item Condition Code cannot be empty.");
+
+                // Validate unique code (excluding current record)
+                if (await _repository.ExistsByCodeAsync(newitCode, id))
+                {
+                    throw new InvalidOperationException($"Item Condition with code '{dto.ItemConditionCode}' already exists.");
+                }
+                entity.ItemConditionCode = newitCode;
             }
 
             var currentUser = _currentUserService.GetCurrentUserName();
             var now = DateTime.Now;
 
-            entity.ItemConditionCode = dto.ItemConditionCode.Trim().ToUpper();
-            entity.ItemConditionName = dto.ItemConditionName.Trim();
+            entity.ItemConditionName = dto.ItemConditionName?.Trim() ?? string.Empty;
             entity.Description = dto.Description?.Trim();
             entity.isActive = dto.isActive;
             entity.UpdatedAt = now;
             entity.UpdatedBy = currentUser;
 
             await _repository.UpdateAsync(entity);
-            return MapToDto(entity);
         }
 
         public async Task DeleteAsync(int id)

@@ -2,8 +2,10 @@ import api from '../api';
 import type { TransactionType } from '../../types/master/index';
 
 export const transactionTypeAPI = {
-  getAll: async (): Promise<TransactionType[]> => {
-    const response = await api.get<TransactionType[]>('/api/master/TransactionType');
+  getAll: async (isMasterPage: boolean = false): Promise<TransactionType[]> => {
+    const response = await api.get<TransactionType[]>('/api/master/TransactionType', {
+      params: { isMasterPage },
+    });
     return response.data;
   },
   

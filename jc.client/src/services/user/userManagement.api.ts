@@ -5,8 +5,10 @@ import type { Role } from '../../types/master/index';
 
 // User API
 export const userAPI = {
-  getAll: async (): Promise<User[]> => {
-    const response = await api.get<User[]>('/api/User');
+  getAll: async (isMasterPage: boolean = false): Promise<User[]> => {
+    const response = await api.get<User[]>('/api/User', {
+      params: { isMasterPage },
+    });
     return response.data;
   },
   

@@ -13,11 +13,9 @@ namespace JC.Server.Modules.Locations
             _context = context;
         }
 
-        public async Task<IEnumerable<Location>> GetAllAsync()
+        public async Task<IEnumerable<Location>> GetAllAsync(bool isMasterPage = false)
         {
-            return await _context.Locations
-                .OrderBy(x => x.LocationName)
-                .ToListAsync();
+            return isMasterPage ? await _context.Locations.ToListAsync() : await _context.Locations.Where(x => x.isActive).ToListAsync();
         }
 
         public async Task<Location?> GetByIdAsync(int id)

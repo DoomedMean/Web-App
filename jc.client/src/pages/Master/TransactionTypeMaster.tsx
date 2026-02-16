@@ -130,7 +130,7 @@ function TransactionTypeMaster() {
     setLoading(true);
     setPageError("");
     try {
-      const data = await transactionTypeAPI.getAll();
+      const data = await transactionTypeAPI.getAll(true);
       setTransactionTypes(data);
       setFilteredTransactionTypes(data);
     } catch (err) {

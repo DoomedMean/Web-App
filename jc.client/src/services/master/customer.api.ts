@@ -2,8 +2,10 @@ import api from '../api';
 import type { Customer } from '../../types/master/index';
 
 export const customerAPI = {
-  getAll: async (): Promise<Customer[]> => {
-    const response = await api.get<Customer[]>('/api/master/Customer');
+  getAll: async (isMasterPage: boolean = false): Promise<Customer[]> => {
+    const response = await api.get<Customer[]>('/api/master/Customer', {
+      params: { isMasterPage },
+    });
     return response.data;
   },
   

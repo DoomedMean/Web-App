@@ -2,7 +2,7 @@
 
 namespace JC.Server.Modules.Products
 {
-    public interface IProductRepository : IGenericRepository<Models.Product>
+    public interface IProductRepository : IGenericMasterRepository<Models.Product>
     {
         Task<bool> ExistsByCodeAsync(string productCode, int? excludeProductId = null);
     }

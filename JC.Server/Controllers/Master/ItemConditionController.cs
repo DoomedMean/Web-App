@@ -18,9 +18,9 @@ namespace JC.Server.Controllers.Master
 
         // GET: api/ItemCondition
         [HttpGet]
-        public async Task<IActionResult> GetAll()
+        public async Task<IActionResult> GetAll([FromQuery] bool isMasterPage = false)
         {
-            var conditions = await _service.GetAllAsync();
+            var conditions = await _service.GetAllAsync(isMasterPage);
             return Ok(conditions);
         }
 
@@ -39,49 +39,24 @@ namespace JC.Server.Controllers.Master
         [HttpPost]
         public async Task<IActionResult> Create([FromBody] CreateItemConditionDto dto)
         {
-            if (dto == null) return BadRequest();
-
-            try
-            {
-                var created = await _service.CreateAsync(dto);
-                return CreatedAtAction(nameof(GetById), new { id = created.ItemConditionID }, created);
-            }
-            catch (InvalidOperationException ex)
-            {
-                return BadRequest(new { message = ex.Message });
-            }
+            var created = await _service.CreateAsync(dto);
+            return CreatedAtAction(nameof(GetById), new { id = created.ItemConditionID }, created);
         }
 
         // PUT: api/ItemCondition/{id}
         [HttpPut("{id}")]
         public async Task<IActionResult> Update(int id, [FromBody] UpdateItemConditionDto dto)
         {
-            if (dto == null) return BadRequest();
-
-            try
-            {
-                var updated = await _service.UpdateAsync(id, dto);
-                return Ok(updated);
-            }
-            catch (InvalidOperationException ex)
-            {
-                return BadRequest(new { message = ex.Message });
-            }
+            await _service.UpdateAsync(id, dto);
+            return NoContent();
         }
 
         // DELETE: api/ItemCondition/{id}
         [HttpDelete("{id}")]
         public async Task<IActionResult> Delete(int id)
         {
-            try
-            {
-                await _service.DeleteAsync(id);
-                return NoContent();
-            }
-            catch (InvalidOperationException ex)
-            {
-                return BadRequest(new { message = ex.Message });
-            }
+            await _service.DeleteAsync(id);
+            return NoContent();
         }
     }
 }

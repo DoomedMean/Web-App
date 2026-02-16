@@ -18,9 +18,9 @@ namespace JC.Server.Modules.PurchaseOrderTypes
             _currentUserService = currentUserService;
         }
 
-        public async Task<IEnumerable<PurchaseOrderTypeDto>> GetAllAsync()
+        public async Task<IEnumerable<PurchaseOrderTypeDto>> GetAllAsync(bool isMasterPage = false)
         {
-            var types = await _repository.GetAllAsync();
+            var types = await _repository.GetAllAsync(isMasterPage);
             return types.Select(MapToDto);
         }
 
@@ -51,7 +51,7 @@ namespace JC.Server.Modules.PurchaseOrderTypes
                 PurchaseOrderTypeCode = poTypeCode,
                 PurchaseOrderTypeName = dto.PurchaseOrderTypeName.Trim(),
                 Description = dto.Description?.Trim(),
-                IsActive = dto.IsActive,
+                isActive = dto.IsActive,
                 UpdatedAt = now,
                 UpdatedBy = currentUser
             };
@@ -88,7 +88,7 @@ namespace JC.Server.Modules.PurchaseOrderTypes
 
             entity.PurchaseOrderTypeName = dto.PurchaseOrderTypeName.Trim();
             entity.Description = dto.Description?.Trim();
-            entity.IsActive = dto.IsActive;
+            entity.isActive = dto.IsActive;
             entity.UpdatedAt = now;
             entity.UpdatedBy = currentUser;
 
@@ -115,7 +115,7 @@ namespace JC.Server.Modules.PurchaseOrderTypes
                 PurchaseOrderTypeCode = entity.PurchaseOrderTypeCode,
                 PurchaseOrderTypeName = entity.PurchaseOrderTypeName,
                 Description = entity.Description,
-                IsActive = entity.IsActive
+                IsActive = entity.isActive
             };
         }
     }

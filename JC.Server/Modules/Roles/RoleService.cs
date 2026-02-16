@@ -1,5 +1,6 @@
 ﻿using JC.Server.Models;
 using JC.Server.Services;
+using System.ComponentModel.DataAnnotations;
 
 namespace JC.Server.Modules.Roles
 {
@@ -14,9 +15,9 @@ namespace JC.Server.Modules.Roles
             _currentUser = currentUser;
         }
 
-        public async Task<IEnumerable<RoleDto>> GetAllAsync()
+        public async Task<IEnumerable<RoleDto>> GetAllAsync(bool isMasterPage = false)
         {
-            var roles = await _repo.GetAllAsync();
+            var roles = await _repo.GetAllAsync(isMasterPage);
             return roles.Select(MapToDto);
         }
 
@@ -29,8 +30,11 @@ namespace JC.Server.Modules.Roles
 
         public async Task<RoleDto> CreateAsync(CreateRoleDto dto)
         {
-            var roleName = dto.RoleName.Trim().ToUpperInvariant();
-            
+            var roleName = dto.RoleName?.Trim().ToUpperInvariant();
+
+            if (string.IsNullOrWhiteSpace(roleName))
+                throw new ValidationException("Role Name cannot be empty.");
+
             // Check if role name already exists
             if (await _repo.ExistsByNameAsync(roleName))
             {
@@ -64,6 +68,10 @@ namespace JC.Server.Modules.Roles
             if (dto.RoleName != null)
             {
                 var newRoleName = dto.RoleName.Trim().ToUpperInvariant();
+
+                if (string.IsNullOrWhiteSpace(newRoleName))
+                    throw new ValidationException("Role Name cannot be empty.");
+
                 if (newRoleName != role.RoleName && await _repo.ExistsByNameAsync(newRoleName, id))
                 {
                     throw new InvalidOperationException($"Role with name '{newRoleName}' already exists");

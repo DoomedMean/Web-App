@@ -135,7 +135,7 @@ function PurchaseOrderTypeMaster() {
     setLoading(true);
     setPageError("");
     try {
-      const data = await purchaseOrderTypeAPI.getAll();
+      const data = await purchaseOrderTypeAPI.getAll(true);
       setPurchaseOrderTypes(data);
       setFilteredPurchaseOrderTypes(data);
     } catch (err) {

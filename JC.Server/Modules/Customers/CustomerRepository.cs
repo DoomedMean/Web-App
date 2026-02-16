@@ -12,9 +12,9 @@ namespace JC.Server.Modules.Customers
             _context = context;
         }
 
-        public async Task<IEnumerable<Customer>> GetAllAsync()
+        public async Task<IEnumerable<Customer>> GetAllAsync(bool isMasterPage = false)
         {
-            return await _context.Customers.ToListAsync();
+            return isMasterPage ? await _context.Customers.ToListAsync() : await _context.Customers.Where(c => c.isActive).ToListAsync();
         }
 
         public async Task<Customer?> GetByIdAsync(int id)

@@ -2,8 +2,10 @@ import api from '../api';
 import type { Category } from '../../types/master/index';
 
 export const categoryAPI = {
-  getAll: async (): Promise<Category[]> => {
-    const response = await api.get<Category[]>('/api/master/Category');
+  getAll: async (isMasterPage: boolean = false): Promise<Category[]> => {
+    const response = await api.get<Category[]>('/api/master/Category', {
+      params: { isMasterPage },
+    });
     return response.data;
   },
   

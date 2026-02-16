@@ -13,16 +13,16 @@ namespace JC.Server.Modules.ItemConditions
 
     public class CreateItemConditionDto
     {
-        public string ItemConditionCode { get; set; } = null!;
-        public string ItemConditionName { get; set; } = null!;
+        public string? ItemConditionCode { get; set; }
+        public string? ItemConditionName { get; set; }
         public string? Description { get; set; }
         public bool isActive { get; set; } = true;
     }
 
     public class UpdateItemConditionDto
     {
-        public string ItemConditionCode { get; set; } = null!;
-        public string ItemConditionName { get; set; } = null!;
+        public string? ItemConditionCode { get; set; }
+        public string? ItemConditionName { get; set; }
         public string? Description { get; set; }
         public bool isActive { get; set; }
     }

@@ -12,9 +12,9 @@ namespace JC.Server.Modules.Suppliers
             _context = context;
         }
 
-        public async Task<IEnumerable<Supplier>> GetAllAsync()
+        public async Task<IEnumerable<Supplier>> GetAllAsync(bool isMasterPage = false)
         {
-            return await _context.Suppliers.ToListAsync();
+            return isMasterPage ? await _context.Suppliers.ToListAsync() : await _context.Suppliers.Where(x => x.isActive).ToListAsync();
         }
 
         public async Task<Supplier?> GetByIdAsync(int id)
@@ -26,18 +26,6 @@ namespace JC.Server.Modules.Suppliers
         public async Task<bool> ExistsByCodeAsync(string supplierCode, int? excludeSupplierId = null)
         {
             var query = _context.Suppliers.Where(s => s.SupplierCode.ToUpper() == supplierCode.ToUpper());
-            
-            if (excludeSupplierId.HasValue)
-            {
-                query = query.Where(s => s.SupplierID != excludeSupplierId.Value);
-            }
-            
-            return await query.AnyAsync();
-        }
-
-        public async Task<bool> ExistsByNameAsync(string supplierName, int? excludeSupplierId = null)
-        {
-            var query = _context.Suppliers.Where(s => s.SupplierName.ToUpper() == supplierName.ToUpper());
             
             if (excludeSupplierId.HasValue)
             {

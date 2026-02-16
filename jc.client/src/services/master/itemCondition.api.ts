@@ -2,8 +2,10 @@ import api from '../api';
 import type { ItemCondition } from '../../types/master/index';
 
 export const itemConditionAPI = {
-  getAll: async (): Promise<ItemCondition[]> => {
-    const response = await api.get<ItemCondition[]>('/api/master/ItemCondition');
+  getAll: async (isMasterPage: boolean = false): Promise<ItemCondition[]> => {
+    const response = await api.get<ItemCondition[]>('/api/master/ItemCondition', {
+      params: { isMasterPage },
+    });
     return response.data;
   },
   

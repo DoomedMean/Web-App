@@ -27,9 +27,9 @@ namespace JC.Server.Modules.Products
             _currentUser = currentUser;
         }
 
-        public async Task<IEnumerable<ProductDto>> GetAllAsync()
+        public async Task<IEnumerable<ProductDto>> GetAllAsync(bool isMasterPage = false)
         {
-            var products = await _repo.GetAllAsync();
+            var products = await _repo.GetAllAsync(isMasterPage);
             return products.Select(MapToDto);
         }
 

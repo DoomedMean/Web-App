@@ -15,9 +15,10 @@ namespace JC.Server.Modules.UoMs
             _currentUser = currentUser;
         }
 
-        public async Task<IEnumerable<UoMDto>> GetAllAsync()
+        public async Task<IEnumerable<UoMDto>> GetAllAsync(bool isMasterPage = false)
         {
-            var uoms = await _repo.GetAllAsync();
+            var uoms = await _repo.GetAllAsync(isMasterPage);
+
             return uoms.Select(MapToDto);
         }
 

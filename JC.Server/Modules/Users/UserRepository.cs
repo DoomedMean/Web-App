@@ -12,11 +12,9 @@ namespace JC.Server.Modules.Users
             _context = context;
         }
 
-        public async Task<IEnumerable<User>> GetAllAsync()
+        public async Task<IEnumerable<User>> GetAllAsync(bool isMasterPage = false)
         {
-            return await _context.Users
-                .Include(u => u.Role)
-                .ToListAsync();
+            return isMasterPage ? await _context.Users.ToListAsync() : await _context.Users.Where(u => u.isActive).ToListAsync();
         }
         public async Task<User?> GetByIdAsync(int id)
         {

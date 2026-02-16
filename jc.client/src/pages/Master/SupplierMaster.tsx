@@ -123,7 +123,7 @@ function SupplierMaster() {
     setLoading(true);
     setError("");
     try {
-      const data = await supplierAPI.getAll();
+      const data = await supplierAPI.getAll(true);
       setSuppliers(data);
       setFilteredSuppliers(data);
     } catch (err: any) {

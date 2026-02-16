@@ -2,8 +2,10 @@ import api from '../api';
 import type { UoM } from '../../types/master/index';
 
 export const uomAPI = {
-  getAll: async (): Promise<UoM[]> => {
-    const response = await api.get<UoM[]>('/api/master/UoM');
+  getAll: async (isMasterPage: boolean = false): Promise<UoM[]> => {
+    const response = await api.get<UoM[]>('/api/master/UoM', {
+      params: { isMasterPage },
+    });
     return response.data;
   },
   

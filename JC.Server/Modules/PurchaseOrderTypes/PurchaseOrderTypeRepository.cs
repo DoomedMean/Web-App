@@ -13,11 +13,9 @@ namespace JC.Server.Modules.PurchaseOrderTypes
             _context = context;
         }
 
-        public async Task<IEnumerable<PurchaseOrderType>> GetAllAsync()
+        public async Task<IEnumerable<PurchaseOrderType>> GetAllAsync(bool isMasterPage = false)
         {
-            return await _context.PurchaseOrderTypes
-                .OrderBy(x => x.PurchaseOrderTypeName)
-                .ToListAsync();
+            return isMasterPage ? await _context.PurchaseOrderTypes.ToListAsync() : await _context.PurchaseOrderTypes.Where(x => x.isActive).ToListAsync();
         }
 
         public async Task<PurchaseOrderType?> GetByIdAsync(int id)

@@ -1,7 +1,6 @@
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Authorization;
 using JC.Server.Modules.UoMs;
-using System.ComponentModel.DataAnnotations;
 
 namespace JC.Server.Controllers.Master
 {
@@ -18,9 +17,9 @@ namespace JC.Server.Controllers.Master
         }
 
         [HttpGet]
-        public async Task<IActionResult> GetAll()
+        public async Task<IActionResult> GetAll([FromQuery] bool isMasterPage = false)
         {
-            var uoms = await _service.GetAllAsync();
+            var uoms = await _service.GetAllAsync(isMasterPage);
             return Ok(uoms);
         }
 

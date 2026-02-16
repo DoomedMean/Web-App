@@ -18,9 +18,9 @@ namespace JC.Server.Controllers.Master
 
         // GET: api/Category
         [HttpGet]
-        public async Task<IActionResult> GetAll()
+        public async Task<IActionResult> GetAll([FromQuery] bool isMasterPage = false)
         {
-            var categories = await _service.GetAllAsync();
+            var categories = await _service.GetAllAsync(isMasterPage);
             return Ok(categories);
         }
 
@@ -48,8 +48,8 @@ namespace JC.Server.Controllers.Master
         [HttpPut("{id}")]
         public async Task<IActionResult> Update(int id, [FromBody] UpdateCategoryDto dto)
         {
-            var updated = await _service.UpdateAsync(id, dto);
-            return Ok(updated);
+            await _service.UpdateAsync(id, dto);
+            return NoContent();
         }
 
         // DELETE: api/Category/5

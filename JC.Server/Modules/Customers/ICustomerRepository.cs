@@ -3,7 +3,7 @@ using JC.Server.Models;
 
 namespace JC.Server.Modules.Customers
 {
-    public interface ICustomerRepository : IGenericRepository<Customer>
+    public interface ICustomerRepository : IGenericMasterRepository<Customer>
     {
         Task<bool> ExistsByNameAsync(string customerName, int? excludeCustomerId = null);
     }

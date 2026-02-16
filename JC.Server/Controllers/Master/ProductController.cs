@@ -18,9 +18,9 @@ namespace JC.Server.Controllers.Master
 
         // GET: api/Product
         [HttpGet]
-        public async Task<IActionResult> GetAll()
+        public async Task<IActionResult> GetAll([FromQuery] bool isMasterPage = false)
         {
-            var products = await _service.GetAllAsync();
+            var products = await _service.GetAllAsync(isMasterPage);
             return Ok(products);
         }
 

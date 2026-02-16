@@ -1,5 +1,7 @@
 using JC.Server.Models;
 using JC.Server.Services;
+using System.ComponentModel.DataAnnotations;
+using System.Reflection.Emit;
 
 namespace JC.Server.Modules.Reasons
 {
@@ -14,9 +16,9 @@ namespace JC.Server.Modules.Reasons
             _currentUser = currentUser;
         }
 
-        public async Task<IEnumerable<ReasonDto>> GetAllAsync()
+        public async Task<IEnumerable<ReasonDto>> GetAllAsync(bool isMasterPage = false)
         {
-            var reasons = await _repo.GetAllAsync();
+            var reasons = await _repo.GetAllAsync(isMasterPage);
             return reasons.Select(MapToDto);
         }
 
@@ -30,7 +32,10 @@ namespace JC.Server.Modules.Reasons
         public async Task<ReasonDto> CreateAsync(CreateReasonDto dto)
         {
             var reasonCode = dto.ReasonCode.Trim().ToUpperInvariant();
-            
+
+            if (string.IsNullOrWhiteSpace(reasonCode))
+                throw new ValidationException("Reason Code cannot be empty.");
+
             // Check if reason code already exists
             if (await _repo.ExistsByCodeAsync(reasonCode))
             {
@@ -58,14 +63,21 @@ namespace JC.Server.Modules.Reasons
             var reason = await _repo.GetByIdAsync(id);
             if (reason == null) throw new KeyNotFoundException("Reason not found");
 
-            // Check if the new reason code already exists (excluding current reason)
-            var newReasonCode = dto.ReasonCode.Trim().ToUpperInvariant();
-            if (newReasonCode != reason.ReasonCode && await _repo.ExistsByCodeAsync(newReasonCode, id))
+            if(dto.ReasonCode != null)
             {
-                throw new InvalidOperationException($"Reason with code '{newReasonCode}' already exists");
+                // Check if the new reason code already exists (excluding current reason)
+                var newReasonCode = dto.ReasonCode.Trim().ToUpperInvariant();
+
+                if (string.IsNullOrWhiteSpace(newReasonCode))
+                    throw new ValidationException("Reason Code cannot be empty.");
+
+                if (newReasonCode != reason.ReasonCode && await _repo.ExistsByCodeAsync(newReasonCode, id))
+                {
+                    throw new InvalidOperationException($"Reason with code '{newReasonCode}' already exists");
+                }
+                reason.ReasonCode = newReasonCode;
             }
 
-            reason.ReasonCode = newReasonCode;
             reason.ReasonName = dto.ReasonName.Trim();
             reason.Description = dto.Description?.Trim();
             reason.isActive = dto.IsActive;
