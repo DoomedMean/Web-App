@@ -58,5 +58,10 @@ namespace JC.Server.Modules.Categories
             _context.Categories.Remove(entity);
             await _context.SaveChangesAsync();
         }
+
+        public async Task ToggleStatusAsync(Category entity)
+        {
+            await _context.SaveChangesAsync();
+        }
     }
 }

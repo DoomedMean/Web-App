@@ -57,7 +57,7 @@ namespace JC.Server.Modules.Categories
             return MapToDto(category);
         }
 
-        public async Task<CategoryDto> UpdateAsync(int id, UpdateCategoryDto dto)
+        public async Task UpdateAsync(int id, UpdateCategoryDto dto)
         {
             var category = await _repo.GetByIdAsync(id);
             if (category == null) throw new KeyNotFoundException("Category not found");
@@ -84,8 +84,6 @@ namespace JC.Server.Modules.Categories
             category.UpdatedBy = _currentUser.GetCurrentUserName();
 
             await _repo.UpdateAsync(category);
-
-            return MapToDto(category);
         }
 
         public async Task DeleteAsync(int id)
@@ -94,6 +92,17 @@ namespace JC.Server.Modules.Categories
             if (category == null) throw new KeyNotFoundException("Category not found");
 
             await _repo.DeleteAsync(category);
+        }
+
+        public async Task ToggleStatusAsync(int id)
+        {
+            var entity = await _repo.GetByIdAsync(id);
+            if (entity == null)
+                throw new KeyNotFoundException("Category not found");
+
+            entity.isActive = !entity.isActive;
+
+            await _repo.ToggleStatusAsync(entity);
         }
 
         private static CategoryDto MapToDto(Category c)

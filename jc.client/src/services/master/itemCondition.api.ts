@@ -27,4 +27,9 @@ export const itemConditionAPI = {
   delete: async (id: number): Promise<void> => {
     await api.delete(`/api/master/ItemCondition/${id}`);
   },
+
+  toggleStatus: async (id: number): Promise<ItemCondition> => {
+    const response = await api.patch<ItemCondition>(`/api/master/ItemCondition/${id}/status`);
+    return response.data;
+  },
 };

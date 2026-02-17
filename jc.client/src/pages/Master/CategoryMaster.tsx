@@ -159,10 +159,7 @@ function CategoryMaster() {
     if (!confirm(`Are you sure you want to ${action} this category?`)) return;
 
     try {
-      await categoryAPI.update(category.categoryID, {
-        ...category,
-        isActive: !category.isActive,
-      });
+      await categoryAPI.toggleStatus(category.categoryID);
       setSuccess(`Category ${action}d successfully`);
       setPageError("");
       await loadCategories();
@@ -355,6 +352,7 @@ function CategoryMaster() {
                         Category Name
                       </TableSortLabel>
                     </TableCell>
+                    <TableCell>Description</TableCell>
                     <TableCell>
                       <TableSortLabel
                         active={sortField === "status"}
@@ -366,7 +364,7 @@ function CategoryMaster() {
                         Status
                       </TableSortLabel>
                     </TableCell>
-                    <TableCell align="right">Actions</TableCell>
+                    <TableCell align="center">Actions</TableCell>
                   </TableRow>
                 </TableHead>
                 <TableBody>
@@ -383,6 +381,9 @@ function CategoryMaster() {
                       <TableRow key={category.categoryID} hover>
                         <TableCell>{category.categoryCode}</TableCell>
                         <TableCell>{category.categoryName}</TableCell>
+                        <TableCell align="justify">
+                          {category.description || "-"}
+                        </TableCell>
                         <TableCell>
                           <Chip
                             label={category.isActive ? "Active" : "Inactive"}
@@ -392,32 +393,40 @@ function CategoryMaster() {
                         </TableCell>
                         {isAdmin && (
                           <TableCell align="right">
-                            <Tooltip title="Edit Category">
-                              <IconButton
-                                color="primary"
-                                onClick={() => handleEdit(category)}
-                                size="small"
-                              >
-                                <EditIcon />
-                              </IconButton>
-                            </Tooltip>
-                            <Tooltip
-                              title={
-                                category.isActive ? "Deactivate" : "Activate"
-                              }
+                            <Stack
+                              direction="row"
+                              spacing={1}
+                              justifyContent="flex-end"
                             >
-                              <IconButton
-                                color={category.isActive ? "error" : "success"}
-                                onClick={() => handleToggleActive(category)}
-                                size="small"
+                              <Tooltip title="Edit Category">
+                                <IconButton
+                                  color="primary"
+                                  onClick={() => handleEdit(category)}
+                                  size="small"
+                                >
+                                  <EditIcon />
+                                </IconButton>
+                              </Tooltip>
+                              <Tooltip
+                                title={
+                                  category.isActive ? "Deactivate" : "Activate"
+                                }
                               >
-                                {category.isActive ? (
-                                  <BlockIcon />
-                                ) : (
-                                  <ActivateIcon />
-                                )}
-                              </IconButton>
-                            </Tooltip>
+                                <IconButton
+                                  color={
+                                    category.isActive ? "error" : "success"
+                                  }
+                                  onClick={() => handleToggleActive(category)}
+                                  size="small"
+                                >
+                                  {category.isActive ? (
+                                    <BlockIcon />
+                                  ) : (
+                                    <ActivateIcon />
+                                  )}
+                                </IconButton>
+                              </Tooltip>
+                            </Stack>
                           </TableCell>
                         )}
                       </TableRow>
@@ -464,9 +473,10 @@ function CategoryMaster() {
                           <Typography
                             variant="body2"
                             color="text.secondary"
-                            sx={{ mt: 0.5 }}
+                            align="justify"
+                            sx={{ mt: 0.5, mb: 2 }}
                           >
-                            {category.description}
+                            {category.description || "-"}
                           </Typography>
                         )}
                         {isAdmin && (

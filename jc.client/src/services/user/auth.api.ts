@@ -74,6 +74,7 @@ export const authAPI = {
             console.error('Revoke failed during logout:', error);
         }
     } finally {
+      api.defaults.headers.common['Authorization'] = '';
       // Always clear localStorage
       localStorage.removeItem('user');
     }

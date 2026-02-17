@@ -7,6 +7,7 @@ using Microsoft.EntityFrameworkCore;
 namespace JC.Server.Models;
 
 [Table("ProductUoM")]
+[Index("ProductID", "UomID", Name = "IX_ProductUoM", IsUnique = true)]
 public partial class ProductUoM
 {
     [Key]

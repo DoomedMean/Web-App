@@ -48,6 +48,11 @@ namespace JC.Server.Modules.Locations
             await _context.SaveChangesAsync();
         }
 
+        public async Task ToggleStatusAsync(Location entity)
+        {
+            await _context.SaveChangesAsync();
+        }
+
         public async Task<bool> ExistsByCodeAsync(string code, int? excludeId = null)
         {
             var query = _context.Locations.Where(x => x.LocationCode == code);

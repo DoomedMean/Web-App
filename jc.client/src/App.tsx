@@ -18,7 +18,10 @@ import ErrorBoundary from "./components/ErrorBoundary";
 import "./App.css";
 
 // Master Pages
-import ProductMaster from "./pages/Master/ProductMaster";
+import ProductList from "./pages/Master/Product/ProductList";
+import ProductCreate from "./pages/Master/Product/ProductCreate";
+import ProductEdit from "./pages/Master/Product/ProductEdit";
+import ProductDetail from "./pages/Master/Product/ProductDetail";
 import SupplierMaster from "./pages/Master/SupplierMaster";
 import CustomerMaster from "./pages/Master/CustomerMaster";
 import LocationMaster from "./pages/Master/LocationMaster";
@@ -75,7 +78,37 @@ function App() {
             element={
               <ProtectedRoute>
                 <Layout>
-                  <ProductMaster />
+                  <ProductList />
+                </Layout>
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/products/create"
+            element={
+              <ProtectedRoute>
+                <Layout>
+                  <ProductCreate />
+                </Layout>
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/products/edit/:id"
+            element={
+              <ProtectedRoute>
+                <Layout>
+                  <ProductEdit />
+                </Layout>
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/products/detail/:id"
+            element={
+              <ProtectedRoute>
+                <Layout>
+                  <ProductDetail />
                 </Layout>
               </ProtectedRoute>
             }

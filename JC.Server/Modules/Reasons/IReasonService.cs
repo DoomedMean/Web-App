@@ -1,11 +1,9 @@
+using JC.Server.Data;
+
 namespace JC.Server.Modules.Reasons
 {
-    public interface IReasonService
+    public interface IReasonService : IGenericMasterService<ReasonDto, CreateReasonDto, UpdateReasonDto>
     {
-        Task<IEnumerable<ReasonDto>> GetAllAsync(bool isMasterPage = false);
-        Task<ReasonDto?> GetByIdAsync(int id);
-        Task<ReasonDto> CreateAsync(CreateReasonDto dto);
-        Task<ReasonDto> UpdateAsync(int id, UpdateReasonDto dto);
-        Task DeleteAsync(int id);
+        Task ToggleStatusAsync(int id);
     }
 }

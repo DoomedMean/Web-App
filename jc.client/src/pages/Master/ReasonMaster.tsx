@@ -157,12 +157,7 @@ function ReasonMaster() {
     if (!confirm(`Are you sure you want to ${action} this reason?`)) return;
 
     try {
-      await reasonAPI.update(reason.reasonID, {
-        reasonCode: reason.reasonCode,
-        reasonName: reason.reasonName,
-        description: reason.description,
-        isActive: !reason.isActive,
-      });
+      await reasonAPI.toggleStatus(reason.reasonID);
       setError("");
       await loadReasons();
     } catch (err) {

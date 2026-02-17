@@ -75,11 +75,8 @@ function CustomerMaster() {
     let filtered = customers;
 
     if (searchTerm) {
-      filtered = filtered.filter(
-        (c) =>
-          c.customerName.toLowerCase().includes(searchTerm.toLowerCase()) ||
-          (c.description &&
-            c.description.toLowerCase().includes(searchTerm.toLowerCase())),
+      filtered = filtered.filter((c) =>
+        c.customerName.toLowerCase().includes(searchTerm.toLowerCase()),
       );
     }
 
@@ -149,11 +146,7 @@ function CustomerMaster() {
     if (!confirm(`Are you sure you want to ${action} this customer?`)) return;
 
     try {
-      await customerAPI.update(customer.customerID, {
-        customerName: customer.customerName,
-        description: customer.description,
-        isActive: !customer.isActive,
-      });
+      await customerAPI.toggleStatus(customer.customerID);
       setError("");
       await loadCustomers();
     } catch (err) {
@@ -244,13 +237,15 @@ function CustomerMaster() {
         >
           <TextField
             fullWidth
-            placeholder="Search by name or description..."
+            placeholder="Search by name..."
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
-            InputProps={{
-              startAdornment: (
-                <SearchIcon sx={{ mr: 1, color: "action.active" }} />
-              ),
+            slotProps={{
+              input: {
+                startAdornment: (
+                  <SearchIcon sx={{ mr: 1, color: "action.active" }} />
+                ),
+              },
             }}
             sx={{ flex: 1 }}
           />
@@ -473,7 +468,11 @@ function CustomerMaster() {
                 }
                 required
                 fullWidth
-                inputProps={{ maxLength: 255 }}
+                slotProps={{
+                  htmlInput: {
+                    maxLength: 255,
+                  },
+                }}
               />
               <TextField
                 label="Description"
@@ -484,7 +483,11 @@ function CustomerMaster() {
                 multiline
                 rows={3}
                 fullWidth
-                inputProps={{ maxLength: 255 }}
+                slotProps={{
+                  htmlInput: {
+                    maxLength: 255,
+                  },
+                }}
               />
 
               {/* Show isActive toggle only when creating new customer */}

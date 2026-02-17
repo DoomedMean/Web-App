@@ -165,12 +165,7 @@ function ItemConditionMaster() {
       return;
 
     try {
-      await itemConditionAPI.update(itemCondition.itemConditionID, {
-        itemConditionCode: itemCondition.itemConditionCode,
-        itemConditionName: itemCondition.itemConditionName,
-        description: itemCondition.description,
-        isActive: !itemCondition.isActive,
-      });
+      await itemConditionAPI.toggleStatus(itemCondition.itemConditionID);
       setError("");
       await loadItemConditions();
     } catch (err) {

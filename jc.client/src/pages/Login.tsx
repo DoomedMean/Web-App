@@ -77,7 +77,16 @@ function Login() {
       }
     } catch (err: unknown) {
       if (axios.isAxiosError(err)) {
-        setError(err.response?.data?.message || "Invalid username or password");
+        if (err.response) {
+          // server responded
+          setError(
+            err.response.data?.message ||
+              `Error ${err.response.status}: ${err.response.statusText}`,
+          );
+        } else {
+          // no response, network error
+          setError("Cannot reach server. Check your connection.");
+        }
       } else {
         setError("An error occurred during login");
       }

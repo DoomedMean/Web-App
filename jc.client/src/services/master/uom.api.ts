@@ -32,4 +32,9 @@ export const uomAPI = {
     const response = await api.get<UoM[]>(`/api/master/UoM/search?term=${searchTerm}`);
     return response.data;
   },
+
+  toggleStatus: async (id: number): Promise<UoM> => {
+    const response = await api.patch<UoM>(`/api/master/UoM/${id}/status`);
+    return response.data;
+  },
 };

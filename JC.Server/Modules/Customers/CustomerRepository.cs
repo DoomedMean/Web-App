@@ -46,6 +46,11 @@ namespace JC.Server.Modules.Customers
             _context.Customers.Update(entity);
             await _context.SaveChangesAsync();
         }
+        public async Task ToggleStatusAsync(Customer entity)
+        {
+            await _context.SaveChangesAsync();
+        }
+
 
         public async Task DeleteAsync(Customer entity)
         {

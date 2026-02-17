@@ -16,7 +16,7 @@ namespace JC.Server.Controllers.Master
             _service = service;
         }
 
-        // GET: api/Product
+        // GET: api/master/Product
         [HttpGet]
         public async Task<IActionResult> GetAll([FromQuery] bool isMasterPage = false)
         {
@@ -24,7 +24,7 @@ namespace JC.Server.Controllers.Master
             return Ok(products);
         }
 
-        // GET: api/Product/{id}
+        // GET: api/master/Product/{id}
         [HttpGet("{id}")]
         public async Task<IActionResult> GetById(int id)
         {
@@ -33,7 +33,7 @@ namespace JC.Server.Controllers.Master
             return Ok(product);
         }
 
-        // POST: api/Product
+        // POST: api/master/Product
         [HttpPost]
         public async Task<IActionResult> Create([FromBody] CreateProductDto dto)
         {
@@ -41,7 +41,7 @@ namespace JC.Server.Controllers.Master
             return CreatedAtAction(nameof(GetById), new { id = created.ProductID }, created);
         }
 
-        // PUT: api/Product/{id}
+        // PUT: api/master/Product/{id}
         [HttpPut("{id}")]
         public async Task<IActionResult> Update(int id, [FromBody] UpdateProductDto dto)
         {
@@ -49,11 +49,18 @@ namespace JC.Server.Controllers.Master
             return NoContent();
         }
 
-        // DELETE: api/Product/{id}
+        // DELETE: api/master/Product/{id}
         [HttpDelete("{id}")]
         public async Task<IActionResult> Delete(int id)
         {
             await _service.DeleteAsync(id);
+            return NoContent();
+        }
+
+        [HttpPatch("{id}/status")]
+        public async Task<IActionResult> ToggleStatus(int id)
+        {
+            await _service.ToggleStatusAsync(id);
             return NoContent();
         }
     }

@@ -52,5 +52,10 @@ namespace JC.Server.Modules.Roles
             _context.Roles.Remove(entity);
             await _context.SaveChangesAsync();
         }
+
+        public async Task ToggleStatusAsync(Role entity)
+        {
+            await _context.SaveChangesAsync();
+        }
     }
 }

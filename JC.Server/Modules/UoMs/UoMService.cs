@@ -99,6 +99,17 @@ namespace JC.Server.Modules.UoMs
             await _repo.DeleteAsync(entity);
         }
 
+        public async Task ToggleStatusAsync(int id)
+        {
+            var entity = await _repo.GetByIdAsync(id);
+            if (entity == null)
+                throw new KeyNotFoundException("UoM not found");
+
+            entity.isActive = !entity.isActive;
+
+            await _repo.ToggleStatusAsync(entity);
+        }
+
         private static UoMDto MapToDto(UoM u)
         {
             return new UoMDto

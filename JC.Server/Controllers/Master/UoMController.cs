@@ -51,5 +51,12 @@ namespace JC.Server.Controllers.Master
             await _service.DeleteAsync(id);
             return NoContent();
         }
+
+        [HttpPatch("{id}/status")]
+        public async Task<IActionResult> ToggleStatus(int id)
+        {
+            await _service.ToggleStatusAsync(id);
+            return NoContent();
+        }
     }
 }

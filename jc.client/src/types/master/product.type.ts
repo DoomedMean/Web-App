@@ -6,13 +6,12 @@ export interface Product {
   baseUomName: string;
   categoryID: number;
   categoryName: string;
-  uomConversions?: { uom: string; factor: number }[];
   description?: string;
   isActive: boolean;
-  productUOMs?: ProductUOM[];
+  productUoMs: ProductUoM[];
 }
 
-export type ProductUOM = {
+export type ProductUoM = {
   productID: number;
   productName: string;
   uomID: number;
@@ -20,4 +19,21 @@ export type ProductUOM = {
   conversionFactor: number;
   purchase_price: number;
   selling_price: number;
+}
+
+export interface CreateProductUOMDto {
+  uomID: number;
+  conversionFactor: number;
+  purchase_price: number;
+  selling_price: number;
+}
+
+export interface CreateProductDto {
+  productCode: string;
+  productName: string;
+  categoryID: number;
+  baseUomID: number;
+  description?: string;
+  isActive: boolean;
+  productUoMs: CreateProductUOMDto[];
 }

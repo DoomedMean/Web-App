@@ -1,32 +1,31 @@
 using JC.Server.Models;
 using JC.Server.Services;
-using System;
 using System.ComponentModel.DataAnnotations;
 
 namespace JC.Server.Modules.PurchaseOrderTypes
 {
     public class PurchaseOrderTypeService : IPurchaseOrderTypeService
     {
-        private readonly IPurchaseOrderTypeRepository _repository;
+        private readonly IPurchaseOrderTypeRepository _repo;
         private readonly ICurrentUserService _currentUserService;
 
         public PurchaseOrderTypeService(
             IPurchaseOrderTypeRepository repository,
             ICurrentUserService currentUserService)
         {
-            _repository = repository;
+            _repo = repository;
             _currentUserService = currentUserService;
         }
 
         public async Task<IEnumerable<PurchaseOrderTypeDto>> GetAllAsync(bool isMasterPage = false)
         {
-            var types = await _repository.GetAllAsync(isMasterPage);
+            var types = await _repo.GetAllAsync(isMasterPage);
             return types.Select(MapToDto);
         }
 
         public async Task<PurchaseOrderTypeDto?> GetByIdAsync(int id)
         {
-            var type = await _repository.GetByIdAsync(id);
+            var type = await _repo.GetByIdAsync(id);
             return type == null ? null : MapToDto(type);
         }
 
@@ -38,7 +37,7 @@ namespace JC.Server.Modules.PurchaseOrderTypes
                 throw new ValidationException("Purchase Order Type Code cannot be empty.");
 
             // Validate unique code
-            if (await _repository.ExistsByCodeAsync(poTypeCode))
+            if (await _repo.ExistsByCodeAsync(poTypeCode))
             {
                 throw new InvalidOperationException($"Purchase Order Type with code '{dto.PurchaseOrderTypeCode}' already exists.");
             }
@@ -56,13 +55,13 @@ namespace JC.Server.Modules.PurchaseOrderTypes
                 UpdatedBy = currentUser
             };
 
-            await _repository.AddAsync(entity);
+            await _repo.AddAsync(entity);
             return MapToDto(entity);
         }
 
-        public async Task<PurchaseOrderTypeDto> UpdateAsync(int id, UpdatePurchaseOrderTypeDto dto)
+        public async Task UpdateAsync(int id, UpdatePurchaseOrderTypeDto dto)
         {
-            var entity = await _repository.GetByIdAsync(id);
+            var entity = await _repo.GetByIdAsync(id);
             if (entity == null)
             {
                 throw new InvalidOperationException("Purchase Order Type not found.");
@@ -76,7 +75,7 @@ namespace JC.Server.Modules.PurchaseOrderTypes
                     throw new ValidationException("Purchase Order Code cannot be empty.");
 
                 // Validate unique code (excluding current record)
-                if (newPOTypeCode != entity.PurchaseOrderTypeCode && await _repository.ExistsByCodeAsync(newPOTypeCode, id))
+                if (newPOTypeCode != entity.PurchaseOrderTypeCode && await _repo.ExistsByCodeAsync(newPOTypeCode, id))
                 {
                     throw new InvalidOperationException($"Purchase Order Type with code '{dto.PurchaseOrderTypeCode}' already exists.");
                 }
@@ -92,19 +91,29 @@ namespace JC.Server.Modules.PurchaseOrderTypes
             entity.UpdatedAt = now;
             entity.UpdatedBy = currentUser;
 
-            await _repository.UpdateAsync(entity);
-            return MapToDto(entity);
+            await _repo.UpdateAsync(entity);
         }
 
         public async Task DeleteAsync(int id)
         {
-            var entity = await _repository.GetByIdAsync(id);
+            var entity = await _repo.GetByIdAsync(id);
             if (entity == null)
             {
                 throw new KeyNotFoundException("Purchase Order Type not found.");
             }
 
-            await _repository.DeleteAsync(entity);
+            await _repo.DeleteAsync(entity);
+        }
+
+        public async Task ToggleStatusAsync(int id)
+        {
+            var entity = await _repo.GetByIdAsync(id);
+            if (entity == null)
+                throw new KeyNotFoundException("Product not found");
+
+            entity.isActive = !entity.isActive;
+
+            await _repo.ToggleStatusAsync(entity);
         }
 
         private static PurchaseOrderTypeDto MapToDto(PurchaseOrderType entity)

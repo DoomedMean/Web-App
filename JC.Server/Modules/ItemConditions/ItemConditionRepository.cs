@@ -48,6 +48,11 @@ namespace JC.Server.Modules.ItemConditions
             await _context.SaveChangesAsync();
         }
 
+        public async Task ToggleStatusAsync(ItemCondition entity)
+        {
+            await _context.SaveChangesAsync();
+        }
+
         public async Task<bool> ExistsByCodeAsync(string code, int? excludeId = null)
         {
             var query = _context.ItemConditions.Where(x => x.ItemConditionCode == code);

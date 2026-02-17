@@ -1,11 +1,9 @@
+using JC.Server.Data;
+
 namespace JC.Server.Modules.Customers
 {
-    public interface ICustomerService
+    public interface ICustomerService :IGenericMasterService<CustomerDto, CreateCustomerDto, UpdateCustomerDto>
     {
-        Task<IEnumerable<CustomerDto>> GetAllAsync(bool isMasterPage = false);
-        Task<CustomerDto?> GetByIdAsync(int id);
-        Task<CustomerDto> CreateAsync(CreateCustomerDto dto);
-        Task UpdateAsync(int id, UpdateCustomerDto dto);
-        Task DeleteAsync(int id);
+        Task ToggleStatusAsync(int id);
     }
 }

@@ -1,7 +1,6 @@
 using JC.Server.Models;
 using JC.Server.Services;
 using System.ComponentModel.DataAnnotations;
-using System.Reflection.Emit;
 
 namespace JC.Server.Modules.Suppliers
 {
@@ -96,6 +95,17 @@ namespace JC.Server.Modules.Suppliers
             if (entity == null) throw new KeyNotFoundException("Supplier not found");
 
             await _repo.DeleteAsync(entity);
+        }
+
+        public async Task ToggleStatusAsync(int id)
+        {
+            var entity = await _repo.GetByIdAsync(id);
+            if (entity == null)
+                throw new KeyNotFoundException("Supplier not found");
+
+            entity.isActive = !entity.isActive;
+
+            await _repo.ToggleStatusAsync(entity);
         }
 
         private static SupplierDto MapToDto(Supplier s)

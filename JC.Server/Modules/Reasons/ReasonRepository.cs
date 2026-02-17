@@ -53,5 +53,10 @@ namespace JC.Server.Modules.Reasons
             _context.Reasons.Remove(entity);
             await _context.SaveChangesAsync();
         }
+
+        public async Task ToggleStatusAsync(Reason entity)
+        {
+            await _context.SaveChangesAsync();
+        }
     }
 }

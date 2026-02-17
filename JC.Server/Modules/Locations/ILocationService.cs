@@ -1,11 +1,9 @@
+using JC.Server.Data;
+
 namespace JC.Server.Modules.Locations
 {
-    public interface ILocationService
+    public interface ILocationService : IGenericMasterService<LocationDto, CreateLocationDto, UpdateLocationDto>
     {
-        Task<IEnumerable<LocationDto>> GetAllAsync(bool isMasterPage = false);
-        Task<LocationDto?> GetByIdAsync(int id);
-        Task<LocationDto> CreateAsync(CreateLocationDto dto);
-        Task<LocationDto> UpdateAsync(int id, UpdateLocationDto dto);
-        Task DeleteAsync(int id);
+        Task ToggleStatusAsync(int id);
     }
 }

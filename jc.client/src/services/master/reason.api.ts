@@ -27,4 +27,9 @@ export const reasonAPI = {
   delete: async (id: number): Promise<void> => {
     await api.delete(`/api/master/Reason/${id}`);
   },
+
+  toggleStatus: async (id: number): Promise<Reason> => {
+    const response = await api.patch<Reason>(`/api/master/Reason/${id}/status`);
+    return response.data;
+  },
 };

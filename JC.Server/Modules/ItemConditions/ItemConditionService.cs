@@ -6,26 +6,26 @@ namespace JC.Server.Modules.ItemConditions
 {
     public class ItemConditionService : IItemConditionService
     {
-        private readonly IItemConditionRepository _repository;
+        private readonly IItemConditionRepository _repo;
         private readonly ICurrentUserService _currentUserService;
 
         public ItemConditionService(
             IItemConditionRepository repository,
             ICurrentUserService currentUserService)
         {
-            _repository = repository;
+            _repo = repository;
             _currentUserService = currentUserService;
         }
 
         public async Task<IEnumerable<ItemConditionDto>> GetAllAsync(bool isMasterPage = false)
         {
-            var conditions = await _repository.GetAllAsync(isMasterPage);
+            var conditions = await _repo.GetAllAsync(isMasterPage);
             return conditions.Select(MapToDto);
         }
 
         public async Task<ItemConditionDto?> GetByIdAsync(int id)
         {
-            var condition = await _repository.GetByIdAsync(id);
+            var condition = await _repo.GetByIdAsync(id);
             return condition == null ? null : MapToDto(condition);
         }
 
@@ -37,7 +37,7 @@ namespace JC.Server.Modules.ItemConditions
                 throw new ValidationException("Item Condition Code cannot be empty.");
 
             // Validate unique code
-            if (await _repository.ExistsByCodeAsync(itCode))
+            if (await _repo.ExistsByCodeAsync(itCode))
             {
                 throw new InvalidOperationException($"Item Condition with code '{dto.ItemConditionCode}' already exists.");
             }
@@ -55,13 +55,13 @@ namespace JC.Server.Modules.ItemConditions
                 UpdatedBy = currentUser
             };
 
-            await _repository.AddAsync(entity);
+            await _repo.AddAsync(entity);
             return MapToDto(entity);
         }
 
         public async Task UpdateAsync(int id, UpdateItemConditionDto dto)
         {
-            var entity = await _repository.GetByIdAsync(id);
+            var entity = await _repo.GetByIdAsync(id);
             if (entity == null)
             {
                 throw new InvalidOperationException("Item Condition not found.");
@@ -75,7 +75,7 @@ namespace JC.Server.Modules.ItemConditions
                     throw new ValidationException("Item Condition Code cannot be empty.");
 
                 // Validate unique code (excluding current record)
-                if (await _repository.ExistsByCodeAsync(newitCode, id))
+                if (await _repo.ExistsByCodeAsync(newitCode, id))
                 {
                     throw new InvalidOperationException($"Item Condition with code '{dto.ItemConditionCode}' already exists.");
                 }
@@ -91,20 +91,30 @@ namespace JC.Server.Modules.ItemConditions
             entity.UpdatedAt = now;
             entity.UpdatedBy = currentUser;
 
-            await _repository.UpdateAsync(entity);
+            await _repo.UpdateAsync(entity);
         }
 
         public async Task DeleteAsync(int id)
         {
-            var entity = await _repository.GetByIdAsync(id);
+            var entity = await _repo.GetByIdAsync(id);
             if (entity == null)
             {
                 throw new InvalidOperationException("Item Condition not found.");
             }
 
-            await _repository.DeleteAsync(entity);
+            await _repo.DeleteAsync(entity);
         }
 
+        public async Task ToggleStatusAsync(int id)
+        {
+            var entity = await _repo.GetByIdAsync(id);
+            if (entity == null)
+                throw new KeyNotFoundException("Item Condition not found");
+
+            entity.isActive = !entity.isActive;
+
+            await _repo.ToggleStatusAsync(entity);
+        }
         private static ItemConditionDto MapToDto(ItemCondition entity)
         {
             return new ItemConditionDto

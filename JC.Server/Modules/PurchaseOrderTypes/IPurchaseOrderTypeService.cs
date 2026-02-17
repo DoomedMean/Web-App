@@ -1,14 +1,9 @@
-using System.Collections.Generic;
-using System.Threading.Tasks;
+using JC.Server.Data;
 
 namespace JC.Server.Modules.PurchaseOrderTypes
 {
-    public interface IPurchaseOrderTypeService
+    public interface IPurchaseOrderTypeService : IGenericMasterService<PurchaseOrderTypeDto, CreatePurchaseOrderTypeDto, UpdatePurchaseOrderTypeDto>
     {
-        Task<IEnumerable<PurchaseOrderTypeDto>> GetAllAsync(bool isMasterPage = false);
-        Task<PurchaseOrderTypeDto?> GetByIdAsync(int id);
-        Task<PurchaseOrderTypeDto> CreateAsync(CreatePurchaseOrderTypeDto dto);
-        Task<PurchaseOrderTypeDto> UpdateAsync(int id, UpdatePurchaseOrderTypeDto dto);
-        Task DeleteAsync(int id);
+        Task ToggleStatusAsync(int id);
     }
 }

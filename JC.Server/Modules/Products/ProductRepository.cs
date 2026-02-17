@@ -16,13 +16,13 @@ namespace JC.Server.Modules.Products
         public async Task<IEnumerable<Product>> GetAllAsync(bool isMasterPage = false)
         {
             return isMasterPage ? 
-                await _context.Products.Include(p => p.Category).Include(p => p.ProductUoMs).ToListAsync() 
-                : await _context.Products.Include(p => p.Category).Include(p => p.ProductUoMs).Where(p => p.isActive).ToListAsync();
+                await _context.Products.AsNoTracking().Include(p => p.Category).Include(p => p.BaseUom).ToListAsync() 
+                : await _context.Products.AsNoTracking().Include(p => p.Category).Include(p => p.BaseUom).Where(p => p.isActive).ToListAsync();
         }
 
         public async Task<Product?> GetByIdAsync(int id)
         {
-            var product = await _context.Products.Include(p => p.Category).Include(p => p.ProductUoMs).FirstOrDefaultAsync(p => p.ProductID == id);
+            var product = await _context.Products.Include(p => p.Category).Include(p => p.BaseUom).Include(p => p.ProductUoMs).FirstOrDefaultAsync(p => p.ProductID == id);
             return product;
         }
 
@@ -41,6 +41,11 @@ namespace JC.Server.Modules.Products
         public async Task UpdateAsync(Product entity)
         {
             _context.Products.Update(entity);
+            await _context.SaveChangesAsync();
+        }
+
+        public async Task ToggleStatusAsync(Product entity)
+        {
             await _context.SaveChangesAsync();
         }
 

@@ -1,11 +1,9 @@
+using JC.Server.Data;
+
 namespace JC.Server.Modules.UoMs
 {
-    public interface IUoMService
+    public interface IUoMService : IGenericMasterService<UoMDto, CreateUoMDto, UpdateUoMDto>
     {
-        Task<IEnumerable<UoMDto>> GetAllAsync(bool isMasterPage = false);
-        Task<UoMDto?> GetByIdAsync(int id);
-        Task<UoMDto> CreateAsync(CreateUoMDto dto);
-        Task UpdateAsync(int id, UpdateUoMDto dto);
-        Task DeleteAsync(int id);
+        Task ToggleStatusAsync(int id);
     }
 }

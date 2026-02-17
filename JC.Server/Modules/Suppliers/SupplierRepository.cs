@@ -52,5 +52,10 @@ namespace JC.Server.Modules.Suppliers
             _context.Suppliers.Remove(entity);
             await _context.SaveChangesAsync();
         }
+
+        public async Task ToggleStatusAsync(Supplier entity)
+        {
+            await _context.SaveChangesAsync();
+        }
     }
 }

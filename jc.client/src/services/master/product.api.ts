@@ -1,5 +1,5 @@
 import api from '../api';
-import type { Product } from '../../types/master/index';
+import type { CreateProductDto, Product } from '../../types/master/index';
 
 export const productAPI = {
   getAll: async (isMasterPage: boolean = false): Promise<Product[]> => {
@@ -14,13 +14,13 @@ export const productAPI = {
     return response.data;
   },
   
-  create: async (product: Partial<Product>): Promise<Product> => {
-    const response = await api.post<Product>('/api/master/Product', product);
+  create: async (data: CreateProductDto): Promise<Product> => {
+    const response = await api.post<Product>('/api/master/Product', data);
     return response.data;
   },
   
-  update: async (id: number, product: Partial<Product>): Promise<Product> => {
-    const response = await api.put<Product>(`/api/master/Product/${id}`, product);
+  update: async (id: number, data: CreateProductDto): Promise<Product> => {
+    const response = await api.put<Product>(`/api/master/Product/${id}`, data);
     return response.data;
   },
   
@@ -30,6 +30,11 @@ export const productAPI = {
   
   search: async (searchTerm: string): Promise<Product[]> => {
     const response = await api.get<Product[]>(`/api/master/Product/search?term=${searchTerm}`);
+    return response.data;
+  },
+
+  toggleStatus: async (id: number): Promise<Product> => {
+    const response = await api.patch<Product>(`/api/master/Product/${id}/status`);
     return response.data;
   },
 };

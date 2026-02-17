@@ -50,13 +50,13 @@ namespace JC.Server.Modules.Products
             if (await _repo.ExistsByCodeAsync(productCode))
                 throw new InvalidOperationException($"Product code '{productCode}' already exists");
 
-            var category = await _categoryRepo.GetByCodeAsync(dto.CategoryCode.Trim());
+            var category = await _categoryRepo.GetByIdAsync(dto.CategoryID);
             if (category == null) 
-                throw new KeyNotFoundException($"Category with code '{dto.CategoryCode}' not found");
+                throw new KeyNotFoundException($"Category '{dto.CategoryID}' not found");
 
-            var baseUom = await _uomRepo.GetByCodeAsync(dto.BaseUomCode.Trim());
+            var baseUom = await _uomRepo.GetByIdAsync(dto.BaseUomID);
             if (baseUom == null) 
-                throw new KeyNotFoundException($"Base UoM with code '{dto.BaseUomCode}' not found");
+                throw new KeyNotFoundException($"Base UoM '{dto.BaseUomID}' not found");
 
             var now = DateTime.UtcNow;
             var currentUserName = _currentUser.GetCurrentUserName();
@@ -110,19 +110,19 @@ namespace JC.Server.Modules.Products
             return MapToDto(product);
         }
 
-        public async Task<ProductDto> UpdateAsync(int id, UpdateProductDto dto)
+        public async Task UpdateAsync(int id, UpdateProductDto dto)
         {
             var product = await _repo.GetByIdAsync(id);
             if (product == null)
                 throw new KeyNotFoundException("Product not found");
 
-            var category = await _categoryRepo.GetByCodeAsync(dto.CategoryCode.Trim());
+            var category = await _categoryRepo.GetByIdAsync(dto.CategoryID);
             if (category == null)
-                throw new KeyNotFoundException($"Category with code '{dto.CategoryCode}' not found");
+                throw new KeyNotFoundException($"Category '{dto.CategoryID}' not found");
 
-            var baseUom = await _uomRepo.GetByCodeAsync(dto.BaseUomCode.Trim());
+            var baseUom = await _uomRepo.GetByIdAsync(dto.BaseUomID);
             if (baseUom == null)
-                throw new KeyNotFoundException($"Base UoM with code '{dto.BaseUomCode}' not found");
+                throw new KeyNotFoundException($"Base UoM '{dto.BaseUomID}' not found");
 
             var newProductCode = dto.ProductCode?.Trim().ToUpperInvariant();
 
@@ -144,7 +144,7 @@ namespace JC.Server.Modules.Products
             product.UpdatedBy = currentUserName;
 
             // === Update ProductUoMs ===
-            var incomingUoMs = dto.ProductUoMs ?? new List<ProductUoM>();
+            var incomingUoMs = dto.ProductUoMs ?? new List<ProductUomDto>();
 
             // 1. Remove UOMs that are no longer present
             var toRemove = product.ProductUoMs
@@ -184,8 +184,6 @@ namespace JC.Server.Modules.Products
             }
 
             await _repo.UpdateAsync(product);
-
-            return MapToDto(product);
         }
 
         public async Task DeleteAsync(int id)
@@ -197,6 +195,17 @@ namespace JC.Server.Modules.Products
             await _repo.DeleteAsync(product);
         }
 
+        public async Task ToggleStatusAsync(int id)
+        {
+            var entity = await _repo.GetByIdAsync(id);
+            if (entity == null)
+                throw new KeyNotFoundException("Product not found");
+
+            entity.isActive = !entity.isActive;
+
+            await _repo.ToggleStatusAsync(entity);
+        }
+
         private static ProductDto MapToDto(Product p)
         {
             return new ProductDto
@@ -204,12 +213,21 @@ namespace JC.Server.Modules.Products
                 ProductID = p.ProductID,
                 ProductCode = p.ProductCode,
                 ProductName = p.ProductName,
+                CategoryID = p.CategoryID,
                 CategoryCode = p.Category.CategoryCode,
                 CategoryName = p.Category.CategoryName,
+                BaseUomID = p.BaseUomID,
                 BaseUomCode = p.BaseUom.UomCode,
                 BaseUomName = p.BaseUom.UomName,
                 Description = p.Description,
                 IsActive = p.isActive,
+                ProductUoMs = p.ProductUoMs.Select(x => new ProductUomDto
+                {
+                    UomID = x.UomID,
+                    ConversionFactor = x.ConversionFactor,
+                    purchase_price = x.purchase_price,
+                    selling_price = x.selling_price
+                }).ToList() ?? new List<ProductUomDto>()
             };
         }
     }

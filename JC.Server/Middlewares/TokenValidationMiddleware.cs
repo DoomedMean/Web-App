@@ -19,8 +19,9 @@ namespace JC.Server.Middlewares
             // Skip validation for anonymous endpoints
             var endpoint = context.GetEndpoint();
             var allowAnonymous = endpoint?.Metadata?.GetMetadata<Microsoft.AspNetCore.Authorization.IAllowAnonymous>() != null;
-            
-            if (allowAnonymous)
+            var isLogin = endpoint?.DisplayName?.Contains("Login") == true;
+
+            if (allowAnonymous || isLogin)
             {
                 await _next(context);
                 return;

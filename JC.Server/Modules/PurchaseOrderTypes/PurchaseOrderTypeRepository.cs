@@ -48,6 +48,11 @@ namespace JC.Server.Modules.PurchaseOrderTypes
             await _context.SaveChangesAsync();
         }
 
+        public async Task ToggleStatusAsync(PurchaseOrderType entity)
+        {
+            await _context.SaveChangesAsync();
+        }
+
         public async Task<bool> ExistsByCodeAsync(string code, int? excludeId = null)
         {
             var query = _context.PurchaseOrderTypes.Where(x => x.PurchaseOrderTypeCode == code);

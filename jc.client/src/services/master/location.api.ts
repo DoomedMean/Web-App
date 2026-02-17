@@ -27,4 +27,9 @@ export const locationAPI = {
   delete: async (id: number): Promise<void> => {
     await api.delete(`/api/master/Location/${id}`);
   },
+
+  toggleStatus: async (id: number): Promise<Location> => {
+    const response = await api.patch<Location>(`/api/master/Location/${id}/status`);
+    return response.data;
+  },
 };

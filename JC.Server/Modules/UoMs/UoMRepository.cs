@@ -42,6 +42,11 @@ namespace JC.Server.Modules.UoMs
             await _context.SaveChangesAsync();
         }
 
+        public async Task ToggleStatusAsync(UoM entity)
+        {
+            await _context.SaveChangesAsync();
+        }
+
         public async Task<bool> ExistsByCodeAsync(string uomCode, int? excludeUomId = null)
         {
             var query = _context.UoMs.Where(u => u.UomCode.ToLower() == uomCode.ToLower());

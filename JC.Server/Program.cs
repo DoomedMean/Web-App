@@ -4,6 +4,7 @@ using JC.Server.Middlewares;
 using JC.Server.Services;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.HttpOverrides;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 using Serilog;
@@ -178,6 +179,39 @@ try
     });
 
     builder.Services.AddControllers();
+    builder.Services.Configure<ApiBehaviorOptions>(options =>
+    {
+        options.InvalidModelStateResponseFactory = context =>
+        {
+            var httpContext = context.HttpContext;
+            var logger = httpContext.RequestServices
+                .GetRequiredService<ILogger<Program>>();
+
+            var userId = httpContext.User?.Identity?.Name ?? "Anonymous";
+
+            var errors = context.ModelState
+                .Where(x => x.Value!.Errors.Count > 0)
+                .Select(x => new
+                {
+                    Field = x.Key,
+                    x.Value!.AttemptedValue,
+                    Errors = x.Value!.Errors.Select(e => e.ErrorMessage)
+                });
+
+            logger.LogWarning(
+                "Validation failed. Path: {Path}, User: {User}, IP: {IP}, Errors: {@Errors}",
+                httpContext.Request.Path,
+                userId,
+                httpContext.Connection.RemoteIpAddress?.ToString(),
+                errors);
+
+            return new BadRequestObjectResult(new ValidationProblemDetails(context.ModelState)
+            {
+                Status = StatusCodes.Status400BadRequest,
+                Title = "Validation Error"
+            });
+        };
+    });
     builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
     builder.Services.AddProblemDetails();
 

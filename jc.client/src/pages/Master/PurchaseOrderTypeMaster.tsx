@@ -180,12 +180,9 @@ function PurchaseOrderTypeMaster() {
       return;
 
     try {
-      await purchaseOrderTypeAPI.update(purchaseOrderType.purchaseOrderTypeID, {
-        purchaseOrderTypeCode: purchaseOrderType.purchaseOrderTypeCode,
-        purchaseOrderTypeName: purchaseOrderType.purchaseOrderTypeName,
-        description: purchaseOrderType.description,
-        isActive: !purchaseOrderType.isActive,
-      });
+      await purchaseOrderTypeAPI.toggleStatus(
+        purchaseOrderType.purchaseOrderTypeID,
+      );
       setPageError("");
       await loadPurchaseOrderTypes();
     } catch (err) {

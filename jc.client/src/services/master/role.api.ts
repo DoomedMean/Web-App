@@ -27,4 +27,9 @@ export const roleAPI = {
   delete: async (id: number): Promise<void> => {
     await api.delete(`/api/master/Role/${id}`);
   },
+
+  toggleStatus: async (id: number): Promise<Role> => {
+    const response = await api.patch<Role>(`/api/master/Role/${id}/status`);
+    return response.data;
+  },
 };

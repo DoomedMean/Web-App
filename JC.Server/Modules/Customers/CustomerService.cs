@@ -1,7 +1,6 @@
 using JC.Server.Models;
 using JC.Server.Services;
 using System.ComponentModel.DataAnnotations;
-using System.Reflection.Emit;
 
 namespace JC.Server.Modules.Customers
 {
@@ -93,6 +92,17 @@ namespace JC.Server.Modules.Customers
             if (customer == null) throw new KeyNotFoundException("Customer not found");
 
             await _repo.DeleteAsync(customer);
+        }
+
+        public async Task ToggleStatusAsync(int id)
+        {
+            var entity = await _repo.GetByIdAsync(id);
+            if (entity == null)
+                throw new KeyNotFoundException("Customer not found");
+
+            entity.isActive = !entity.isActive;
+
+            await _repo.ToggleStatusAsync(entity);
         }
 
         private static CustomerDto MapToDto(Customer c)

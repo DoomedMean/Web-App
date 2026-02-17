@@ -149,11 +149,7 @@ function RoleMaster() {
     if (!confirm(`Are you sure you want to ${action} this role?`)) return;
 
     try {
-      await roleAPI.update(role.roleID, {
-        roleName: role.roleName,
-        description: role.description,
-        isActive: !role.isActive,
-      });
+      await roleAPI.toggleStatus(role.roleID);
       setError("");
       await loadRoles();
     } catch (err: any) {

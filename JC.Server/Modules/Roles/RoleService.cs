@@ -104,6 +104,17 @@ namespace JC.Server.Modules.Roles
                 Description = r.Description,
                 isActive = r.isActive
             };
-        }        
+        }
+
+        public async Task ToggleStatusAsync(int id)
+        {
+            var entity = await _repo.GetByIdAsync(id);
+            if (entity == null)
+                throw new KeyNotFoundException("Role not found");
+
+            entity.isActive = !entity.isActive;
+
+            await _repo.ToggleStatusAsync(entity);
+        }
     }
 }

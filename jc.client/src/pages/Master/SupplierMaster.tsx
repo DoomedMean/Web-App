@@ -160,12 +160,7 @@ function SupplierMaster() {
     if (!confirm(`Are you sure you want to ${action} this supplier?`)) return;
 
     try {
-      await supplierAPI.update(supplier.supplierID, {
-        supplierCode: supplier.supplierCode,
-        supplierName: supplier.supplierName,
-        description: supplier.description,
-        isActive: !supplier.isActive,
-      });
+      await supplierAPI.toggleStatus(supplier.supplierID);
       setError("");
       await loadSuppliers();
     } catch (err: any) {

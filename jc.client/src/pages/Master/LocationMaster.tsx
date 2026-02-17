@@ -160,12 +160,7 @@ function LocationMaster() {
     if (!confirm(`Are you sure you want to ${action} this location?`)) return;
 
     try {
-      await locationAPI.update(location.locationID, {
-        locationCode: location.locationCode,
-        locationName: location.locationName,
-        description: location.description,
-        isActive: !location.isActive,
-      });
+      await locationAPI.toggleStatus(location.locationID);
       setPageError("");
       await loadLocations();
     } catch (err) {

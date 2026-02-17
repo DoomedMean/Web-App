@@ -27,4 +27,9 @@ export const purchaseOrderTypeAPI = {
   delete: async (id: number): Promise<void> => {
     await api.delete(`/api/master/PurchaseOrderType/${id}`);
   },
+
+  toggleStatus: async (id: number): Promise<PurchaseOrderType> => {
+    const response = await api.patch<PurchaseOrderType>(`/api/master/PurchaseOrderType/${id}/status`);
+    return response.data;
+  },
 };

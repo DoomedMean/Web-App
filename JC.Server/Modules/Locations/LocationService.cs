@@ -6,26 +6,26 @@ namespace JC.Server.Modules.Locations
 {
     public class LocationService : ILocationService
     {
-        private readonly ILocationRepository _repository;
+        private readonly ILocationRepository _repo;
         private readonly ICurrentUserService _currentUserService;
 
         public LocationService(
             ILocationRepository repository,
             ICurrentUserService currentUserService)
         {
-            _repository = repository;
+            _repo = repository;
             _currentUserService = currentUserService;
         }
 
         public async Task<IEnumerable<LocationDto>> GetAllAsync(bool isMasterPage = false)
         {
-            var locations = await _repository.GetAllAsync(isMasterPage);
+            var locations = await _repo.GetAllAsync(isMasterPage);
             return locations.Select(MapToDto);
         }
 
         public async Task<LocationDto?> GetByIdAsync(int id)
         {
-            var location = await _repository.GetByIdAsync(id);
+            var location = await _repo.GetByIdAsync(id);
             return location == null ? null : MapToDto(location);
         }
 
@@ -37,7 +37,7 @@ namespace JC.Server.Modules.Locations
                 throw new ValidationException("Location Code cannot be empty.");
 
             // Validate unique code
-            if (await _repository.ExistsByCodeAsync(locCode))
+            if (await _repo.ExistsByCodeAsync(locCode))
             {
                 throw new InvalidOperationException($"Location with code '{dto.LocationCode}' already exists.");
             }
@@ -57,13 +57,13 @@ namespace JC.Server.Modules.Locations
                 UpdatedBy = currentUser
             };
 
-            await _repository.AddAsync(entity);
+            await _repo.AddAsync(entity);
             return MapToDto(entity);
         }
 
-        public async Task<LocationDto> UpdateAsync(int id, UpdateLocationDto dto)
+        public async Task UpdateAsync(int id, UpdateLocationDto dto)
         {
-            var entity = await _repository.GetByIdAsync(id);
+            var entity = await _repo.GetByIdAsync(id);
             if (entity == null)
             {
                 throw new KeyNotFoundException("Location not found.");
@@ -77,7 +77,7 @@ namespace JC.Server.Modules.Locations
                     throw new ValidationException("Location Code cannot be empty.");
 
                 // Validate unique code (excluding current record)
-                if (dto.LocationCode != entity.LocationCode && await _repository.ExistsByCodeAsync(newLocCode, id))
+                if (dto.LocationCode != entity.LocationCode && await _repo.ExistsByCodeAsync(newLocCode, id))
                 {
                     throw new InvalidOperationException($"Location with code '{dto.LocationCode}' already exists.");
                 }
@@ -94,19 +94,29 @@ namespace JC.Server.Modules.Locations
             entity.UpdatedAt = now;
             entity.UpdatedBy = currentUser;
 
-            await _repository.UpdateAsync(entity);
-            return MapToDto(entity);
+            await _repo.UpdateAsync(entity);
         }
 
         public async Task DeleteAsync(int id)
         {
-            var entity = await _repository.GetByIdAsync(id);
+            var entity = await _repo.GetByIdAsync(id);
             if (entity == null)
             {
                 throw new KeyNotFoundException("Location not found.");
             }
 
-            await _repository.DeleteAsync(entity);
+            await _repo.DeleteAsync(entity);
+        }
+
+        public async Task ToggleStatusAsync(int id)
+        {
+            var entity = await _repo.GetByIdAsync(id);
+            if (entity == null)
+                throw new KeyNotFoundException("Location not found");
+
+            entity.isActive = !entity.isActive;
+
+            await _repo.ToggleStatusAsync(entity);
         }
 
         private static LocationDto MapToDto(Location entity)

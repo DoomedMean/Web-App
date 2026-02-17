@@ -1,11 +1,9 @@
+using JC.Server.Data;
+
 namespace JC.Server.Modules.ItemConditions
 {
-    public interface IItemConditionService
+    public interface IItemConditionService : IGenericMasterService<ItemConditionDto, CreateItemConditionDto, UpdateItemConditionDto>
     {
-        Task<IEnumerable<ItemConditionDto>> GetAllAsync(bool isMasterPage = false);
-        Task<ItemConditionDto?> GetByIdAsync(int id);
-        Task<ItemConditionDto> CreateAsync(CreateItemConditionDto dto);
-        Task UpdateAsync(int id, UpdateItemConditionDto dto);
-        Task DeleteAsync(int id);
+        Task ToggleStatusAsync(int id);
     }
 }

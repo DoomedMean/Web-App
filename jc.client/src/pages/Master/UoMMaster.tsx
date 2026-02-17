@@ -161,12 +161,7 @@ function UoMMaster() {
     if (!confirm(`Are you sure you want to ${action} this UoM?`)) return;
 
     try {
-      await uomAPI.update(uom.uomID, {
-        uomCode: uom.uomCode,
-        uomName: uom.uomName,
-        description: uom.description,
-        isActive: !uom.isActive,
-      });
+      await uomAPI.toggleStatus(uom.uomID);
       setSuccess(`UoM ${action}d successfully`);
       setPageError("");
       await loadUoMs();

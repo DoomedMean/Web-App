@@ -27,4 +27,9 @@ export const supplierAPI = {
   delete: async (id: number): Promise<void> => {
     await api.delete(`/api/master/Supplier/${id}`);
   },
+
+  toggleStatus: async (id: number): Promise<Supplier> => {
+    const response = await api.patch<Supplier>(`/api/master/Supplier/${id}/status`);
+    return response.data;
+  },
 };

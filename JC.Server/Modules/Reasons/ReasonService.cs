@@ -1,7 +1,6 @@
 using JC.Server.Models;
 using JC.Server.Services;
 using System.ComponentModel.DataAnnotations;
-using System.Reflection.Emit;
 
 namespace JC.Server.Modules.Reasons
 {
@@ -58,7 +57,7 @@ namespace JC.Server.Modules.Reasons
             return MapToDto(reason);
         }
 
-        public async Task<ReasonDto> UpdateAsync(int id, UpdateReasonDto dto)
+        public async Task UpdateAsync(int id, UpdateReasonDto dto)
         {
             var reason = await _repo.GetByIdAsync(id);
             if (reason == null) throw new KeyNotFoundException("Reason not found");
@@ -85,8 +84,6 @@ namespace JC.Server.Modules.Reasons
             reason.UpdatedBy = _currentUser.GetCurrentUserName();
 
             await _repo.UpdateAsync(reason);
-
-            return MapToDto(reason);
         }
 
         public async Task DeleteAsync(int id)
@@ -107,6 +104,17 @@ namespace JC.Server.Modules.Reasons
                 Description = r.Description,
                 isActive = r.isActive
             };
+        }
+
+        public async Task ToggleStatusAsync(int id)
+        {
+            var entity = await _repo.GetByIdAsync(id);
+            if (entity == null)
+                throw new KeyNotFoundException("Reason not found");
+
+            entity.isActive = !entity.isActive;
+
+            await _repo.ToggleStatusAsync(entity);
         }
     }
 }
