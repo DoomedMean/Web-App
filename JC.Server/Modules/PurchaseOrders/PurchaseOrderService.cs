@@ -1,4 +1,7 @@
 using JC.Server.Models;
+using JC.Server.Modules.Products;
+using JC.Server.Modules.PurchaseOrderTypes;
+using JC.Server.Modules.Suppliers;
 using JC.Server.Services;
 
 namespace JC.Server.Modules.PurchaseOrders
@@ -6,11 +9,22 @@ namespace JC.Server.Modules.PurchaseOrders
     public class PurchaseOrderService : IPurchaseOrderService
     {
         private readonly IPurchaseOrderRepository _repo;
+        private readonly IProductRepository _productRepo;
+        private readonly ISupplierRepository _supplierRepo;
+        private readonly IPurchaseOrderTypeRepository _potypeRepo;
         private readonly ICurrentUserService _currentUser;
 
-        public PurchaseOrderService(IPurchaseOrderRepository repo, ICurrentUserService currentUser)
+        public PurchaseOrderService(
+            IPurchaseOrderRepository repo, 
+            IProductRepository productRepo, 
+            ISupplierRepository supplierRepo,
+            IPurchaseOrderTypeRepository poTypeRepo,
+            ICurrentUserService currentUser)
         {
             _repo = repo;
+            _productRepo = productRepo;
+            _potypeRepo = poTypeRepo;
+            _supplierRepo = supplierRepo;
             _currentUser = currentUser;
         }
 
@@ -36,13 +50,54 @@ namespace JC.Server.Modules.PurchaseOrders
             var now = DateTime.UtcNow;
             var currentUserName = _currentUser.GetCurrentUserName();
 
+            var supplier = await _supplierRepo.GetByIdAsync(dto.SupplierID);
+            if (supplier == null)
+                throw new KeyNotFoundException($"Supplier {dto.SupplierID} not found");
+
+            var PurchaseOrderType = await _potypeRepo.GetByIdAsync(dto.PurchaseOrderTypeID);
+            if (PurchaseOrderType == null)
+                throw new KeyNotFoundException($"PurchaseOrderType {dto.PurchaseOrderTypeID} not found");
+
+            var details = new List<PurchaseOrderDetail>();
+
+            foreach (var d in dto.Details)
+            {
+                // Await conversion factor dari repository
+                var product = await _productRepo.GetByIdAsync(d.ProductID);
+
+                if (product == null)
+                    throw new KeyNotFoundException($"Product {d.ProductID} not found");
+
+                var productuom = product.ProductUoMs.FirstOrDefault(p => p.ProductID == d.ProductID && p.UomID == d.UomID);
+                if(productuom == null)
+                    throw new KeyNotFoundException($"Product {d.ProductID} with UomID: {d.UomID} not found");
+
+                details.Add(new PurchaseOrderDetail
+                {
+                    ProductID = d.ProductID,
+                    ProductCode = product.ProductName,
+                    ProductName = product.ProductName,
+                    UoMOrderID = d.UomID,
+                    UoMOrderCode = product.BaseUom.UomCode,
+                    UoMOrderName = product.BaseUom.UomName,
+                    ConversionFactor = productuom.ConversionFactor,
+                    QtyOrder = d.QtyOrdered,
+                    QtyOrderBase = (int)(d.QtyOrdered * productuom.ConversionFactor),
+                    PricePerOrder = d.PricePerOrder
+                });
+            }
+
             // Note: We don't calculate total amount here either
             // The SP will calculate it from the details JSON
             var purchaseOrder = new PurchaseOrder
             {
                 // PurchaseOrderNo will be set by SP
                 SupplierID = dto.SupplierID,
+                SupplierCode = supplier.SupplierCode,
+                SupplierName = supplier.SupplierName,
                 PurchaseOrderTypeID = dto.PurchaseOrderTypeID,
+                PurchaseOrderTypeCode = PurchaseOrderType.PurchaseOrderTypeCode,
+                PurchaseOrderTypeName = PurchaseOrderType.PurchaseOrderTypeName,
                 OrderDate = dto.OrderDate,
                 TotalAmount = 0, // Will be calculated by SP
                 Status = dto.Status,
@@ -50,12 +105,7 @@ namespace JC.Server.Modules.PurchaseOrders
                 CreatedBy = currentUserName,
                 UpdatedAt = now,
                 UpdatedBy = currentUserName,
-                PurchaseOrderDetails = dto.Details.Select(d => new PurchaseOrderDetail
-                {
-                    ProductID = d.ProductID,
-                    QtyOrderBase = d.QtyOrderedBase,
-                    PricePerUnit = d.PricePerUnit
-                }).ToList()
+                PurchaseOrderDetails = details
             };
 
             // SP will:
@@ -72,14 +122,41 @@ namespace JC.Server.Modules.PurchaseOrders
         public async Task UpdateAsync(int id, UpdatePurchaseOrderDto dto)
         {
             var purchaseOrder = await _repo.GetByIdAsync(id);
-            if (purchaseOrder == null) throw new KeyNotFoundException("Purchase Order not found");
+            if (purchaseOrder == null) 
+                throw new KeyNotFoundException("Purchase Order not found");
 
             var currentUserName = _currentUser.GetCurrentUserName();
+
+            var supplier = await _supplierRepo.GetByIdAsync(dto.SupplierID);
+            if (supplier == null)
+                throw new KeyNotFoundException($"Supplier {dto.SupplierID} not found");
+
+            var PurchaseOrderType = await _potypeRepo.GetByIdAsync(dto.PurchaseOrderTypeID);
+            if (PurchaseOrderType == null)
+                throw new KeyNotFoundException($"PurchaseOrderType {dto.PurchaseOrderTypeID} not found");
+
+            var details = new List<PurchaseOrderDetail>();
+
+            foreach (var d in dto.Details)
+            {
+                var product = await _productRepo.GetByIdAsync(d.ProductID);
+
+                if (product == null)
+                    throw new KeyNotFoundException($"Product {d.ProductID} not found");
+
+                var productuom = product.ProductUoMs.FirstOrDefault(p => p.ProductID == id && p.UomID == d.UomID);
+                if (productuom == null)
+                    throw new KeyNotFoundException($"Product {d.ProductID} with UomID: {d.UomID} not found");
+            }
 
             // No need to calculate total amount here
             // The SP will calculate it from the details JSON
             purchaseOrder.SupplierID = dto.SupplierID;
+            purchaseOrder.SupplierCode = supplier.SupplierCode;
+            purchaseOrder.SupplierName = supplier.SupplierName;
             purchaseOrder.PurchaseOrderTypeID = dto.PurchaseOrderTypeID;
+            purchaseOrder.PurchaseOrderTypeCode = PurchaseOrderType.PurchaseOrderTypeCode;
+            purchaseOrder.PurchaseOrderTypeName = PurchaseOrderType.PurchaseOrderTypeName;
             purchaseOrder.OrderDate = dto.OrderDate;
             purchaseOrder.Status = dto.Status;
             purchaseOrder.UpdatedAt = DateTime.UtcNow;
@@ -91,8 +168,9 @@ namespace JC.Server.Modules.PurchaseOrders
                 PurchaseOrderDetailID = d.PurchaseOrderDetailID ?? 0,
                 PurchaseOrderID = id,
                 ProductID = d.ProductID,
+                //ProductCode = ,
                 QtyOrderBase = d.QtyOrderedBase,
-                PricePerUnit = d.PricePerUnit
+                PricePerOrder = d.PricePerOrder
             }).ToList();
 
             // SP will:
@@ -131,9 +209,11 @@ namespace JC.Server.Modules.PurchaseOrders
                     PurchaseOrderID = d.PurchaseOrderID,
                     ProductID = d.ProductID,
                     ProductName = d.Product?.ProductName ?? string.Empty,
-                    QtyOrderedBase = d.QtyOrderBase,
-                    PricePerUnit = d.PricePerUnit,
-                    SubTotal = d.QtyOrderBase * d.PricePerUnit
+                    UomOrderID = d.UoMOrderID,
+                    UomOrderName = d.UoMOrderName,
+                    QtyOrdered = d.QtyOrder,
+                    PricePerOrder = d.PricePerOrder,
+                    SubTotal = d.QtyOrder * d.PricePerOrder
                 }).ToList() ?? new List<PurchaseOrderDetailDto>()
             };
         }

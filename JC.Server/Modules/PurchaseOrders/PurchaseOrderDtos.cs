@@ -23,8 +23,10 @@ namespace JC.Server.Modules.PurchaseOrders
         public int PurchaseOrderID { get; set; }
         public int ProductID { get; set; }
         public string ProductName { get; set; } = null!;
-        public int QtyOrderedBase { get; set; }
-        public decimal PricePerUnit { get; set; }
+        public int UomOrderID { get; set; }
+        public string UomOrderName { get; set; } = null!;
+        public int QtyOrdered { get; set; }
+        public decimal PricePerOrder { get; set; }
         public decimal SubTotal { get; set; }
     }
 
@@ -40,8 +42,9 @@ namespace JC.Server.Modules.PurchaseOrders
     public class CreatePurchaseOrderDetailDto
     {
         public int ProductID { get; set; }
-        public int QtyOrderedBase { get; set; }
-        public decimal PricePerUnit { get; set; }
+        public int UomID { get; set; }
+        public int QtyOrdered { get; set; }
+        public decimal PricePerOrder { get; set; }
     }
 
     public class UpdatePurchaseOrderDto
@@ -57,7 +60,8 @@ namespace JC.Server.Modules.PurchaseOrders
     {
         public int? PurchaseOrderDetailID { get; set; }
         public int ProductID { get; set; }
+        public int UomID { get; set; }
         public int QtyOrderedBase { get; set; }
-        public decimal PricePerUnit { get; set; }
+        public decimal PricePerOrder { get; set; }
     }
 }

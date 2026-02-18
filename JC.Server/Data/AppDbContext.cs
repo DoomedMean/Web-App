@@ -188,6 +188,8 @@ public partial class AppDbContext : DbContext
 
         modelBuilder.Entity<PurchaseOrderDetail>(entity =>
         {
+            entity.Property(e => e.ConversionFactor).HasDefaultValue(1m, "DF_PurchaseOrderDetail_ConversionFactor");
+
             entity.HasOne(d => d.Product).WithMany(p => p.PurchaseOrderDetails)
                 .OnDelete(DeleteBehavior.ClientSetNull)
                 .HasConstraintName("FK_PurchaseOrderDetail_Product");
@@ -195,6 +197,10 @@ public partial class AppDbContext : DbContext
             entity.HasOne(d => d.PurchaseOrder).WithMany(p => p.PurchaseOrderDetails)
                 .OnDelete(DeleteBehavior.ClientSetNull)
                 .HasConstraintName("FK_PurchaseOrderDetail_PurchaseOrder");
+
+            entity.HasOne(d => d.UoMOrder).WithMany(p => p.PurchaseOrderDetails)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("FK_PurchaseOrderDetail_UoM");
         });
 
         modelBuilder.Entity<PurchaseOrderType>(entity =>

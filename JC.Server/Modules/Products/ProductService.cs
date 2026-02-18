@@ -33,6 +33,12 @@ namespace JC.Server.Modules.Products
             return products.Select(MapToDto);
         }
 
+        public async Task<IEnumerable<ProductDto>> GetAllListNameAsync()
+        {
+            var products = await _repo.GetAllListNameAsync();
+            return products.Select(MapToDto);
+        }
+
         public async Task<ProductDto?> GetByIdAsync(int id)
         {
             var product = await _repo.GetByIdAsync(id);
@@ -214,16 +220,17 @@ namespace JC.Server.Modules.Products
                 ProductCode = p.ProductCode,
                 ProductName = p.ProductName,
                 CategoryID = p.CategoryID,
-                CategoryCode = p.Category.CategoryCode,
-                CategoryName = p.Category.CategoryName,
+                CategoryCode = p.Category?.CategoryCode,
+                CategoryName = p.Category?.CategoryName,
                 BaseUomID = p.BaseUomID,
-                BaseUomCode = p.BaseUom.UomCode,
-                BaseUomName = p.BaseUom.UomName,
+                BaseUomCode = p.BaseUom?.UomCode,
+                BaseUomName = p.BaseUom?.UomName,
                 Description = p.Description,
                 IsActive = p.isActive,
                 ProductUoMs = p.ProductUoMs.Select(x => new ProductUomDto
                 {
                     UomID = x.UomID,
+                    UomName = x.Uom?.UomName ?? "Unknown",
                     ConversionFactor = x.ConversionFactor,
                     purchase_price = x.purchase_price,
                     selling_price = x.selling_price

@@ -53,8 +53,15 @@ namespace JC.Server.Modules.PurchaseOrders
                 entity.PurchaseOrderDetails.Select(d => new
                 {
                     productID = d.ProductID,
-                    qtyOrderedBase = d.QtyOrderBase,
-                    pricePerUnit = d.PricePerUnit
+                    productCode = d.ProductCode,
+                    productName = d.ProductName,
+                    uomOrderID = d.UoMOrderID,
+                    uomOrderCode = d.UoMOrderCode,
+                    uomOrderName = d.UoMOrderName,
+                    conversionFactor = d.ConversionFactor,
+                    qtyOrder = d.QtyOrder,
+                    qtyOrderBase = d.QtyOrderBase,
+                    pricePerOrder = d.PricePerOrder
                 })
             );
             
@@ -62,6 +69,11 @@ namespace JC.Server.Modules.PurchaseOrders
             var command = new CreatePurchaseOrderCommand
             {
                 SupplierID = entity.SupplierID,
+                SupplierCode = entity.SupplierCode,
+                SupplierName = entity.SupplierName,
+                PurchaseOrderTypeID = entity.PurchaseOrderTypeID,
+                PurchaseOrderTypeCode = entity.PurchaseOrderTypeCode,
+                PurchaseOrderTypeName = entity.PurchaseOrderTypeName,
                 OrderDate = entity.OrderDate,
                 Status = entity.Status,
                 CreatedBy = entity.CreatedBy,
@@ -72,13 +84,7 @@ namespace JC.Server.Modules.PurchaseOrders
             var parameters = command.ToSqlParameters();
             
             try
-            {
-                // Log attempt (application level)
-                _logger.LogInformation(
-                    "Creating PurchaseOrder. Supplier: {SupplierId}, OrderDate: {OrderDate}, Status: {Status}, CreatedBy: {CreatedBy}, DetailsCount: {DetailsCount}",
-                    entity.SupplierID, entity.OrderDate, entity.Status, entity.CreatedBy, entity.PurchaseOrderDetails.Count
-                );
-                
+            {               
                 // Execute stored procedure with audit logging
                 // sp_CreatePurchaseOrder_WithAudit will:
                 // 1. Generate PO number
@@ -86,8 +92,8 @@ namespace JC.Server.Modules.PurchaseOrders
                 // 3. Insert PO and details
                 // 4. Update audit log with success/failure
                 await _context.Database.ExecuteSqlRawAsync(
-                    @"EXEC sp_CreatePurchaseOrder_WithAudit 
-                        @SupplierID, @OrderDate, @Status, @CreatedBy, @DetailsJSON, 
+                    @"EXEC sp_PurchaseOrder 
+                        @SupplierID, @SupplierCode, @SupplierName, @PurchaseOrderTypeID, @PurchaseOrderTypeCode, @PurchaseOrderTypeName, @OrderDate, @Status, @CreatedBy, @DetailsJSON, 
                         @PurchaseOrderID OUTPUT, @PurchaseOrderNo OUTPUT",
                     parameters
                 );
@@ -151,7 +157,7 @@ namespace JC.Server.Modules.PurchaseOrders
                 {
                     productID = d.ProductID,
                     qtyOrderedBase = d.QtyOrderBase,
-                    pricePerUnit = d.PricePerUnit
+                    pricePerOrder = d.PricePerOrder
                 })
             );
             
@@ -160,6 +166,7 @@ namespace JC.Server.Modules.PurchaseOrders
             {
                 PurchaseOrderID = entity.PurchaseOrderID,
                 SupplierID = entity.SupplierID,
+                PurchaseOrderTypeID = entity.PurchaseOrderTypeID,
                 OrderDate = entity.OrderDate,
                 Status = entity.Status,
                 UpdatedBy = entity.UpdatedBy,
@@ -169,7 +176,7 @@ namespace JC.Server.Modules.PurchaseOrders
             // Execute stored procedure
             await _context.Database.ExecuteSqlRawAsync(
                 @"EXEC sp_UpdatePurchaseOrder 
-                    @PurchaseOrderID, @SupplierID, @OrderDate, @Status, @UpdatedBy, @DetailsJSON",
+                    @PurchaseOrderID, @PurchaseOrderTypeID, @SupplierID, @OrderDate, @Status, @UpdatedBy, @DetailsJSON",
                 command.ToSqlParameters()
             );
         }

@@ -284,7 +284,7 @@ export default function ProductList() {
                         direction={sortDirection}
                         onClick={() => handleSort("baseUom")}
                       >
-                        Base UOM
+                        Base UoM
                       </TableSortLabel>
                     </TableCell>
                     <TableCell>

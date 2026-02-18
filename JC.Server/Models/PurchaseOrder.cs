@@ -10,16 +10,17 @@ namespace JC.Server.Models;
 [Index("PurchaseOrderNo", Name = "UQ_PurchaseOrder_PurchaseOrderNo", IsUnique = true)]
 public partial class PurchaseOrder
 {
-    [Key]
-    public int PurchaseOrderID { get; set; }
-
-    public int PurchaseOrderTypeID { get; set; }
-
     [StringLength(20)]
     [Unicode(false)]
     public string PurchaseOrderNo { get; set; } = null!;
 
-    public int SupplierID { get; set; }
+    [StringLength(20)]
+    [Unicode(false)]
+    public string PurchaseOrderTypeName { get; set; } = null!;
+
+    [StringLength(255)]
+    [Unicode(false)]
+    public string SupplierName { get; set; } = null!;
 
     [Precision(3)]
     public DateTime OrderDate { get; set; }
@@ -44,6 +45,21 @@ public partial class PurchaseOrder
     [StringLength(50)]
     [Unicode(false)]
     public string UpdatedBy { get; set; } = null!;
+
+    [Key]
+    public int PurchaseOrderID { get; set; }
+
+    public int PurchaseOrderTypeID { get; set; }
+
+    [StringLength(10)]
+    [Unicode(false)]
+    public string PurchaseOrderTypeCode { get; set; } = null!;
+
+    public int SupplierID { get; set; }
+
+    [StringLength(10)]
+    [Unicode(false)]
+    public string SupplierCode { get; set; } = null!;
 
     [InverseProperty("PurchaseOrder")]
     public virtual ICollection<PurchaseOrderDetail> PurchaseOrderDetails { get; set; } = new List<PurchaseOrderDetail>();

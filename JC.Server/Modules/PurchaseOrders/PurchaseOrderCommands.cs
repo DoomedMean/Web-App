@@ -1,5 +1,6 @@
-using System.Data;
+using JC.Server.Models;
 using Microsoft.Data.SqlClient;
+using System.Data;
 
 namespace JC.Server.Modules.PurchaseOrders
 {
@@ -10,6 +11,11 @@ namespace JC.Server.Modules.PurchaseOrders
     public class CreatePurchaseOrderCommand
     {
         public int SupplierID { get; set; }
+        public string SupplierCode { get; set; } = null!;
+        public string SupplierName { get; set; } = null!;
+        public int PurchaseOrderTypeID { get; set; }
+        public string PurchaseOrderTypeCode { get; set; } = null!;
+        public string PurchaseOrderTypeName { get; set; } = null!;
         public DateTime OrderDate { get; set; }
         public string Status { get; set; } = null!;
         public string CreatedBy { get; set; } = null!;
@@ -43,6 +49,11 @@ namespace JC.Server.Modules.PurchaseOrders
             return new[]
             {
                 new SqlParameter("@SupplierID", SupplierID),
+                new SqlParameter("@SupplierCode", SupplierCode),
+                new SqlParameter("@SupplierName", SupplierName),
+                new SqlParameter("@PurchaseOrderTypeID", PurchaseOrderTypeID),
+                new SqlParameter("@PurchaseOrderTypeCode", PurchaseOrderTypeCode),
+                new SqlParameter("@PurchaseOrderTypeName", PurchaseOrderTypeName),
                 new SqlParameter("@OrderDate", OrderDate),
                 new SqlParameter("@Status", Status),
                 new SqlParameter("@CreatedBy", CreatedBy),
@@ -72,6 +83,11 @@ namespace JC.Server.Modules.PurchaseOrders
     {
         public int PurchaseOrderID { get; set; }
         public int SupplierID { get; set; }
+        public string SupplierCode { get; set; } = null!;
+        public string SupplierName { get; set; } = null!;
+        public int PurchaseOrderTypeID { get; set; }
+        public string PurchaseOrderTypeCode { get; set; } = null!;
+        public string PurchaseOrderTypeName { get; set; } = null!;
         public DateTime OrderDate { get; set; }
         public string Status { get; set; } = null!;
         public string UpdatedBy { get; set; } = null!;
@@ -83,6 +99,11 @@ namespace JC.Server.Modules.PurchaseOrders
             {
                 new SqlParameter("@PurchaseOrderID", PurchaseOrderID),
                 new SqlParameter("@SupplierID", SupplierID),
+                new SqlParameter("@SupplierCode", SupplierCode),
+                new SqlParameter("@SupplierName", SupplierName),
+                new SqlParameter("@PurchaseOrderTypeID", PurchaseOrderTypeID),
+                new SqlParameter("@PurchaseOrderTypeCode", PurchaseOrderTypeCode),
+                new SqlParameter("@PurchaseOrderTypeName", PurchaseOrderTypeName),
                 new SqlParameter("@OrderDate", OrderDate),
                 new SqlParameter("@Status", Status),
                 new SqlParameter("@UpdatedBy", UpdatedBy),

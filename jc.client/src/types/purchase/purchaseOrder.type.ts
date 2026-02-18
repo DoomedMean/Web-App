@@ -5,10 +5,11 @@ export interface PurchaseOrderDetail {
   purchaseOrderID?: number;
   productID: number;
   productName?: string;
-  qtyOrderBase: number;
-  pricePerUnit: number;
+  uomOrderID: number;
+  uomOrderName?: string;
+  qtyOrdered: number;
+  pricePerOrder: number;
   subTotal?: number;
-  product?: Product;
 }
 
 export interface PurchaseOrder {
@@ -16,6 +17,8 @@ export interface PurchaseOrder {
   purchaseOrderNo: string;
   supplierID: number;
   supplierName?: string;
+  uomID: number;
+  uomName?: string;
   purchaseOrderTypeID: number;
   purchaseOrderTypeName?: string;
   orderDate: string;

@@ -37,4 +37,9 @@ export const productAPI = {
     const response = await api.patch<Product>(`/api/master/Product/${id}/status`);
     return response.data;
   },
+
+  GetAllListName: async (): Promise<Product[]> => {
+    const response = await api.get<Product[]>('/api/master/Product/list', {});
+    return response.data;
+  },
 };

@@ -20,9 +20,20 @@ namespace JC.Server.Modules.Products
                 : await _context.Products.AsNoTracking().Include(p => p.Category).Include(p => p.BaseUom).Where(p => p.isActive).ToListAsync();
         }
 
+        public async Task<IEnumerable<Product>> GetAllListNameAsync()
+        {
+            var product = await _context.Products.AsNoTracking().Where(p => p.isActive).ToListAsync();
+            return product;
+        }
+
         public async Task<Product?> GetByIdAsync(int id)
         {
-            var product = await _context.Products.Include(p => p.Category).Include(p => p.BaseUom).Include(p => p.ProductUoMs).FirstOrDefaultAsync(p => p.ProductID == id);
+            var product = await _context.Products
+                .Include(p => p.Category)
+                .Include(p => p.BaseUom)
+                .Include(p => p.ProductUoMs)
+                .ThenInclude(pu => pu.Uom)
+                .FirstOrDefaultAsync(p => p.ProductID == id);
             return product;
         }
 
@@ -47,6 +58,15 @@ namespace JC.Server.Modules.Products
         public async Task ToggleStatusAsync(Product entity)
         {
             await _context.SaveChangesAsync();
+        }
+
+        public async Task<decimal> GetCFAsync(int productID, int uomID)
+        {
+            var product = await _context.Products.Include(p => p.ProductUoMs).AsNoTracking().Where(p => p.isActive && p.ProductID == productID).FirstOrDefaultAsync();
+            if (product == null) return 0;
+
+            var uom = product.ProductUoMs.FirstOrDefault(pu => pu.UomID == uomID);
+            return uom?.ConversionFactor ?? 0;
         }
 
         public async Task<bool> ExistsByCodeAsync(string productCode, int? excludeProductId = null)

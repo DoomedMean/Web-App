@@ -63,5 +63,12 @@ namespace JC.Server.Controllers.Master
             await _service.ToggleStatusAsync(id);
             return NoContent();
         }
+
+        [HttpGet("list")]
+        public async Task<IActionResult> GetAllListName()
+        {
+            var products = await _service.GetAllListNameAsync();
+            return Ok(products);
+        }
     }
 }

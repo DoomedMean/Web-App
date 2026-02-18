@@ -33,6 +33,7 @@ import {
   Edit as EditIcon,
   Delete as DeleteIcon,
   Search as SearchIcon,
+  Visibility,
 } from "@mui/icons-material";
 
 import { useTheme } from "@mui/material/styles";
@@ -243,15 +244,16 @@ function PurchaseOrderPage() {
                               color="primary"
                               onClick={() =>
                                 navigate(
-                                  `/purchase-orders/${po.purchaseOrderID}/edit`,
+                                  `/purchase-orders/${po.purchaseOrderID}`,
                                 )
                               }
                             >
-                              <EditIcon />
+                              <Visibility />
                             </IconButton>
                             <IconButton
                               color="error"
                               onClick={() => handleDelete(po.purchaseOrderID!)}
+                              disabled={true}
                             >
                               <DeleteIcon />
                             </IconButton>
@@ -303,11 +305,9 @@ function PurchaseOrderPage() {
                         <Button
                           fullWidth
                           variant="outlined"
-                          startIcon={<EditIcon />}
+                          startIcon={<Visibility />}
                           onClick={() =>
-                            navigate(
-                              `/purchase-orders/${po.purchaseOrderID}/edit`,
-                            )
+                            navigate(`/purchase-orders/${po.purchaseOrderID}`)
                           }
                         >
                           Edit
@@ -318,6 +318,7 @@ function PurchaseOrderPage() {
                           variant="outlined"
                           startIcon={<DeleteIcon />}
                           onClick={() => handleDelete(po.purchaseOrderID!)}
+                          disabled={true}
                         >
                           Delete
                         </Button>

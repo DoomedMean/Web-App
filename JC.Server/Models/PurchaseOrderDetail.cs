@@ -12,14 +12,37 @@ public partial class PurchaseOrderDetail
     [Key]
     public int PurchaseOrderDetailID { get; set; }
 
-    public int PurchaseOrderID { get; set; }
+    [StringLength(150)]
+    [Unicode(false)]
+    public string ProductName { get; set; } = null!;
 
-    public int ProductID { get; set; }
+    [StringLength(30)]
+    [Unicode(false)]
+    public string UoMOrderName { get; set; } = null!;
+
+    [Column(TypeName = "decimal(18, 6)")]
+    public decimal ConversionFactor { get; set; }
+
+    public int QtyOrder { get; set; }
 
     public int QtyOrderBase { get; set; }
 
     [Column(TypeName = "decimal(18, 2)")]
-    public decimal PricePerUnit { get; set; }
+    public decimal PricePerOrder { get; set; }
+
+    public int PurchaseOrderID { get; set; }
+
+    public int ProductID { get; set; }
+
+    [StringLength(10)]
+    [Unicode(false)]
+    public string ProductCode { get; set; } = null!;
+
+    public int UoMOrderID { get; set; }
+
+    [StringLength(10)]
+    [Unicode(false)]
+    public string UoMOrderCode { get; set; } = null!;
 
     [ForeignKey("ProductID")]
     [InverseProperty("PurchaseOrderDetails")]
@@ -28,4 +51,8 @@ public partial class PurchaseOrderDetail
     [ForeignKey("PurchaseOrderID")]
     [InverseProperty("PurchaseOrderDetails")]
     public virtual PurchaseOrder PurchaseOrder { get; set; } = null!;
+
+    [ForeignKey("UoMOrderID")]
+    [InverseProperty("PurchaseOrderDetails")]
+    public virtual UoM UoMOrder { get; set; } = null!;
 }

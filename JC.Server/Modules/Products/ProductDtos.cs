@@ -8,11 +8,11 @@ namespace JC.Server.Modules.Products
         public string ProductCode { get; set; } = null!;
         public string ProductName { get; set; } = null!;
         public int CategoryID { get; set; }
-        public string CategoryCode { get; set; } = null!;
-        public string CategoryName { get; set; } = null!;
+        public string? CategoryCode { get; set; }
+        public string? CategoryName { get; set; }
         public int BaseUomID { get; set; }
-        public string BaseUomCode { get; set; } = null!;
-        public string BaseUomName { get; set; } = null!;
+        public string? BaseUomCode { get; set; }
+        public string? BaseUomName { get; set; }
         public string? Description { get; set; }
         public bool IsActive { get; set; }
         public List<ProductUomDto> ProductUoMs { get; set; } = new List<ProductUomDto>();
@@ -45,6 +45,7 @@ namespace JC.Server.Modules.Products
     public class ProductUomDto
     {
         public int UomID { get; set; }
+        public string? UomName { get; set; }
         public decimal ConversionFactor { get; set; }
         public decimal purchase_price { get; set; }
         public decimal selling_price { get; set; }
