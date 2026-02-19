@@ -47,6 +47,22 @@ namespace JC.Server.Modules.PurchaseOrders
         public decimal PricePerOrder { get; set; }
     }
 
+    public class PurchaseOrderFilterRequest
+    {
+        public int Page { get; set; } = 1;
+        public int PageSize { get; set; } = 10;
+
+        public string? SearchTerm { get; set; }
+
+        public int? POTypeID { get; set; }
+        public int? SupplierID { get; set; }
+
+        public string? Status { get; set; }
+
+        public DateTime? OrderDateFrom { get; set; }
+        public DateTime? OrderDateTo { get; set; }
+    }
+
     public class UpdatePurchaseOrderDto
     {
         public int SupplierID { get; set; }

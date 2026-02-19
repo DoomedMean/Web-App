@@ -327,9 +327,7 @@ export default function ProductList() {
                         <TableCell align="center">
                           <IconButton
                             color="info"
-                            onClick={() =>
-                              navigate(`/products/detail/${p.productID}`)
-                            }
+                            onClick={() => navigate(`/products/${p.productID}`)}
                           >
                             <Visibility />
                           </IconButton>
@@ -338,7 +336,7 @@ export default function ProductList() {
                               <IconButton
                                 color="primary"
                                 onClick={() =>
-                                  navigate(`/products/edit/${p.productID}`)
+                                  navigate(`/products/${p.productID}/edit`)
                                 }
                               >
                                 <EditIcon />

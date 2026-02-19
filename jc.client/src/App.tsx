@@ -37,6 +37,7 @@ import UoMMaster from "./pages/Master/UoMMaster";
 import PurchaseOrderList from "./pages/Purchase_Order/PurchaseOrderList";
 import PurchaseOrderCreate from "./pages/Purchase_Order/PurchaseOrderCreate";
 import PurchaseOrderDetail from "./pages/Purchase_Order/PurchaseOrderDetail";
+import PurchaseOrderEdit from "./pages/Purchase_Order/PurchaseOrderEdit";
 
 // Purchase Receipt Pages
 import PurchaseReceiptList from "./pages/Purchase_Receipt/PurchaseReceiptList";
@@ -94,21 +95,21 @@ function App() {
             }
           />
           <Route
-            path="/products/edit/:id"
+            path="/products/:id"
             element={
               <ProtectedRoute>
                 <Layout>
-                  <ProductEdit />
+                  <ProductDetail />
                 </Layout>
               </ProtectedRoute>
             }
           />
           <Route
-            path="/products/detail/:id"
+            path="/products/:id/edit"
             element={
               <ProtectedRoute>
                 <Layout>
-                  <ProductDetail />
+                  <ProductEdit />
                 </Layout>
               </ProtectedRoute>
             }
@@ -149,6 +150,16 @@ function App() {
               <ProtectedRoute>
                 <Layout>
                   <PurchaseOrderDetail />
+                </Layout>
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/purchase-orders/:id/edit"
+            element={
+              <ProtectedRoute>
+                <Layout>
+                  <PurchaseOrderEdit />
                 </Layout>
               </ProtectedRoute>
             }

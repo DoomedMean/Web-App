@@ -17,10 +17,17 @@ namespace JC.Server.Controllers.Purchase
         }
 
         // GET: api/PurchaseOrder
-        [HttpGet]
+        [HttpGet("all-list")]
         public async Task<IActionResult> GetAll()
         {
             var purchaseOrders = await _service.GetAllAsync();
+            return Ok(purchaseOrders);
+        }
+
+        [HttpGet]
+        public async Task<IActionResult> GetByPage([FromQuery] PurchaseOrderFilterRequest request)
+        {
+            var purchaseOrders = await _service.GetByPageAsync(request);
             return Ok(purchaseOrders);
         }
 

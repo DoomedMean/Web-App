@@ -16,6 +16,20 @@ namespace JC.Server.Middlewares
 
         public async Task InvokeAsync(HttpContext context, IRefreshTokenRepository refreshTokenRepo)
         {
+            // Only validate API routes
+            if (!context.Request.Path.StartsWithSegments("/api"))
+            {
+                await _next(context);
+                return;
+            }
+
+            // Allow refresh endpoint to handle its own validation
+            if (context.Request.Path.StartsWithSegments("/api/Auth/refresh"))
+            {
+                await _next(context);
+                return;
+            }
+
             // Skip validation for anonymous endpoints
             var endpoint = context.GetEndpoint();
             var allowAnonymous = endpoint?.Metadata?.GetMetadata<Microsoft.AspNetCore.Authorization.IAllowAnonymous>() != null;

@@ -1,7 +1,11 @@
 import { useEffect, useMemo, useState } from "react";
-import { useNavigate } from "react-router-dom";
-import type { PurchaseOrder } from "../../types/purchase/index";
+import { useNavigate, useSearchParams } from "react-router-dom";
+import type {
+  PurchaseOrder,
+  PurchaseOrderRequest,
+} from "../../types/purchase/index";
 import { purchaseOrderAPI } from "../../services/purchase/api";
+import { supplierAPI, purchaseOrderTypeAPI } from "../../services/master/api";
 
 import {
   Box,
@@ -26,6 +30,9 @@ import {
   Stack,
   InputAdornment,
   useMediaQuery,
+  Autocomplete,
+  MenuItem,
+  Pagination,
 } from "@mui/material";
 
 import {
@@ -43,22 +50,106 @@ function PurchaseOrderPage() {
   const theme = useTheme();
   const isMobile = useMediaQuery(theme.breakpoints.down("md"));
 
+  const [searchParams, setSearchParams] = useSearchParams();
+
+  const [page, setPage] = useState(Number(searchParams.get("page") || 1));
+
+  const [pageSize, setPageSize] = useState(
+    Number(searchParams.get("pageSize") || 10),
+  );
+
+  const [searchTerm, setSearchTerm] = useState(
+    searchParams.get("search") || "",
+  );
+  const [appliedPageSize, setAppliedPageSize] = useState(pageSize);
+  const [totalCount, setTotalCount] = useState(0);
   const [purchaseOrders, setPurchaseOrders] = useState<PurchaseOrder[]>([]);
-  const [searchTerm, setSearchTerm] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
 
+  const [poTypes, setPoTypes] = useState<any[]>([]);
+  const [suppliers, setSuppliers] = useState<any[]>([]);
+
+  const [selectedPoType, setSelectedPoType] = useState<any | null>(null);
+  const [selectedSupplier, setSelectedSupplier] = useState<any | null>(null);
+
+  const [orderDateFrom, setOrderDateFrom] = useState<Date | null>(
+    searchParams.get("orderDateFrom")
+      ? new Date(searchParams.get("orderDateFrom")!)
+      : null,
+  );
+  const [orderDateTo, setOrderDateTo] = useState<Date | null>(
+    searchParams.get("orderDateTo")
+      ? new Date(searchParams.get("orderDateTo")!)
+      : null,
+  );
+
+  useEffect(() => {
+    const loadFilters = async () => {
+      try {
+        const poTypeData = await purchaseOrderTypeAPI.getAll();
+        const supplierData = await supplierAPI.getAll();
+
+        setPoTypes(poTypeData);
+        setSuppliers(supplierData);
+      } catch (err) {
+        console.error(err);
+      }
+    };
+
+    loadFilters();
+  }, []);
+
   useEffect(() => {
     loadPurchaseOrders();
-  }, []);
+  }, [searchParams]);
+
+  const handleSearch = () => {
+    const params: any = {
+      page: 1,
+      pageSize,
+    };
+
+    if (searchTerm) params.search = searchTerm;
+    if (selectedPoType) params.poTypeID = selectedPoType.purchaseOrderTypeID;
+    if (selectedSupplier) params.supplierID = selectedSupplier.supplierID;
+    if (orderDateFrom) params.orderDateFrom = orderDateFrom.toISOString();
+    if (orderDateTo) params.orderDateTo = orderDateTo.toISOString();
+
+    setAppliedPageSize(pageSize);
+    setPage(1);
+    setSearchParams(params);
+  };
 
   const loadPurchaseOrders = async () => {
     setLoading(true);
     setError("");
     try {
-      const data = await purchaseOrderAPI.getAll();
-      setPurchaseOrders(data);
+      // const data = await purchaseOrderAPI.getAll();
+
+      const params: PurchaseOrderRequest = {
+        page: Number(searchParams.get("page") || 1),
+        pageSize: Number(searchParams.get("pageSize") || 10),
+        searchTerm: searchParams.get("search"),
+        poTypeID: searchParams.get("poTypeID")
+          ? Number(searchParams.get("poTypeID"))
+          : null,
+        supplierID: searchParams.get("supplierID")
+          ? Number(searchParams.get("supplierID"))
+          : null,
+        orderDateFrom: searchParams.get("orderDateFrom")
+          ? new Date(searchParams.get("orderDateFrom")!)
+          : null,
+        orderDateTo: searchParams.get("orderDateTo")
+          ? new Date(searchParams.get("orderDateTo")!)
+          : null,
+        status: null,
+      };
+
+      const data = await purchaseOrderAPI.getPage(params);
+      setPurchaseOrders(data?.items ?? []);
+      setTotalCount(data?.totalCount || 0);
     } catch (err) {
       setError("Failed to load purchase orders");
       console.error(err);
@@ -78,19 +169,6 @@ function PurchaseOrderPage() {
           .includes(searchTerm.toLowerCase()),
     );
   }, [purchaseOrders, searchTerm]);
-
-  const handleDelete = async (id: number) => {
-    if (!window.confirm("Delete this purchase order?")) return;
-
-    try {
-      await purchaseOrderAPI.delete(id);
-      setSuccess("Purchase order deleted");
-      loadPurchaseOrders();
-    } catch (err) {
-      setError("Failed to delete purchase order");
-      console.error(err);
-    }
-  };
 
   const getStatusColor = (
     status: string,
@@ -159,21 +237,114 @@ function PurchaseOrderPage() {
           </Alert>
         )}
 
-        {/* Search */}
-        <TextField
-          fullWidth
-          placeholder="Search PO number or supplier..."
-          value={searchTerm}
-          onChange={(e) => setSearchTerm(e.target.value)}
-          sx={{ mb: 3 }}
-          InputProps={{
-            startAdornment: (
-              <InputAdornment position="start">
-                <SearchIcon color="action" />
-              </InputAdornment>
-            ),
+        {/* Filter */}
+        <Box
+          sx={{
+            display: "grid",
+            gridTemplateColumns: { xs: "1fr", md: "repeat(5, 1fr)" },
+            gap: 2,
+            mb: 3,
           }}
-        />
+        >
+          {/* PO Type */}
+          <Autocomplete
+            options={poTypes}
+            value={selectedPoType}
+            onChange={(_, value) => setSelectedPoType(value)}
+            getOptionLabel={(option) => option.purchaseOrderTypeName}
+            renderInput={(params) => (
+              <TextField {...params} label="PO Type" size="small" />
+            )}
+          />
+
+          {/* Supplier */}
+          <Autocomplete
+            options={suppliers}
+            value={selectedSupplier}
+            onChange={(_, value) => setSelectedSupplier(value)}
+            getOptionLabel={(option) => option.supplierName}
+            renderInput={(params) => (
+              <TextField {...params} label="Supplier" size="small" />
+            )}
+          />
+
+          {/* Date From */}
+          <TextField
+            type="date"
+            label="Order Date From"
+            size="small"
+            slotProps={{ inputLabel: { shrink: true } }}
+            value={
+              orderDateFrom ? orderDateFrom.toISOString().split("T")[0] : ""
+            }
+            onChange={(e) =>
+              setOrderDateFrom(e.target.value ? new Date(e.target.value) : null)
+            }
+          />
+
+          {/* Date To */}
+          <TextField
+            type="date"
+            label="Order Date To"
+            size="small"
+            slotProps={{ inputLabel: { shrink: true } }}
+            value={orderDateTo ? orderDateTo.toISOString().split("T")[0] : ""}
+            onChange={(e) =>
+              setOrderDateTo(e.target.value ? new Date(e.target.value) : null)
+            }
+          />
+
+          {/* Page Size */}
+          <TextField
+            select
+            label="Page Size"
+            value={pageSize}
+            onChange={(e) => setPageSize(Number(e.target.value))}
+            size="small"
+          >
+            {[10, 25, 50, 100].map((option) => (
+              <MenuItem key={option} value={option}>
+                {option}
+              </MenuItem>
+            ))}
+          </TextField>
+        </Box>
+
+        <Stack direction="row" spacing={2}>
+          {/* Search */}
+          <TextField
+            fullWidth
+            placeholder="Search PO number..."
+            value={searchTerm}
+            onChange={(e) => setSearchTerm(e.target.value)}
+            sx={{ mb: 3 }}
+            slotProps={{
+              input: {
+                startAdornment: (
+                  <InputAdornment position="start">
+                    <SearchIcon color="action" />
+                  </InputAdornment>
+                ),
+              },
+            }}
+          />
+          <Button variant="contained" onClick={handleSearch}>
+            Search
+          </Button>
+
+          <Button
+            variant="outlined"
+            onClick={() => {
+              setSearchTerm("");
+              setSelectedPoType(null);
+              setSelectedSupplier(null);
+              setOrderDateFrom(null);
+              setOrderDateTo(null);
+            }}
+          >
+            Clear
+          </Button>
+        </Stack>
 
         {/* Loading */}
         {loading ? (
@@ -252,10 +423,14 @@ function PurchaseOrderPage() {
                             </IconButton>
                             <IconButton
                               color="error"
-                              onClick={() => handleDelete(po.purchaseOrderID!)}
+                              onClick={() =>
+                                navigate(
+                                  `/purchase-orders/${po.purchaseOrderID}/edit`,
+                                )
+                              }
                               disabled={true}
                             >
-                              <DeleteIcon />
+                              <EditIcon />
                             </IconButton>
                           </TableCell>
                         </TableRow>
@@ -263,6 +438,23 @@ function PurchaseOrderPage() {
                     )}
                   </TableBody>
                 </Table>
+
+                <Box sx={{ display: "flex", justifyContent: "center", mt: 3 }}>
+                  <Pagination
+                    count={Math.ceil(totalCount / appliedPageSize)}
+                    page={page}
+                    onChange={(_, value) => {
+                      setSearchParams({
+                        ...Object.fromEntries(searchParams.entries()),
+                        page: value.toString(),
+                        pageSize: appliedPageSize.toString(),
+                      });
+                      setPage(value);
+                      loadPurchaseOrders();
+                    }}
+                    color="primary"
+                  />
+                </Box>
               </TableContainer>
             )}
 
@@ -304,23 +496,27 @@ function PurchaseOrderPage() {
                       <Stack direction="row" spacing={1}>
                         <Button
                           fullWidth
+                          color="error"
                           variant="outlined"
                           startIcon={<Visibility />}
                           onClick={() =>
                             navigate(`/purchase-orders/${po.purchaseOrderID}`)
                           }
                         >
-                          Edit
+                          View Detail
                         </Button>
                         <Button
+                          disabled={true}
                           fullWidth
-                          color="error"
                           variant="outlined"
                           startIcon={<DeleteIcon />}
-                          onClick={() => handleDelete(po.purchaseOrderID!)}
-                          disabled={true}
+                          onClick={() =>
+                            navigate(
+                              `/purchase-orders/${po.purchaseOrderID}/edit`,
+                            )
+                          }
                         >
-                          Delete
+                          Edit
                         </Button>
                       </Stack>
                     </CardContent>

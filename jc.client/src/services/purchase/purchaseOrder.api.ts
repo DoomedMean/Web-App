@@ -1,10 +1,18 @@
 import { api } from '../api';
-import type { PurchaseOrder, PurchaseOrderDetail } from '../../types/purchase/index';
+import type { PurchaseOrder, PurchaseOrderDetail, PurchaseOrderRequest } from '../../types/purchase/index';
+import type { PagedResult } from '../../types';
 
 // Purchase Order API
 export const purchaseOrderAPI = {
   getAll: async (): Promise<PurchaseOrder[]> => {
-    const response = await api.get<PurchaseOrder[]>('/api/PurchaseOrder');
+    const response = await api.get<PurchaseOrder[]>('/api/PurchaseOrder/all-list');
+    return response.data;
+  },
+
+  getPage: async (request: PurchaseOrderRequest): Promise<PagedResult<PurchaseOrder>> => {
+      const response = await api.get<PagedResult<PurchaseOrder>>("/api/PurchaseOrder", {
+        params: request,
+      });
     return response.data;
   },
   

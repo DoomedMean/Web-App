@@ -1,4 +1,4 @@
-import type { Product, Supplier, PurchaseOrderType } from '../master/index';
+import type { Supplier, PurchaseOrderType } from '../master/index';
 
 export interface PurchaseOrderDetail {
   purchaseOrderDetailID?: number;
@@ -29,12 +29,16 @@ export interface PurchaseOrder {
   details?: PurchaseOrderDetail[];
 }
 
-export interface CreatePurchaseOrderDto {
-  supplierID: number;
-  purchaseOrderTypeID: number;
-  orderDate: string;
-  status?: string;
-  details: CreatePurchaseOrderDetailDto[];
+
+export interface PurchaseOrderRequest {
+  page: number;
+  pageSize: number;
+  searchTerm?: string | null;
+  poTypeID?: number | null;
+  supplierID?: number | null;
+  status?: string | null;
+  orderDateFrom?: Date | null;
+  orderDateTo?: Date | null;
 }
 
 export interface CreatePurchaseOrderDetailDto {

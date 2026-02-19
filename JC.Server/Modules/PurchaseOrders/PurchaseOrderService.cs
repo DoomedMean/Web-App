@@ -3,6 +3,7 @@ using JC.Server.Modules.Products;
 using JC.Server.Modules.PurchaseOrderTypes;
 using JC.Server.Modules.Suppliers;
 using JC.Server.Services;
+using static JC.Server.Data.GenericClass;
 
 namespace JC.Server.Modules.PurchaseOrders
 {
@@ -32,6 +33,21 @@ namespace JC.Server.Modules.PurchaseOrders
         {
             var purchaseOrders = await _repo.GetAllAsync();
             return purchaseOrders.Select(MapToDto);
+        }
+
+        public async Task<PaginationResult<PurchaseOrderDto>> GetByPageAsync(PurchaseOrderFilterRequest request)
+        {
+            var purchaseOrders = await _repo.GetByPageAsync(
+                request.Page, request.PageSize, request.SearchTerm, 
+                request.POTypeID, request.SupplierID, request.Status, 
+                request.OrderDateFrom, request.OrderDateTo);
+            return new PaginationResult<PurchaseOrderDto>
+            {
+                Items = purchaseOrders.Items.Select(MapToDto).ToList(),
+                TotalCount = purchaseOrders.TotalCount,
+                Page = purchaseOrders.Page,
+                PageSize = purchaseOrders.PageSize
+            };
         }
 
         public async Task<PurchaseOrderDto?> GetByIdAsync(int id)

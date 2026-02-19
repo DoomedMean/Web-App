@@ -64,7 +64,7 @@ export default function PurchaseOrderForm({ mode, purchaseOrder }: Props) {
     supplierID: 0,
     purchaseOrderTypeID: 0,
     orderDate: new Date().toISOString().split("T")[0],
-    status: "Draft",
+    status: "Approved",
   });
 
   /* ================= LOAD DATA ================= */
@@ -246,36 +246,55 @@ export default function PurchaseOrderForm({ mode, purchaseOrder }: Props) {
                 disabled={true}
               />
             )}
-            <Autocomplete
-              options={suppliers}
-              getOptionLabel={(o) => o.supplierName}
-              value={
-                suppliers.find((s) => s.supplierID === form.supplierID) || null
-              }
-              onChange={(_, v) =>
-                setForm({ ...form, supplierID: v?.supplierID || 0 })
-              }
-              renderInput={(p) => <TextField {...p} label="Supplier" />}
-              disabled={isView}
-            />
 
-            <Autocomplete
-              options={types}
-              getOptionLabel={(o) => o.purchaseOrderTypeName}
-              value={
-                types.find(
-                  (t) => t.purchaseOrderTypeID === form.purchaseOrderTypeID,
-                ) || null
-              }
-              onChange={(_, v) =>
-                setForm({
-                  ...form,
-                  purchaseOrderTypeID: v?.purchaseOrderTypeID || 0,
-                })
-              }
-              renderInput={(p) => <TextField {...p} label="Type" />}
-              disabled={isView}
-            />
+            {isView ? (
+              <>
+                <TextField
+                  label="Supplier"
+                  value={purchaseOrder?.supplierName || ""}
+                  disabled
+                />
+
+                <TextField
+                  label="PO Type"
+                  value={purchaseOrder?.purchaseOrderTypeName || ""}
+                  disabled
+                />
+              </>
+            ) : (
+              <>
+                <Autocomplete
+                  options={suppliers}
+                  getOptionLabel={(o) => o.supplierName}
+                  value={
+                    suppliers.find((s) => s.supplierID === form.supplierID) ||
+                    null
+                  }
+                  onChange={(_, v) =>
+                    setForm({ ...form, supplierID: v?.supplierID || 0 })
+                  }
+                  renderInput={(p) => <TextField {...p} label="Supplier" />}
+                  disabled={isView}
+                />
+                <Autocomplete
+                  options={types}
+                  getOptionLabel={(o) => o.purchaseOrderTypeName}
+                  value={
+                    types.find(
+                      (t) => t.purchaseOrderTypeID === form.purchaseOrderTypeID,
+                    ) || null
+                  }
+                  onChange={(_, v) =>
+                    setForm({
+                      ...form,
+                      purchaseOrderTypeID: v?.purchaseOrderTypeID || 0,
+                    })
+                  }
+                  renderInput={(p) => <TextField {...p} label="PO Type" />}
+                  disabled={isView}
+                />
+              </>
+            )}
 
             <TextField
               type="date"

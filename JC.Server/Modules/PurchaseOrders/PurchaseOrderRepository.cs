@@ -1,6 +1,7 @@
 using JC.Server.Data;
 using JC.Server.Models;
 using Microsoft.EntityFrameworkCore;
+using static JC.Server.Data.GenericClass;
 
 namespace JC.Server.Modules.PurchaseOrders
 {
@@ -25,6 +26,64 @@ namespace JC.Server.Modules.PurchaseOrders
                 .OrderByDescending(po => po.CreatedAt)
                 .ToListAsync();
             return purchaseOrders;
+        }
+
+        public async Task<PaginationResult<PurchaseOrder>> GetByPageAsync(
+            int page, int pageSize, string? searchTerm,
+            int? POTypeID, int? supplierID, string? status,
+            DateTime? dateFrom, DateTime? dateTo
+            )
+        {
+            var query = _context.PurchaseOrders
+                .Include(po => po.Supplier)
+                .Include(po => po.PurchaseOrderType)
+                .Include(po => po.PurchaseOrderDetails)
+                    .ThenInclude(pod => pod.Product)
+                .OrderByDescending(po => po.CreatedAt)
+                .AsQueryable();
+
+            if (dateFrom.HasValue && dateTo.HasValue)
+            {
+                query = query.Where(po => po.OrderDate >= dateFrom.Value && po.OrderDate <= dateTo.Value);
+            }
+            else if (dateFrom.HasValue)
+            {
+                query = query.Where(po => po.OrderDate >= dateFrom.Value);
+            }
+            else if (dateTo.HasValue)
+            {
+                query = query.Where(po => po.OrderDate <= dateTo.Value);
+            }
+
+            if (POTypeID >= 0)
+            {
+                query = query.Where(po => po.PurchaseOrderTypeID == POTypeID);
+            }
+
+            if (supplierID >= 0)
+            {
+                query = query.Where(po => po.SupplierID == supplierID);
+            }
+
+            if (!string.IsNullOrWhiteSpace(status))
+            {
+                query = query.Where(po => po.Status == status);
+            }
+
+            if (!string.IsNullOrWhiteSpace(searchTerm))
+            {
+                query = query.Where(po => po.PurchaseOrderNo.Contains(searchTerm));
+            }
+
+            var countfinalquery = await query.CountAsync();
+
+            var finalquery = await query.Skip((page - 1) * pageSize).Take(pageSize).ToListAsync();
+
+            return new PaginationResult<PurchaseOrder>
+            {
+                TotalCount = countfinalquery,
+                Items = finalquery
+            };
         }
 
         public async Task<PurchaseOrder?> GetByIdAsync(int id)

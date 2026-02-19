@@ -31,7 +31,7 @@ namespace JC.Server.Modules.Products
             var product = await _context.Products
                 .Include(p => p.Category)
                 .Include(p => p.BaseUom)
-                .Include(p => p.ProductUoMs)
+                .Include(p => p.ProductUoMs.Where(pu => pu.Uom.isActive))
                 .ThenInclude(pu => pu.Uom)
                 .FirstOrDefaultAsync(p => p.ProductID == id);
             return product;
