@@ -13,6 +13,7 @@ function Layout({ children }: LayoutProps) {
   const [showMasterDropdown, setShowMasterDropdown] = useState(false);
   const [showPurchaseDropdown, setShowPurchaseDropdown] = useState(false);
   const [showSalesDropdown, setShowSalesDropdown] = useState(false);
+  const [showStockDropdown, setShowStockDropdown] = useState(false);
   const [showUserDropdown, setShowUserDropdown] = useState(false);
   const [showMobileMenu, setShowMobileMenu] = useState(false);
 
@@ -56,6 +57,11 @@ function Layout({ children }: LayoutProps) {
     return salesPaths.some((path) => location.pathname === path);
   };
 
+  const isStockActive = () => {
+    const stockPaths = ["/stock-information", "/stock-adjustments"];
+    return stockPaths.some((path) => location.pathname === path);
+  };
+
   const isUserActive = () => {
     const userPaths = ["/users", "/change-password"];
     return userPaths.some((path) => location.pathname === path);
@@ -66,6 +72,7 @@ function Layout({ children }: LayoutProps) {
     setShowMasterDropdown(false);
     setShowPurchaseDropdown(false);
     setShowSalesDropdown(false);
+    setShowStockDropdown(false);
     setShowUserDropdown(false);
   };
 
@@ -294,6 +301,46 @@ function Layout({ children }: LayoutProps) {
                   onClick={closeMobileMenu}
                 >
                   Sales Returns
+                </Link>
+              </div>
+            )}
+          </div>
+
+          <div
+            className={`nav-dropdown ${showStockDropdown ? "dropdown-open" : ""}`}
+            onMouseEnter={() => !showMobileMenu && setShowStockDropdown(true)}
+            onMouseLeave={() => !showMobileMenu && setShowStockDropdown(false)}
+          >
+            <button
+              className={`nav-link dropdown-toggle ${isStockActive() ? "active" : ""}`}
+              onClick={(e) => {
+                e.stopPropagation();
+                setShowStockDropdown(!showStockDropdown);
+              }}
+            >
+              Stock{" "}
+              <span
+                className={`arrow-down ${showStockDropdown ? "rotated" : ""}`}
+              ></span>
+            </button>
+            {showStockDropdown && (
+              <div
+                className="dropdown-menu"
+                onClick={(e) => e.stopPropagation()}
+              >
+                <Link
+                  to="/stock-information"
+                  className="dropdown-item"
+                  onClick={closeMobileMenu}
+                >
+                  Stock Information
+                </Link>
+                <Link
+                  to="/stock-adjustments"
+                  className="dropdown-item"
+                  onClick={closeMobileMenu}
+                >
+                  Stock Adjustments
                 </Link>
               </div>
             )}

@@ -10,18 +10,24 @@ namespace JC.Server.Models;
 [Index("PurchaseReceiptNo", Name = "UQ_PurchaseReceipt_PurchaseReceiptNo", IsUnique = true)]
 public partial class PurchaseReceipt
 {
-    [Key]
-    public int PurchaseReceiptID { get; set; }
-
     [StringLength(20)]
     [Unicode(false)]
     public string PurchaseReceiptNo { get; set; } = null!;
 
-    public int? PurchaseOrderID { get; set; }
+    [StringLength(20)]
+    [Unicode(false)]
+    public string PurchaseOrderNo { get; set; } = null!;
 
-    public int LocationID { get; set; }
+    [Precision(3)]
+    public DateTime ReceiptDate { get; set; }
 
-    public int SupplierID { get; set; }
+    [StringLength(100)]
+    [Unicode(false)]
+    public string LocationName { get; set; } = null!;
+
+    [StringLength(255)]
+    [Unicode(false)]
+    public string SupplierName { get; set; } = null!;
 
     [StringLength(20)]
     [Unicode(false)]
@@ -30,7 +36,7 @@ public partial class PurchaseReceipt
     [Column(TypeName = "decimal(18, 2)")]
     public decimal TotalAmount { get; set; }
 
-    [StringLength(10)]
+    [StringLength(20)]
     [Unicode(false)]
     public string Status { get; set; } = null!;
 
@@ -48,13 +54,30 @@ public partial class PurchaseReceipt
     [Unicode(false)]
     public string UpdatedBy { get; set; } = null!;
 
+    [Key]
+    public int PurchaseReceiptID { get; set; }
+
+    public int PurchaseOrderID { get; set; }
+
+    public int LocationID { get; set; }
+
+    [StringLength(10)]
+    [Unicode(false)]
+    public string LocationCode { get; set; } = null!;
+
+    public int SupplierID { get; set; }
+
+    [StringLength(10)]
+    [Unicode(false)]
+    public string SupplierCode { get; set; } = null!;
+
     [ForeignKey("LocationID")]
     [InverseProperty("PurchaseReceipts")]
     public virtual Location Location { get; set; } = null!;
 
     [ForeignKey("PurchaseOrderID")]
     [InverseProperty("PurchaseReceipts")]
-    public virtual PurchaseOrder? PurchaseOrder { get; set; }
+    public virtual PurchaseOrder PurchaseOrder { get; set; } = null!;
 
     [InverseProperty("PurchaseReceipt")]
     public virtual ICollection<PurchaseReceiptDetail> PurchaseReceiptDetails { get; set; } = new List<PurchaseReceiptDetail>();

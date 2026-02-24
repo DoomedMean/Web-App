@@ -42,9 +42,6 @@ public partial class Location
     public string UpdatedBy { get; set; } = null!;
 
     [InverseProperty("Location")]
-    public virtual ICollection<ProductStock> ProductStocks { get; set; } = new List<ProductStock>();
-
-    [InverseProperty("Location")]
     public virtual ICollection<PurchaseReceipt> PurchaseReceipts { get; set; } = new List<PurchaseReceipt>();
 
     [InverseProperty("Location")]

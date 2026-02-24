@@ -142,16 +142,13 @@ public partial class AppDbContext : DbContext
 
         modelBuilder.Entity<ProductStock>(entity =>
         {
-            entity.HasKey(e => e.ProductID).HasName("PK_Product_Stock");
-
-            entity.Property(e => e.ProductID).ValueGeneratedNever();
             entity.Property(e => e.UpdatedAt).HasDefaultValueSql("(sysdatetime())", "DF_Product_Stock_UpdatedAt");
 
-            entity.HasOne(d => d.Location).WithMany(p => p.ProductStocks)
+            entity.HasOne(d => d.Location).WithMany()
                 .OnDelete(DeleteBehavior.ClientSetNull)
                 .HasConstraintName("FK_Product_Stock_Location");
 
-            entity.HasOne(d => d.Product).WithOne(p => p.ProductStock)
+            entity.HasOne(d => d.Product).WithMany()
                 .OnDelete(DeleteBehavior.ClientSetNull)
                 .HasConstraintName("FK_Product_Stock_Product");
         });
@@ -214,13 +211,16 @@ public partial class AppDbContext : DbContext
         modelBuilder.Entity<PurchaseReceipt>(entity =>
         {
             entity.Property(e => e.CreatedAt).HasDefaultValueSql("(sysdatetime())", "DF_Purchase_CreatedAt");
+            entity.Property(e => e.ReceiptDate).HasDefaultValueSql("(sysdatetime())", "DF_PurchaseReceipt_ReceiptDate");
             entity.Property(e => e.UpdatedAt).HasDefaultValueSql("(sysdatetime())", "DF_Purchase_UpdatedAt");
 
             entity.HasOne(d => d.Location).WithMany(p => p.PurchaseReceipts)
                 .OnDelete(DeleteBehavior.ClientSetNull)
                 .HasConstraintName("FK_PurchaseReceipt_Location");
 
-            entity.HasOne(d => d.PurchaseOrder).WithMany(p => p.PurchaseReceipts).HasConstraintName("FK_PurchaseReceipt_PurchaseOrder");
+            entity.HasOne(d => d.PurchaseOrder).WithMany(p => p.PurchaseReceipts)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("FK_PurchaseReceipt_PurchaseOrder");
 
             entity.HasOne(d => d.Supplier).WithMany(p => p.PurchaseReceipts)
                 .OnDelete(DeleteBehavior.ClientSetNull)
@@ -229,6 +229,8 @@ public partial class AppDbContext : DbContext
 
         modelBuilder.Entity<PurchaseReceiptDetail>(entity =>
         {
+            entity.Property(e => e.ConversionFactor).HasDefaultValue(1m, "DF_PurchaseReceiptDetail_ConversionFactor");
+
             entity.HasOne(d => d.Product).WithMany(p => p.PurchaseReceiptDetails)
                 .OnDelete(DeleteBehavior.ClientSetNull)
                 .HasConstraintName("FK_PurchaseReceiptDetail_Product");
@@ -236,6 +238,10 @@ public partial class AppDbContext : DbContext
             entity.HasOne(d => d.PurchaseReceipt).WithMany(p => p.PurchaseReceiptDetails)
                 .OnDelete(DeleteBehavior.ClientSetNull)
                 .HasConstraintName("FK_PurchaseReceiptDetail_PurchaseReceipt");
+
+            entity.HasOne(d => d.UoMReceipt).WithMany(p => p.PurchaseReceiptDetails)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("FK_PurchaseReceiptDetail_UoM");
         });
 
         modelBuilder.Entity<PurchaseReturn>(entity =>
@@ -366,7 +372,6 @@ public partial class AppDbContext : DbContext
         {
             entity.HasKey(e => e.MovementID).HasName("PK_Stock_Movement");
 
-            entity.Property(e => e.MovementID).ValueGeneratedNever();
             entity.Property(e => e.CreatedAt).HasDefaultValueSql("(sysdatetime())", "DF_Stock_Movement_CreatedAt");
 
             entity.HasOne(d => d.Location).WithMany(p => p.StockMovements)

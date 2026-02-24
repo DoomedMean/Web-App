@@ -514,6 +514,18 @@ export default function PurchaseOrderForm({ mode, purchaseOrder }: Props) {
                     />
                   </Stack>
 
+                  {isView ? (
+                    <TextField
+                      label="Qty Received"
+                      value={
+                        purchaseOrder?.details?.find(
+                          (d) => d.productID === item.productID,
+                        )?.qtyReceipt || 0
+                      }
+                      disabled
+                    />
+                  ) : null}
+
                   {!isView && (
                     <Button
                       color="error"

@@ -9,6 +9,7 @@ export interface PurchaseOrderDetail {
   uomOrderName?: string;
   qtyOrdered: number;
   pricePerOrder: number;
+  qtyReceipt?: number;
   subTotal?: number;
 }
 
@@ -16,8 +17,10 @@ export interface PurchaseOrder {
   purchaseOrderID?: number;
   purchaseOrderNo: string;
   supplierID: number;
+  supplierCode: string;
   supplierName?: string;
   uomID: number;
+  uomCode: string;
   uomName?: string;
   purchaseOrderTypeID: number;
   purchaseOrderTypeName?: string;

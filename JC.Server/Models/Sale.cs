@@ -24,7 +24,7 @@ public partial class Sale
     [Column(TypeName = "decimal(18, 2)")]
     public decimal TotalAmount { get; set; }
 
-    [StringLength(10)]
+    [StringLength(20)]
     [Unicode(false)]
     public string Status { get; set; } = null!;
 

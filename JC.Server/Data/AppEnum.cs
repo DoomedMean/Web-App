@@ -5,7 +5,11 @@
         public enum StatusDocument
         {
             Draft,
-            Approve
+            Approved,
+            PartiallyReceived,
+            FullyReceived,
+            Completed,
+            Cancelled
         }
 
         public enum StatusMaster

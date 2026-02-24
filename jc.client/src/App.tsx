@@ -41,6 +41,9 @@ import PurchaseOrderEdit from "./pages/Purchase_Order/PurchaseOrderEdit";
 
 // Purchase Receipt Pages
 import PurchaseReceiptList from "./pages/Purchase_Receipt/PurchaseReceiptList";
+import PurchaseReceiptCreate from "./pages/Purchase_Receipt/PurchaseReceiptCreate";
+import PurchaseReceiptDetail from "./pages/Purchase_Receipt/PurchaseReceiptDetail";
+import PurchaseReceiptEdit from "./pages/Purchase_Receipt/PurchaseReceiptEdit";
 
 // Purchase Return Pages
 import PurchaseReturnList from "./pages/Purchase_Return/PurchaseReturnList";
@@ -53,6 +56,12 @@ import SalesDeliveredList from "./pages/Sales_Delivered/SalesDeliveredList";
 
 // Sales Return Pages
 import SalesReturnList from "./pages/Sales_Return/SalesReturnList";
+
+// Stock Information Pages
+import StockInformationList from "./pages/Stock_Information/StockInformationList";
+
+// Stock Adjustment Pages
+import StockAdjustmentList from "./pages/Stock_Adjustment/StockAdjustmentList";
 
 // User Management Pages
 import ChangePassword from "./pages/User_Management/ChangePassword";
@@ -170,6 +179,36 @@ function App() {
               <ProtectedRoute>
                 <Layout>
                   <PurchaseReceiptList />
+                </Layout>
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/purchase-receipts/create"
+            element={
+              <ProtectedRoute>
+                <Layout>
+                  <PurchaseReceiptCreate />
+                </Layout>
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/purchase-receipts/:id"
+            element={
+              <ProtectedRoute>
+                <Layout>
+                  <PurchaseReceiptDetail />
+                </Layout>
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/purchase-receipts/:id/edit"
+            element={
+              <ProtectedRoute>
+                <Layout>
+                  <PurchaseReceiptEdit />
                 </Layout>
               </ProtectedRoute>
             }
@@ -311,6 +350,26 @@ function App() {
               <ProtectedRoute>
                 <Layout>
                   <SalesReturnList />
+                </Layout>
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/stock-information"
+            element={
+              <ProtectedRoute>
+                <Layout>
+                  <StockInformationList />
+                </Layout>
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/stock-adjustments"
+            element={
+              <ProtectedRoute>
+                <Layout>
+                  <StockAdjustmentList />
                 </Layout>
               </ProtectedRoute>
             }

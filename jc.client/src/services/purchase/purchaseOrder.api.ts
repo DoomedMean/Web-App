@@ -34,6 +34,11 @@ export const purchaseOrderAPI = {
   delete: async (id: number): Promise<void> => {
     await api.delete(`/api/PurchaseOrder/${id}`);
   },
+
+  getAvailablesPOs: async (): Promise<PurchaseOrder[]> => {
+    const response = await api.get<PurchaseOrder[]>('/api/PurchaseOrder/available-pos');
+    return response.data;
+  },
 };
 
 // Purchase Order Detail API

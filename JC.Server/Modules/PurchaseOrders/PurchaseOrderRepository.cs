@@ -1,6 +1,7 @@
 using JC.Server.Data;
 using JC.Server.Models;
 using Microsoft.EntityFrameworkCore;
+using System.Text.Json;
 using static JC.Server.Data.GenericClass;
 
 namespace JC.Server.Modules.PurchaseOrders
@@ -99,9 +100,9 @@ namespace JC.Server.Modules.PurchaseOrders
 
         public async Task AddAsync(PurchaseOrder entity)
         {
-            // ? PRODUCTION READY: Use SP with built-in audit logging
+            // PRODUCTION READY: Use SP with built-in audit logging
             // Audit log will capture:
-            // - Who tried to create PO
+            // - Who tried to create Transaction
             // - When it was attempted
             // - Whether it succeeded or failed
             // - Error details if failed
@@ -120,7 +121,7 @@ namespace JC.Server.Modules.PurchaseOrders
                     conversionFactor = d.ConversionFactor,
                     qtyOrder = d.QtyOrder,
                     qtyOrderBase = d.QtyOrderBase,
-                    pricePerOrder = d.PricePerOrder
+                    pricePerOrder = d.PricePerUoM
                 })
             );
             
@@ -145,10 +146,10 @@ namespace JC.Server.Modules.PurchaseOrders
             try
             {               
                 // Execute stored procedure with audit logging
-                // sp_CreatePurchaseOrder_WithAudit will:
-                // 1. Generate PO number
+                // sp_CreatePurchaseOrder will:
+                // 1. Generate Transaction number
                 // 2. Log attempt to DocumentCreationAudit table (business audit)
-                // 3. Insert PO and details
+                // 3. Insert Master Table and details
                 // 4. Update audit log with success/failure
                 await _context.Database.ExecuteSqlRawAsync(
                     @"EXEC sp_PurchaseOrder 
@@ -166,7 +167,7 @@ namespace JC.Server.Modules.PurchaseOrders
                 
                 // Log success (application level)
                 _logger.LogInformation(
-                    "PurchaseOrder created successfully. PONo: {PONo}, POID: {POID}",
+                    "PurchaseOrder created successfully. No: {PONo}, ID: {POID}",
                     entity.PurchaseOrderNo, entity.PurchaseOrderID
                 );
                 
@@ -180,7 +181,7 @@ namespace JC.Server.Modules.PurchaseOrders
             }
             catch (Exception ex)
             {
-                // ? IMPORTANT: Log to application log (MongoDB/file) for technical debugging
+                // IMPORTANT: Log to application log (MongoDB/file) for technical debugging
                 // This is DIFFERENT from DocumentCreationAudit table (business audit)
                 
                 // Application log captures:
@@ -189,8 +190,8 @@ namespace JC.Server.Modules.PurchaseOrders
                 // - Request context
                 // - For developer debugging
                 _logger.LogError(ex,
-                    "Failed to create PurchaseOrder. Supplier: {SupplierId}, OrderDate: {OrderDate}, Status: {Status}, CreatedBy: {CreatedBy}, DetailsCount: {DetailsCount}",
-                    entity.SupplierID, entity.OrderDate, entity.Status, entity.CreatedBy, entity.PurchaseOrderDetails.Count
+                    "Failed to create PurchaseOrder. Supplier: {SupplierId}, OrderDate: {OrderDate}, Status: {Status}, CreatedBy: {CreatedBy}, Details: {Details}",
+                    entity.SupplierID, entity.OrderDate, entity.Status, entity.CreatedBy, JsonSerializer.Serialize(entity.PurchaseOrderDetails, new JsonSerializerOptions { WriteIndented = true })
                 );
                 
                 // DocumentCreationAudit table already logged (by SP):
@@ -208,7 +209,7 @@ namespace JC.Server.Modules.PurchaseOrders
 
         public async Task UpdateAsync(PurchaseOrder entity)
         {
-            // ? BETTER: Use Command DTO for maintainability
+            // BETTER: Use Command DTO for maintainability
             
             // Serialize details to JSON
             var detailsJson = System.Text.Json.JsonSerializer.Serialize(
@@ -216,7 +217,7 @@ namespace JC.Server.Modules.PurchaseOrders
                 {
                     productID = d.ProductID,
                     qtyOrderedBase = d.QtyOrderBase,
-                    pricePerOrder = d.PricePerOrder
+                    pricePerOrder = d.PricePerUoM
                 })
             );
             
@@ -256,6 +257,19 @@ namespace JC.Server.Modules.PurchaseOrders
             }
             
             return await query.AnyAsync();
+        }
+
+        public async Task<IEnumerable<PurchaseOrder>> GetAvailablePOsAsync()
+        {
+            var query = await _context.PurchaseOrders
+                                .Include(a => a.PurchaseOrderDetails)
+                                .Where(a =>
+                                (a.Status == AppEnum.StatusDocument.Approved.ToString()
+                                    || a.Status == AppEnum.StatusDocument.PartiallyReceived.ToString())
+                                && a.PurchaseOrderDetails.Any(x => x.QtyReceipt < x.QtyOrder)
+                                )
+                                .ToListAsync();
+            return query;
         }
     }
 }

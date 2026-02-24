@@ -1,6 +1,12 @@
-import { useState, useEffect } from "react";
-import type { PurchaseReceipt } from "../../types/purchase/index";
+import { useEffect, useMemo, useState } from "react";
+import { useNavigate, useSearchParams } from "react-router-dom";
+import type {
+  PurchaseReceipt,
+  PurchaseReceiptRequest,
+} from "../../types/purchase/index";
 import { purchaseReceiptAPI } from "../../services/purchase/api";
+import { supplierAPI } from "../../services/master/api";
+
 import {
   Box,
   Container,
@@ -22,153 +28,316 @@ import {
   Card,
   CardContent,
   Stack,
+  InputAdornment,
+  useMediaQuery,
+  Autocomplete,
+  MenuItem,
+  Pagination,
 } from "@mui/material";
+
 import {
   Add as AddIcon,
   Edit as EditIcon,
   Delete as DeleteIcon,
   Search as SearchIcon,
-  Receipt as ReceiptIcon,
+  Visibility,
 } from "@mui/icons-material";
 
+import { useTheme } from "@mui/material/styles";
+
 function PurchaseReceiptPage() {
+  const navigate = useNavigate();
+  const theme = useTheme();
+  const isMobile = useMediaQuery(theme.breakpoints.down("md"));
+
+  const [searchParams, setSearchParams] = useSearchParams();
+
+  const [page, setPage] = useState(Number(searchParams.get("page") || 1));
+
+  const [pageSize, setPageSize] = useState(
+    Number(searchParams.get("pageSize") || 10),
+  );
+
+  const [searchTerm, setSearchTerm] = useState(
+    searchParams.get("search") || "",
+  );
+  const [appliedPageSize, setAppliedPageSize] = useState(pageSize);
+  const [totalCount, setTotalCount] = useState(0);
   const [purchaseReceipts, setPurchaseReceipts] = useState<PurchaseReceipt[]>(
     [],
   );
-  const [filteredReceipts, setFilteredReceipts] = useState<PurchaseReceipt[]>(
-    [],
-  );
-  const [searchTerm, setSearchTerm] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+  const [success, setSuccess] = useState("");
+  const [suppliers, setSuppliers] = useState<any[]>([]);
+  const [selectedSupplier, setSelectedSupplier] = useState<any | null>(null);
+
+  const [receiptDateFrom, setReceiptDateFrom] = useState<Date | null>(
+    searchParams.get("receiptDateFrom")
+      ? new Date(searchParams.get("receiptDateFrom")!)
+      : null,
+  );
+  const [receiptDateTo, setReceiptDateTo] = useState<Date | null>(
+    searchParams.get("receiptDateTo")
+      ? new Date(searchParams.get("receiptDateTo")!)
+      : null,
+  );
 
   useEffect(() => {
-    loadPurchaseReceipts();
+    const loadFilters = async () => {
+      try {
+        supplierAPI.getAll().then(setSuppliers);
+      } catch (err) {
+        console.error(err);
+      }
+    };
+
+    loadFilters();
   }, []);
 
   useEffect(() => {
-    if (searchTerm) {
-      const filtered = purchaseReceipts.filter(
-        (pr) =>
-          pr.purchaseReceiptNo
-            .toLowerCase()
-            .includes(searchTerm.toLowerCase()) ||
-          pr.supplier?.supplierName
-            .toLowerCase()
-            .includes(searchTerm.toLowerCase()) ||
-          pr.supplierInvoiceNo
-            ?.toLowerCase()
-            .includes(searchTerm.toLowerCase()),
-      );
-      setFilteredReceipts(filtered);
-    } else {
-      setFilteredReceipts(purchaseReceipts);
-    }
-  }, [searchTerm, purchaseReceipts]);
+    loadPurchaseReceipts();
+  }, [searchParams]);
+
+  const handleSearch = () => {
+    const params: any = {
+      page: 1,
+      pageSize,
+    };
+
+    if (searchTerm) params.search = searchTerm;
+    if (selectedSupplier) params.supplierID = selectedSupplier.supplierID;
+    if (receiptDateFrom) params.receiptDateFrom = receiptDateFrom.toISOString();
+    if (receiptDateTo) params.receiptDateTo = receiptDateTo.toISOString();
+
+    setAppliedPageSize(pageSize);
+    setPage(1);
+    setSearchParams(params);
+  };
 
   const loadPurchaseReceipts = async () => {
     setLoading(true);
     setError("");
     try {
-      const data = await purchaseReceiptAPI.getAll();
-      setPurchaseReceipts(data);
-      setFilteredReceipts(data);
-    } catch (err: unknown) {
-      setError("Failed to load purchase receipts");
-      if (import.meta.env.DEV) {
-        console.error(err);
-      }
+      const params: PurchaseReceiptRequest = {
+        page: Number(searchParams.get("page") || 1),
+        pageSize: Number(searchParams.get("pageSize") || 10),
+        searchTerm: searchParams.get("search"),
+        supplierID: searchParams.get("supplierID")
+          ? Number(searchParams.get("supplierID"))
+          : null,
+        receiptDateFrom: searchParams.get("receiptDateFrom")
+          ? new Date(searchParams.get("receiptDateFrom")!)
+          : null,
+        receiptDateTo: searchParams.get("receiptDateTo")
+          ? new Date(searchParams.get("receiptDateTo")!)
+          : null,
+        status: null,
+      };
+
+      const data = await purchaseReceiptAPI.getPage(params);
+      setPurchaseReceipts(data?.items ?? []);
+      setTotalCount(data?.totalCount || 0);
+    } catch (err) {
+      setError("Failed to load purchase receipts. Please try again.");
+      console.error(err);
     } finally {
       setLoading(false);
     }
   };
 
-  const handleDelete = async (id: number) => {
-    if (!confirm("Are you sure you want to delete this purchase receipt?"))
-      return;
+  const filteredReceipts = useMemo(() => {
+    if (!searchTerm) return purchaseReceipts;
 
-    try {
-      await purchaseReceiptAPI.delete(id);
-      await loadPurchaseReceipts();
-    } catch (err: unknown) {
-      setError("Failed to delete purchase receipt");
-      if (import.meta.env.DEV) {
-        console.error(err);
-      }
+    return purchaseReceipts.filter(
+      (pr) =>
+        pr.purchaseReceiptNo
+          ?.toLowerCase()
+          .includes(searchTerm.toLowerCase()) ||
+        (pr.supplierName || "")
+          .toLowerCase()
+          .includes(searchTerm.toLowerCase()),
+    );
+  }, [purchaseReceipts, searchTerm]);
+
+  const getStatusColor = (
+    status: string,
+  ): "default" | "primary" | "success" | "warning" | "error" | "secondary" => {
+    switch (status) {
+      case "Draft":
+        return "default";
+      case "Approved":
+        return "secondary";
+      case "PartiallyReceived":
+        return "warning";
+      case "FullyReceived":
+        return "primary";
+      case "Completed":
+        return "success";
+      case "Cancelled":
+        return "error";
+      default:
+        return "default";
     }
-  };
-
-  const getStatusColor = (status: string) => {
-    const statusMap: {
-      [key: string]: "default" | "primary" | "success" | "warning" | "error";
-    } = {
-      Draft: "default",
-      Pending: "warning",
-      Received: "success",
-      Completed: "success",
-      Cancelled: "error",
-    };
-    return statusMap[status] || "default";
   };
 
   return (
     <Container maxWidth="lg" sx={{ mt: 4, mb: 4 }}>
       <Paper sx={{ p: 3 }}>
+        {/* Header */}
         <Toolbar
+          disableGutters
           sx={{
-            pl: 0,
-            pr: 0,
-            mb: 2,
-            gap: 2,
+            mb: 3,
+            display: "flex",
             flexDirection: { xs: "column", sm: "row" },
-            alignItems: { xs: "stretch", sm: "center" },
+            gap: 2,
           }}
         >
-          <Box sx={{ flex: { sm: 1 } }}>
-            <Typography variant="h4" component="h1">
-              Purchase Receipts
-            </Typography>
+          <Box sx={{ flex: 1 }}>
+            <Typography variant="h4">Purchase Receipts</Typography>
             <Typography variant="body2" color="text.secondary">
-              Manage goods receipts from suppliers
+              List & manage purchase receipts
             </Typography>
           </Box>
+
           <Button
             variant="contained"
             startIcon={<AddIcon />}
-            onClick={() => alert("Create Receipt feature coming soon!")}
+            fullWidth={isMobile}
+            onClick={() => navigate("/purchase-receipts/create")}
             sx={{ width: { xs: "100%", sm: "auto" } }}
           >
             Create New Receipt
           </Button>
         </Toolbar>
 
+        {/* Alerts */}
         {error && (
-          <Alert severity="error" sx={{ mt: 2, mb: 2 }}>
+          <Alert severity="error" sx={{ mb: 2 }} onClose={() => setError("")}>
             {error}
           </Alert>
         )}
 
-        <Box sx={{ mt: 3, mb: 3 }}>
-          <TextField
-            fullWidth
-            placeholder="Search by receipt number, supplier, or invoice number..."
-            value={searchTerm}
-            onChange={(e) => setSearchTerm(e.target.value)}
-            InputProps={{
-              startAdornment: (
-                <SearchIcon sx={{ mr: 1, color: "action.active" }} />
-              ),
-            }}
+        {success && (
+          <Alert
+            severity="success"
+            sx={{ mb: 2 }}
+            onClose={() => setSuccess("")}
+          >
+            {success}
+          </Alert>
+        )}
+
+        {/* Filter */}
+        <Box
+          sx={{
+            display: "grid",
+            gridTemplateColumns: { xs: "1fr", md: "repeat(4, 1fr)" },
+            gap: 2,
+            mb: 3,
+          }}
+        >
+          {/* Supplier */}
+          <Autocomplete
+            options={suppliers}
+            value={selectedSupplier}
+            onChange={(_, value) => setSelectedSupplier(value)}
+            getOptionLabel={(option) => option.supplierName}
+            renderInput={(params) => (
+              <TextField {...params} label="Supplier" size="small" />
+            )}
           />
+
+          {/* Date From */}
+          <TextField
+            type="date"
+            label="Receipt Date From"
+            size="small"
+            slotProps={{ inputLabel: { shrink: true } }}
+            value={
+              receiptDateFrom ? receiptDateFrom.toISOString().split("T")[0] : ""
+            }
+            onChange={(e) =>
+              setReceiptDateFrom(
+                e.target.value ? new Date(e.target.value) : null,
+              )
+            }
+          />
+
+          {/* Date To */}
+          <TextField
+            type="date"
+            label="Receipt Date To"
+            size="small"
+            slotProps={{ inputLabel: { shrink: true } }}
+            value={
+              receiptDateTo ? receiptDateTo.toISOString().split("T")[0] : ""
+            }
+            onChange={(e) =>
+              setReceiptDateTo(e.target.value ? new Date(e.target.value) : null)
+            }
+          />
+
+          {/* Page Size */}
+          <TextField
+            select
+            label="Page Size"
+            value={pageSize}
+            onChange={(e) => setPageSize(Number(e.target.value))}
+            size="small"
+          >
+            {[10, 25, 50, 100].map((option) => (
+              <MenuItem key={option} value={option}>
+                {option}
+              </MenuItem>
+            ))}
+          </TextField>
         </Box>
 
+        <Stack direction={isMobile ? "column" : "row"} spacing={2}>
+          {/* Search */}
+          <TextField
+            fullWidth
+            placeholder="Search transaction number..."
+            value={searchTerm}
+            onChange={(e) => setSearchTerm(e.target.value)}
+            sx={{ mb: 3 }}
+            slotProps={{
+              input: {
+                startAdornment: (
+                  <InputAdornment position="start">
+                    <SearchIcon color="action" />
+                  </InputAdornment>
+                ),
+              },
+            }}
+          />
+          <Button variant="contained" onClick={handleSearch}>
+            Search
+          </Button>
+
+          <Button
+            variant="outlined"
+            onClick={() => {
+              setSearchTerm("");
+              setSelectedSupplier(null);
+              setReceiptDateFrom(null);
+              setReceiptDateTo(null);
+            }}
+          >
+            Clear
+          </Button>
+        </Stack>
+
+        {/* Loading */}
         {loading ? (
           <Box
             sx={{
+              minHeight: 200,
               display: "flex",
               justifyContent: "center",
               alignItems: "center",
-              minHeight: 200,
             }}
           >
             <Stack alignItems="center" spacing={2}>
@@ -178,170 +347,185 @@ function PurchaseReceiptPage() {
           </Box>
         ) : (
           <>
-            {/* Desktop Table View */}
-            <TableContainer sx={{ display: { xs: "none", md: "block" } }}>
-              <Table>
-                <TableHead>
-                  <TableRow>
-                    <TableCell>Receipt No.</TableCell>
-                    <TableCell>Supplier</TableCell>
-                    <TableCell>Invoice No.</TableCell>
-                    <TableCell>Location</TableCell>
-                    <TableCell>Status</TableCell>
-                    <TableCell align="right">Actions</TableCell>
-                  </TableRow>
-                </TableHead>
-                <TableBody>
-                  {filteredReceipts.length === 0 ? (
+            {/* DESKTOP TABLE */}
+            {!isMobile && (
+              <TableContainer>
+                <Table>
+                  <TableHead>
                     <TableRow>
-                      <TableCell colSpan={6} align="center">
-                        <Typography color="text.secondary" sx={{ py: 3 }}>
-                          No purchase receipts found
-                        </Typography>
-                      </TableCell>
+                      <TableCell>PR Number</TableCell>
+                      <TableCell>Supplier</TableCell>
+                      <TableCell>Receipt Date</TableCell>
+                      <TableCell align="right">Total</TableCell>
+                      <TableCell>Status</TableCell>
+                      <TableCell align="right">Actions</TableCell>
                     </TableRow>
-                  ) : (
-                    filteredReceipts.map((receipt) => (
-                      <TableRow key={receipt.purchaseReceiptID} hover>
-                        <TableCell>
+                  </TableHead>
+
+                  <TableBody>
+                    {filteredReceipts.length === 0 ? (
+                      <TableRow>
+                        <TableCell colSpan={7} align="center">
+                          No purchase receipts found
+                        </TableCell>
+                      </TableRow>
+                    ) : (
+                      filteredReceipts.map((pr) => (
+                        <TableRow key={pr.purchaseReceiptID} hover>
+                          <TableCell>{pr.purchaseReceiptNo}</TableCell>
+                          <TableCell>{pr.supplierName}</TableCell>
+                          <TableCell>
+                            {new Date(pr.receiptDate).toLocaleDateString(
+                              "id-ID",
+                            )}
+                          </TableCell>
+                          <TableCell align="right">
+                            Rp {pr.totalAmount.toLocaleString("id-ID")}
+                          </TableCell>
+                          <TableCell>
+                            <Chip
+                              size="small"
+                              label={pr.status}
+                              color={getStatusColor(pr.status)}
+                            />
+                          </TableCell>
+                          <TableCell align="right">
+                            <IconButton
+                              color="primary"
+                              onClick={() =>
+                                navigate(
+                                  `/purchase-receipts/${pr.purchaseReceiptID}`,
+                                )
+                              }
+                            >
+                              <Visibility />
+                            </IconButton>
+                            <IconButton
+                              color="error"
+                              onClick={() =>
+                                navigate(
+                                  `/purchase-receipts/${pr.purchaseReceiptID}/edit`,
+                                )
+                              }
+                              disabled={true}
+                            >
+                              <EditIcon />
+                            </IconButton>
+                          </TableCell>
+                        </TableRow>
+                      ))
+                    )}
+                  </TableBody>
+                </Table>
+
+                <Box sx={{ display: "flex", justifyContent: "center", mt: 3 }}>
+                  <Pagination
+                    count={Math.ceil(totalCount / appliedPageSize)}
+                    page={page}
+                    onChange={(_, value) => {
+                      setSearchParams({
+                        ...Object.fromEntries(searchParams.entries()),
+                        page: value.toString(),
+                        pageSize: appliedPageSize.toString(),
+                      });
+                      setPage(value);
+                      loadPurchaseReceipts();
+                    }}
+                    color="primary"
+                  />
+                </Box>
+              </TableContainer>
+            )}
+
+            {/* MOBILE CARDS */}
+            {isMobile && (
+              <>
+                {filteredReceipts.length === 0 ? (
+                  <Typography
+                    variant="body2"
+                    color="text.secondary"
+                    sx={{
+                      mt: 3,
+                      textAlign: "center",
+                    }}
+                  >
+                    No purchase receipt found
+                  </Typography>
+                ) : (
+                  <Stack spacing={2}>
+                    {filteredReceipts.map((pr) => (
+                      <Card key={pr.purchaseReceiptID} variant="outlined">
+                        <CardContent>
                           <Box
                             sx={{
                               display: "flex",
-                              alignItems: "center",
-                              gap: 1,
+                              justifyContent: "space-between",
+                              mb: 1,
                             }}
                           >
-                            <ReceiptIcon fontSize="small" color="action" />
-                            <Typography variant="body2" fontWeight="medium">
-                              {receipt.purchaseReceiptNo}
+                            <Typography variant="subtitle2">
+                              {pr.purchaseReceiptNo}
                             </Typography>
+                            <Chip
+                              size="small"
+                              label={pr.status}
+                              color={getStatusColor(pr.status)}
+                            />
                           </Box>
-                        </TableCell>
-                        <TableCell>
-                          {receipt.supplier?.supplierName || "N/A"}
-                        </TableCell>
-                        <TableCell>
-                          {receipt.supplierInvoiceNo || "-"}
-                        </TableCell>
-                        <TableCell>
-                          {receipt.location?.locationName || "N/A"}
-                        </TableCell>
-                        <TableCell>
-                          <Chip
-                            label={receipt.status}
-                            color={getStatusColor(receipt.status)}
-                            size="small"
-                          />
-                        </TableCell>
-                        <TableCell align="right">
-                          <IconButton
-                            color="primary"
-                            onClick={() => alert("Edit feature coming soon!")}
-                            size="small"
-                          >
-                            <EditIcon />
-                          </IconButton>
-                          <IconButton
-                            color="error"
-                            onClick={() =>
-                              receipt.purchaseReceiptID &&
-                              handleDelete(receipt.purchaseReceiptID)
-                            }
-                            size="small"
-                          >
-                            <DeleteIcon />
-                          </IconButton>
-                        </TableCell>
-                      </TableRow>
-                    ))
-                  )}
-                </TableBody>
-              </Table>
-            </TableContainer>
 
-            {/* Mobile Card View */}
-            <Box sx={{ display: { xs: "block", md: "none" } }}>
-              {filteredReceipts.length === 0 ? (
-                <Typography
-                  color="text.secondary"
-                  align="center"
-                  sx={{ py: 3 }}
-                >
-                  No purchase receipts found
-                </Typography>
-              ) : (
-                <Stack spacing={2}>
-                  {filteredReceipts.map((receipt) => (
-                    <Card key={receipt.purchaseReceiptID} variant="outlined">
-                      <CardContent>
-                        <Box
-                          sx={{
-                            display: "flex",
-                            justifyContent: "space-between",
-                            mb: 2,
-                          }}
-                        >
-                          <Box>
-                            <Typography
-                              variant="caption"
-                              color="text.secondary"
+                          <Typography fontWeight={600}>
+                            {pr.supplierName}
+                          </Typography>
+
+                          <Typography variant="body2" color="text.secondary">
+                            {new Date(pr.receiptDate).toLocaleDateString(
+                              "id-ID",
+                            )}
+                          </Typography>
+
+                          <Typography
+                            variant="h6"
+                            color="primary"
+                            sx={{ my: 1 }}
+                          >
+                            Rp {pr.totalAmount.toLocaleString("id-ID")}
+                          </Typography>
+
+                          <Stack direction="row" spacing={1}>
+                            <Button
+                              fullWidth
+                              color="error"
+                              variant="outlined"
+                              startIcon={<Visibility />}
+                              onClick={() =>
+                                navigate(
+                                  `/purchase-receipts/${pr.purchaseReceiptID}`,
+                                )
+                              }
                             >
-                              {receipt.purchaseReceiptNo}
-                            </Typography>
-                            <Typography variant="h6">
-                              {receipt.supplier?.supplierName || "N/A"}
-                            </Typography>
-                          </Box>
-                          <Chip
-                            label={receipt.status}
-                            color={getStatusColor(receipt.status)}
-                            size="small"
-                          />
-                        </Box>
-                        <Typography
-                          variant="body2"
-                          color="text.secondary"
-                          sx={{ mb: 1 }}
-                        >
-                          Invoice: {receipt.supplierInvoiceNo || "-"}
-                        </Typography>
-                        <Typography
-                          variant="body2"
-                          color="text.secondary"
-                          sx={{ mb: 2 }}
-                        >
-                          Location: {receipt.location?.locationName || "N/A"}
-                        </Typography>
-                        <Box sx={{ display: "flex", gap: 1 }}>
-                          <Button
-                            variant="outlined"
-                            size="small"
-                            startIcon={<EditIcon />}
-                            onClick={() => alert("Edit feature coming soon!")}
-                            fullWidth
-                          >
-                            Edit
-                          </Button>
-                          <Button
-                            variant="outlined"
-                            color="error"
-                            size="small"
-                            startIcon={<DeleteIcon />}
-                            onClick={() =>
-                              receipt.purchaseReceiptID &&
-                              handleDelete(receipt.purchaseReceiptID)
-                            }
-                            fullWidth
-                          >
-                            Delete
-                          </Button>
-                        </Box>
-                      </CardContent>
-                    </Card>
-                  ))}
-                </Stack>
-              )}
-            </Box>
+                              View Detail
+                            </Button>
+                            <Button
+                              disabled={true}
+                              fullWidth
+                              variant="outlined"
+                              startIcon={<DeleteIcon />}
+                              onClick={() =>
+                                navigate(
+                                  `/purchase-receipts/${pr.purchaseReceiptID}/edit`,
+                                )
+                              }
+                            >
+                              Edit
+                            </Button>
+                          </Stack>
+                        </CardContent>
+                      </Card>
+                    ))}
+                  </Stack>
+                )}
+              </>
+            )}
           </>
         )}
       </Paper>

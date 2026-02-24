@@ -9,5 +9,6 @@ namespace JC.Server.Modules.PurchaseOrders
         Task<PaginationResult<PurchaseOrder>> GetByPageAsync(int page, int pageSize, string? searchTerm, int? POTypeID,
             int? supplierID, string? status, DateTime? orderDateFrom, DateTime? orderDateTo);
         Task<bool> ExistsByNoAsync(string purchaseOrderNo, int? excludeId = null);
+        Task<IEnumerable<PurchaseOrder>> GetAvailablePOsAsync();
     }
 }

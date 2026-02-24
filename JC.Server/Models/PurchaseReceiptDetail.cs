@@ -9,21 +9,44 @@ namespace JC.Server.Models;
 [Table("PurchaseReceiptDetail")]
 public partial class PurchaseReceiptDetail
 {
-    [Key]
-    public int PurchaseReceiptDetailID { get; set; }
-
     public int PurchaseReceiptID { get; set; }
 
-    public int ProductID { get; set; }
+    [StringLength(150)]
+    [Unicode(false)]
+    public string ProductName { get; set; } = null!;
 
-    public int QtyOrderedBase { get; set; }
+    [StringLength(30)]
+    [Unicode(false)]
+    public string UoMReceiptName { get; set; } = null!;
 
-    public int QtyReceivedBase { get; set; }
+    [Column(TypeName = "decimal(18, 6)")]
+    public decimal ConversionFactor { get; set; }
+
+    public int QtyReceipt { get; set; }
+
+    public int QtyReceiptBase { get; set; }
+
+    public int QtyRejected { get; set; }
 
     public int QtyRejectedBase { get; set; }
 
     [Column(TypeName = "decimal(18, 2)")]
-    public decimal PricePerUnit { get; set; }
+    public decimal PricePerUoM { get; set; }
+
+    [Key]
+    public int PurchaseReceiptDetailID { get; set; }
+
+    public int ProductID { get; set; }
+
+    [StringLength(10)]
+    [Unicode(false)]
+    public string ProductCode { get; set; } = null!;
+
+    public int UoMReceiptID { get; set; }
+
+    [StringLength(10)]
+    [Unicode(false)]
+    public string UoMReceiptCode { get; set; } = null!;
 
     [ForeignKey("ProductID")]
     [InverseProperty("PurchaseReceiptDetails")]
@@ -32,4 +55,8 @@ public partial class PurchaseReceiptDetail
     [ForeignKey("PurchaseReceiptID")]
     [InverseProperty("PurchaseReceiptDetails")]
     public virtual PurchaseReceipt PurchaseReceipt { get; set; } = null!;
+
+    [ForeignKey("UoMReceiptID")]
+    [InverseProperty("PurchaseReceiptDetails")]
+    public virtual UoM UoMReceipt { get; set; } = null!;
 }

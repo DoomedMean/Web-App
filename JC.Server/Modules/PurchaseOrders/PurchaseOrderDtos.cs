@@ -1,6 +1,3 @@
-using System;
-using System.Collections.Generic;
-
 namespace JC.Server.Modules.PurchaseOrders
 {
     public class PurchaseOrderDto
@@ -27,6 +24,7 @@ namespace JC.Server.Modules.PurchaseOrders
         public string UomOrderName { get; set; } = null!;
         public int QtyOrdered { get; set; }
         public decimal PricePerOrder { get; set; }
+        public int QtyReceipt { get; set; }
         public decimal SubTotal { get; set; }
     }
 
@@ -44,7 +42,7 @@ namespace JC.Server.Modules.PurchaseOrders
         public int ProductID { get; set; }
         public int UomID { get; set; }
         public int QtyOrdered { get; set; }
-        public decimal PricePerOrder { get; set; }
+        public decimal PricePerUoM { get; set; }
     }
 
     public class PurchaseOrderFilterRequest
@@ -78,6 +76,6 @@ namespace JC.Server.Modules.PurchaseOrders
         public int ProductID { get; set; }
         public int UomID { get; set; }
         public int QtyOrderedBase { get; set; }
-        public decimal PricePerOrder { get; set; }
+        public decimal PricePerUoM { get; set; }
     }
 }

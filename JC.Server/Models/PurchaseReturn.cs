@@ -23,7 +23,7 @@ public partial class PurchaseReturn
 
     public int SupplierID { get; set; }
 
-    [StringLength(10)]
+    [StringLength(20)]
     [Unicode(false)]
     public string Status { get; set; } = null!;
 

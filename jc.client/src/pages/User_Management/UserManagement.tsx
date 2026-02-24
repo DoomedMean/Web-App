@@ -444,7 +444,8 @@ function UserManagement() {
                       <TableRow key={user.userID} hover>
                         <TableCell>{user.userName}</TableCell>
                         <TableCell>
-                          {user.roleName || `Role ${user.roleID}`}
+                          {roles?.find((role) => role.roleID === user.roleID)
+                            ?.roleName || `Role ${user.roleID}`}
                         </TableCell>
                         <TableCell>
                           <Chip
@@ -541,7 +542,9 @@ function UserManagement() {
                           color="text.secondary"
                           sx={{ mb: 2 }}
                         >
-                          Role: {user.roleName || `Role ${user.roleID}`}
+                          Role:{" "}
+                          {roles?.find((role) => role.roleID === user.roleID)
+                            ?.roleName || `Role ${user.roleID}`}
                         </Typography>
                         {isAdmin && (
                           <Box sx={{ display: "flex", gap: 1 }}>

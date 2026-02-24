@@ -99,7 +99,7 @@ namespace JC.Server.Modules.PurchaseOrders
                     ConversionFactor = productuom.ConversionFactor,
                     QtyOrder = d.QtyOrdered,
                     QtyOrderBase = (int)(d.QtyOrdered * productuom.ConversionFactor),
-                    PricePerOrder = d.PricePerOrder
+                    PricePerUoM = d.PricePerUoM
                 });
             }
 
@@ -186,7 +186,7 @@ namespace JC.Server.Modules.PurchaseOrders
                 ProductID = d.ProductID,
                 //ProductCode = ,
                 QtyOrderBase = d.QtyOrderedBase,
-                PricePerOrder = d.PricePerOrder
+                PricePerUoM = d.PricePerUoM
             }).ToList();
 
             // SP will:
@@ -213,9 +213,9 @@ namespace JC.Server.Modules.PurchaseOrders
                 PurchaseOrderID = po.PurchaseOrderID,
                 PurchaseOrderNo = po.PurchaseOrderNo,
                 SupplierID = po.SupplierID,
-                SupplierName = po.Supplier?.SupplierName ?? string.Empty,
+                SupplierName = po.SupplierName,
                 PurchaseOrderTypeID = po.PurchaseOrderTypeID,
-                PurchaseOrderTypeName = po.PurchaseOrderType?.PurchaseOrderTypeName ?? string.Empty,
+                PurchaseOrderTypeName = po.PurchaseOrderTypeName,
                 OrderDate = po.OrderDate,
                 TotalAmount = po.TotalAmount,
                 Status = po.Status,
@@ -224,14 +224,23 @@ namespace JC.Server.Modules.PurchaseOrders
                     PurchaseOrderDetailID = d.PurchaseOrderDetailID,
                     PurchaseOrderID = d.PurchaseOrderID,
                     ProductID = d.ProductID,
-                    ProductName = d.Product?.ProductName ?? string.Empty,
+                    ProductName = d.ProductName,
                     UomOrderID = d.UoMOrderID,
                     UomOrderName = d.UoMOrderName,
                     QtyOrdered = d.QtyOrder,
-                    PricePerOrder = d.PricePerOrder,
-                    SubTotal = d.QtyOrder * d.PricePerOrder
+                    QtyReceipt = d.QtyReceipt,
+                    PricePerOrder = d.PricePerUoM,
+                    SubTotal = d.QtyOrder * d.PricePerUoM
                 }).ToList() ?? new List<PurchaseOrderDetailDto>()
             };
+        }
+
+
+        // Purchase Receipt
+        public async Task<IEnumerable<PurchaseOrderDto>> GetAvailablePOsAsync()
+        {
+            var entity = await _repo.GetAvailablePOsAsync();
+            return entity.Select(MapToDto);
         }
     }
 }

@@ -1,10 +1,18 @@
 import { api } from '../api';
-import type { PurchaseReceipt } from '../../types/purchase/index';
+import type { PurchaseReceipt, PurchaseReceiptForm, PurchaseReceiptRequest } from '../../types/purchase/index';
+import type { PagedResult } from '../../types';
 
 // Purchase Receipt API
 export const purchaseReceiptAPI = {
   getAll: async (): Promise<PurchaseReceipt[]> => {
-    const response = await api.get<PurchaseReceipt[]>('/api/PurchaseReceipt');
+    const response = await api.get<PurchaseReceipt[]>('/api/PurchaseReceipt/all-list');
+    return response.data;
+  },
+
+  getPage: async (request: PurchaseReceiptRequest): Promise<PagedResult<PurchaseReceipt>> => {
+      const response = await api.get<PagedResult<PurchaseReceipt>>("/api/PurchaseReceipt", {
+        params: request,
+      });
     return response.data;
   },
   
@@ -13,13 +21,13 @@ export const purchaseReceiptAPI = {
     return response.data;
   },
   
-  create: async (purchaseReceipt: Partial<PurchaseReceipt>): Promise<PurchaseReceipt> => {
-    const response = await api.post<PurchaseReceipt>('/api/PurchaseReceipt', purchaseReceipt);
+  create: async (purchaseReceipt: Partial<PurchaseReceiptForm>): Promise<PurchaseReceiptForm> => {
+    const response = await api.post<PurchaseReceiptForm>('/api/PurchaseReceipt', purchaseReceipt);
     return response.data;
   },
   
-  update: async (id: number, purchaseReceipt: Partial<PurchaseReceipt>): Promise<PurchaseReceipt> => {
-    const response = await api.put<PurchaseReceipt>(`/api/PurchaseReceipt/${id}`, purchaseReceipt);
+  update: async (id: number, purchaseReceipt: Partial<PurchaseReceiptForm>): Promise<PurchaseReceiptForm> => {
+    const response = await api.put<PurchaseReceiptForm>(`/api/PurchaseReceipt/${id}`, purchaseReceipt);
     return response.data;
   },
   

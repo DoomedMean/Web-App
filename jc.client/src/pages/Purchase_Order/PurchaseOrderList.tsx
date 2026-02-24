@@ -172,13 +172,15 @@ function PurchaseOrderPage() {
 
   const getStatusColor = (
     status: string,
-  ): "default" | "primary" | "success" | "warning" | "error" => {
+  ): "default" | "primary" | "success" | "warning" | "error" | "secondary" => {
     switch (status) {
       case "Draft":
         return "default";
-      case "Pending":
-        return "warning";
       case "Approved":
+        return "secondary";
+      case "PartiallyReceived":
+        return "warning";
+      case "FullyReceived":
         return "primary";
       case "Completed":
         return "success";
@@ -310,11 +312,11 @@ function PurchaseOrderPage() {
           </TextField>
         </Box>
 
-        <Stack direction="row" spacing={2}>
+        <Stack direction={isMobile ? "column" : "row"} spacing={2}>
           {/* Search */}
           <TextField
             fullWidth
-            placeholder="Search PO number..."
+            placeholder="Search transaction number..."
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
             sx={{ mb: 3 }}
@@ -460,69 +462,90 @@ function PurchaseOrderPage() {
 
             {/* MOBILE CARDS */}
             {isMobile && (
-              <Stack spacing={2}>
-                {filteredOrders.map((po) => (
-                  <Card key={po.purchaseOrderID} variant="outlined">
-                    <CardContent>
-                      <Box
-                        sx={{
-                          display: "flex",
-                          justifyContent: "space-between",
-                          mb: 1,
-                        }}
-                      >
-                        <Typography variant="subtitle2">
-                          {po.purchaseOrderNo}
-                        </Typography>
-                        <Chip
-                          size="small"
-                          label={po.status}
-                          color={getStatusColor(po.status)}
-                        />
-                      </Box>
+              <>
+                {filteredOrders.length === 0 ? (
+                  <Typography
+                    variant="body2"
+                    color="text.secondary"
+                    sx={{
+                      mt: 3,
+                      textAlign: "center",
+                    }}
+                  >
+                    No purchase order found
+                  </Typography>
+                ) : (
+                  <Stack spacing={2}>
+                    {filteredOrders.map((po) => (
+                      <Card key={po.purchaseOrderID} variant="outlined">
+                        <CardContent>
+                          <Box
+                            sx={{
+                              display: "flex",
+                              justifyContent: "space-between",
+                              mb: 1,
+                            }}
+                          >
+                            <Typography variant="subtitle2">
+                              {po.purchaseOrderNo}
+                            </Typography>
+                            <Chip
+                              size="small"
+                              label={po.status}
+                              color={getStatusColor(po.status)}
+                            />
+                          </Box>
 
-                      <Typography fontWeight={600}>
-                        {po.supplier?.supplierName || po.supplierName}
-                      </Typography>
+                          <Typography fontWeight={600}>
+                            {po.supplier?.supplierName || po.supplierName}
+                          </Typography>
 
-                      <Typography variant="body2" color="text.secondary">
-                        {new Date(po.orderDate).toLocaleDateString("id-ID")}
-                      </Typography>
+                          <Typography variant="body2" color="text.secondary">
+                            {new Date(po.orderDate).toLocaleDateString("id-ID")}
+                          </Typography>
 
-                      <Typography variant="h6" color="primary" sx={{ my: 1 }}>
-                        Rp {po.totalAmount.toLocaleString("id-ID")}
-                      </Typography>
+                          <Typography
+                            variant="h6"
+                            color="primary"
+                            sx={{ my: 1 }}
+                          >
+                            Rp {po.totalAmount.toLocaleString("id-ID")}
+                          </Typography>
 
-                      <Stack direction="row" spacing={1}>
-                        <Button
-                          fullWidth
-                          color="error"
-                          variant="outlined"
-                          startIcon={<Visibility />}
-                          onClick={() =>
-                            navigate(`/purchase-orders/${po.purchaseOrderID}`)
-                          }
-                        >
-                          View Detail
-                        </Button>
-                        <Button
-                          disabled={true}
-                          fullWidth
-                          variant="outlined"
-                          startIcon={<DeleteIcon />}
-                          onClick={() =>
-                            navigate(
-                              `/purchase-orders/${po.purchaseOrderID}/edit`,
-                            )
-                          }
-                        >
-                          Edit
-                        </Button>
-                      </Stack>
-                    </CardContent>
-                  </Card>
-                ))}
-              </Stack>
+                          <Stack direction="row" spacing={1}>
+                            <Button
+                              fullWidth
+                              color="error"
+                              variant="outlined"
+                              startIcon={<Visibility />}
+                              onClick={() =>
+                                navigate(
+                                  `/purchase-orders/${po.purchaseOrderID}`,
+                                )
+                              }
+                            >
+                              View Detail
+                            </Button>
+                            <Button
+                              disabled={true}
+                              fullWidth
+                              variant="outlined"
+                              startIcon={<DeleteIcon />}
+                              onClick={() =>
+                                navigate(
+                                  `/purchase-orders/${po.purchaseOrderID}/edit`,
+                                )
+                              }
+                            >
+                              Edit
+                            </Button>
+                          </Stack>
+                        </CardContent>
+                      </Card>
+                    ))}
+                  </Stack>
+                )}
+              </>
             )}
           </>
         )}

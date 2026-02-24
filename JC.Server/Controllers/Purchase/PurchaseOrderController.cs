@@ -16,7 +16,7 @@ namespace JC.Server.Controllers.Purchase
             _service = service;
         }
 
-        // GET: api/PurchaseOrder
+        // GET: api/PurchaseOrder/all-list
         [HttpGet("all-list")]
         public async Task<IActionResult> GetAll()
         {
@@ -46,54 +46,26 @@ namespace JC.Server.Controllers.Purchase
         [HttpPost]
         public async Task<IActionResult> Create([FromBody] CreatePurchaseOrderDto dto)
         {
-            if (dto == null) return BadRequest();
-
-            try
-            {
-                var created = await _service.CreateAsync(dto);
-                return CreatedAtAction(nameof(GetById), new { id = created.PurchaseOrderID }, created);
-            }
-            catch (InvalidOperationException ex)
-            {
-                return Conflict(new { message = ex.Message });
-            }
+            var created = await _service.CreateAsync(dto);
+            return CreatedAtAction(nameof(GetById), new { id = created.PurchaseOrderID }, created);
         }
 
         // PUT: api/PurchaseOrder/{id}
         [HttpPut("{id}")]
         public async Task<IActionResult> Update(int id, [FromBody] UpdatePurchaseOrderDto dto)
         {
-            if (dto == null) return BadRequest();
-
-            try
-            {
-                await _service.UpdateAsync(id, dto);
-                return NoContent();
-            }
-            catch (KeyNotFoundException)
-            {
-                return NotFound();
-            }
-            catch (InvalidOperationException ex)
-            {
-                return Conflict(new { message = ex.Message });
-            }
+            await _service.UpdateAsync(id, dto);
+            return NoContent();
         }
 
         // DELETE: api/PurchaseOrder/{id}
         [HttpDelete("{id}")]
         public async Task<IActionResult> Delete(int id)
         {
-            try
-            {
-                await _service.DeleteAsync(id);
-                return NoContent();
-            }
-            catch (KeyNotFoundException)
-            {
-                return NotFound();
-            }
+            await _service.DeleteAsync(id);
+            return NoContent();
         }
+
         [HttpGet("excel-template")]
         public async Task<IActionResult> DownloadItemsTemplate()
         {
@@ -104,6 +76,14 @@ namespace JC.Server.Controllers.Purchase
 
             var fileBytes = System.IO.File.ReadAllBytes(filePath);
             return File(fileBytes, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", "Items_Template.xlsx");
+        }
+
+        // GET: api/PurchaseOrder/available-pos
+        [HttpGet("available-pos")]
+        public async Task<IActionResult> GetAvailablePOs()
+        {
+            var result = await _service.GetAvailablePOsAsync();
+            return Ok(result);
         }
     }
 }

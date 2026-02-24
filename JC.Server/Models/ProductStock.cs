@@ -6,12 +6,13 @@ using Microsoft.EntityFrameworkCore;
 
 namespace JC.Server.Models;
 
+[Keyless]
 [Table("ProductStock")]
+[Index("LocationID", "ProductID", Name = "IX_ProductStock", IsUnique = true)]
 public partial class ProductStock
 {
     public int LocationID { get; set; }
 
-    [Key]
     public int ProductID { get; set; }
 
     public int Stock { get; set; }
@@ -20,10 +21,8 @@ public partial class ProductStock
     public DateTime UpdatedAt { get; set; }
 
     [ForeignKey("LocationID")]
-    [InverseProperty("ProductStocks")]
     public virtual Location Location { get; set; } = null!;
 
     [ForeignKey("ProductID")]
-    [InverseProperty("ProductStock")]
     public virtual Product Product { get; set; } = null!;
 }

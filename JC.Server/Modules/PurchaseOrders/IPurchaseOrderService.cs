@@ -11,5 +11,6 @@ namespace JC.Server.Modules.PurchaseOrders
         Task<PurchaseOrderDto> CreateAsync(CreatePurchaseOrderDto dto);
         Task UpdateAsync(int id, UpdatePurchaseOrderDto dto);
         Task DeleteAsync(int id);
+        Task<IEnumerable<PurchaseOrderDto>> GetAvailablePOsAsync();
     }
 }

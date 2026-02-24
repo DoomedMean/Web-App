@@ -1,25 +1,62 @@
-import type { Product, Supplier, Location } from '../master/index';
+  export interface PurchaseReceipt {
+  purchaseReceiptID?: number;
+  purchaseReceiptNo?: string;
+  purchaseOrderID: number;
+  purchaseOrderNo: string;
+  locationID: number;
+  locationCode: string;
+  locationName: string;
+  supplierID: number;
+  supplierCode: string;
+  supplierName: string;
+  supplierInvoiceNo?: string;
+  receiptDate: string;
+  totalAmount: number;
+  status: string;
+  details?: PurchaseReceiptDetail[];
+}
 
 export interface PurchaseReceiptDetail {
   purchaseReceiptDetailID?: number;
   purchaseReceiptID?: number;
   productID: number;
-  quantity: number;
-  unitPrice: number;
+  productCode: string;
+  productName: string;
+  uomReceiptID: number;
+  uomReceiptCode: string;
+  uomReceiptName: string;
+  qtyReceipt: number;
+  qtyRejected: number;
+  pricePerUom: number;
   totalPrice: number;
-  product?: Product;
 }
 
-export interface PurchaseReceipt {
+export interface PurchaseReceiptForm {
   purchaseReceiptID?: number;
-  purchaseReceiptNo: string;
-  purchaseOrderID?: number;
-  locationID: number;
-  supplierID: number;
-  supplierInvoiceNo?: string;
-  totalAmount: number;
-  status: string;
-  supplier?: Supplier;
-  location?: Location;
-  purchaseReceiptDetails?: PurchaseReceiptDetail[];
+  purchaseReceiptNo?: string;
+  purchaseOrderID: number,
+  supplierID: number,
+  locationID: number,
+  receiptDate: string,
+  supplierInvoiceNo: string,
+  status: string,
+  details: PurchaseReceiptDetailForm[];
+};
+
+export interface PurchaseReceiptDetailForm {
+  productID: number;
+  uomReceiptID: number;
+  qtyReceipt: number;
+  qtyRejected: number;
+  pricePerUom: number;
+};
+
+export interface PurchaseReceiptRequest {
+  page: number;
+  pageSize: number;
+  searchTerm?: string | null;
+  supplierID?: number | null;
+  status?: string | null;
+  receiptDateFrom?: Date | null;
+  receiptDateTo?: Date | null;
 }

@@ -54,9 +54,6 @@ public partial class Product
     public virtual Category Category { get; set; } = null!;
 
     [InverseProperty("Product")]
-    public virtual ProductStock? ProductStock { get; set; }
-
-    [InverseProperty("Product")]
     public virtual ICollection<ProductUoM> ProductUoMs { get; set; } = new List<ProductUoM>();
 
     [InverseProperty("Product")]
