@@ -49,4 +49,7 @@ public partial class Supplier
 
     [InverseProperty("Supplier")]
     public virtual ICollection<PurchaseReturn> PurchaseReturns { get; set; } = new List<PurchaseReturn>();
+
+    [InverseProperty("Supplier")]
+    public virtual ICollection<SupplierInvoice> SupplierInvoices { get; set; } = new List<SupplierInvoice>();
 }

@@ -1,0 +1,461 @@
+import { useEffect, useMemo, useState } from "react";
+import { useNavigate } from "react-router-dom";
+import {
+  Container,
+  Button,
+  Stack,
+  Typography,
+  Paper,
+  Autocomplete,
+  TextField,
+  Dialog,
+  DialogTitle,
+  DialogContent,
+  DialogContentText,
+  DialogActions,
+  useTheme,
+  useMediaQuery,
+} from "@mui/material";
+
+import { locationAPI } from "../../services/master/api";
+import {
+  purchaseReceiptAPI,
+  purchaseReturnAPI,
+} from "../../services/purchase/api";
+
+import type { Location } from "../../types/master";
+import type {
+  PurchaseReceipt,
+  PurchaseReturn,
+  PurchaseReturnForm,
+} from "../../types/purchase";
+
+import { showNotification } from "../../utils/notifications";
+
+interface Props {
+  mode: "create" | "edit" | "view";
+  purchaseReturn?: PurchaseReturn;
+}
+
+export default function PurchaseReturnForm({ mode, purchaseReturn }: Props) {
+  const navigate = useNavigate();
+  const isNew = mode === "create";
+  const isView = mode === "view";
+  const theme = useTheme();
+  const isMobile = useMediaQuery(theme.breakpoints.down("sm"));
+
+  const [purchaseReceipts, setPurchaseReceipts] = useState<PurchaseReceipt[]>(
+    [],
+  );
+  const [locations, setLocations] = useState<Location[]>([]);
+  const [openSuccess, setOpenSuccess] = useState(false);
+
+  const [form, setForm] = useState<PurchaseReturnForm>({
+    purchaseReturnID: undefined,
+    purchaseReturnNo: undefined,
+    purchaseReceiptID: 0,
+    supplierID: 0,
+    locationID: 1,
+    returnDate: new Date().toISOString().split("T")[0],
+    status: "Approved",
+    details: [],
+  });
+
+  /* ================= LOAD DATA ================= */
+
+  useEffect(() => {
+    if (isNew) {
+      purchaseReceiptAPI.getAvailablesGRNs().then(setPurchaseReceipts);
+      locationAPI.getAll().then(setLocations);
+    }
+  }, []);
+
+  useEffect(() => {
+    if ((mode === "edit" || mode === "view") && purchaseReturn) {
+      setForm({
+        purchaseReturnID: purchaseReturn.purchaseReturnID,
+        purchaseReturnNo: purchaseReturn.purchaseReturnNo,
+        purchaseReceiptID: purchaseReturn.purchaseReceiptID,
+        supplierID: purchaseReturn.supplierID,
+        locationID: purchaseReturn.locationID,
+        returnDate: purchaseReturn.returnDate,
+        status: purchaseReturn.status,
+        details:
+          purchaseReturn.details?.map((d) => ({
+            productID: d.productID,
+            uomReturnID: d.uomReturnID,
+            qtyReturn: d.qtyReturn,
+            pricePerUom: d.pricePerUom,
+          })) || [],
+      });
+    }
+  }, [mode, purchaseReturn]);
+
+  /* ================= LOOKUP ================= */
+
+  const selectedGRN = useMemo(
+    () =>
+      purchaseReceipts.find(
+        (p) => p.purchaseReceiptID === form.purchaseReceiptID,
+      ),
+    [purchaseReceipts, form.purchaseReceiptID],
+  );
+
+  const productLookup = useMemo(() => {
+    const map = new Map<number, any>();
+
+    purchaseReceipts.forEach((po) => {
+      po.details?.forEach((d) => {
+        map.set(d.productID, d);
+      });
+    });
+
+    purchaseReturn?.details?.forEach((d) => {
+      map.set(d.productID, d);
+    });
+
+    return map;
+  }, [purchaseReceipts, purchaseReturn]);
+
+  /* ================= CALCULATION ================= */
+
+  const totalAmount = useMemo(() => {
+    return form?.details?.reduce(
+      (sum, i) => sum + (i.qtyReturn || 0) * (i.pricePerUom || 0),
+      0,
+    );
+  }, [form?.details]);
+
+  /* ================= CRUD ================= */
+
+  const handleSubmit = async () => {
+    if (form.purchaseReceiptID < 0)
+      return showNotification({
+        title: "Validation",
+        message: "Purchase Receipt required",
+        type: "error",
+        allowDismiss: false,
+      });
+
+    if (form.locationID < 0)
+      return showNotification({
+        title: "Validation",
+        message: "Location required",
+        type: "error",
+        allowDismiss: false,
+      });
+
+    let cleandetail = form.details.filter(
+      (u) => u.productID > 0 && u.qtyReturn > 0,
+    );
+
+    const payload = {
+      ...form,
+      details: cleandetail,
+    };
+
+    try {
+      if (mode === "create") {
+        await purchaseReturnAPI.create(payload);
+      } else {
+        await purchaseReturnAPI.update(
+          purchaseReturn!.purchaseReturnID!,
+          payload,
+        );
+      }
+
+      setOpenSuccess(true);
+    } catch (err: any) {
+      showNotification({
+        title: "Error",
+        message: err.response?.data?.message || "Failed",
+        type: "error",
+        allowDismiss: false,
+      });
+    }
+  };
+
+  /* ================= UI ================= */
+
+  return (
+    <Container
+      maxWidth="lg"
+      sx={{
+        py: { xs: 2, sm: 4 },
+        px: { xs: 2, sm: 3 },
+      }}
+    >
+      <Stack spacing={3}>
+        <Typography sx={{ fontSize: { xs: "1.5rem", sm: "2rem" } }}>
+          {mode === "create"
+            ? "Create Purchase Return"
+            : mode === "edit"
+              ? "Edit Purchase Return"
+              : "Purchase Return Detail"}
+        </Typography>
+
+        {/* HEADER */}
+        <Paper variant="outlined" sx={{ p: 3 }}>
+          <Stack spacing={2}>
+            {!isNew && (
+              <TextField
+                type="text"
+                label="Purchase Return No."
+                value={purchaseReturn?.purchaseReturnNo}
+                disabled={true}
+              />
+            )}
+
+            {isView ? (
+              <>
+                <TextField
+                  label="Purchase Return No."
+                  value={purchaseReturn?.purchaseReturnNo}
+                  disabled
+                />
+                <TextField
+                  label="Supplier"
+                  value={purchaseReturn?.supplierName}
+                  disabled
+                />
+                <TextField
+                  label="Location"
+                  value={purchaseReturn?.locationName}
+                  disabled
+                />
+              </>
+            ) : (
+              <>
+                <Autocomplete
+                  options={purchaseReceipts}
+                  getOptionLabel={(o: PurchaseReceipt) =>
+                    o.purchaseReceiptNo || ""
+                  }
+                  value={selectedGRN || null}
+                  onChange={(_, v) => {
+                    if (!v) return;
+                    setForm({
+                      ...form,
+                      purchaseReceiptID: v.purchaseReceiptID!,
+                      supplierID: v.supplierID,
+                      details:
+                        v.details!.map((d) => ({
+                          productID: d.productID,
+                          uomReturnID: d.uomReceiptID,
+                          qtyReturn: 0,
+                          pricePerUom: d.pricePerUom,
+                        })) || [],
+                    });
+                  }}
+                  renderInput={(p) => (
+                    <TextField {...p} label="Purchase Receipt No" />
+                  )}
+                  disabled={!isNew}
+                />
+
+                <TextField
+                  label="Supplier"
+                  value={selectedGRN?.supplierName || ""}
+                  disabled
+                />
+
+                <Autocomplete
+                  options={locations}
+                  getOptionLabel={(o: Location) => o.locationName}
+                  value={
+                    locations.find((l) => l.locationID === form?.locationID) ||
+                    null
+                  }
+                  onChange={(_, v) => {
+                    if (!v) return;
+                    setForm({
+                      ...form,
+                      locationID: v.locationID!,
+                    });
+                  }}
+                  renderInput={(p) => <TextField {...p} label="Location" />}
+                  disabled={!isNew}
+                />
+
+                <TextField
+                  type="date"
+                  label="Return Date"
+                  value={form.returnDate}
+                  onChange={(e) =>
+                    setForm({ ...form, returnDate: e.target.value })
+                  }
+                  slotProps={{
+                    inputLabel: {
+                      shrink: true,
+                    },
+                  }}
+                  disabled={!isNew}
+                />
+              </>
+            )}
+          </Stack>
+        </Paper>
+
+        {/* ITEMS */}
+        <Paper variant="outlined" sx={{ p: 3 }}>
+          <Stack spacing={2}>
+            <Typography sx={{ fontSize: { xs: "1.25rem", sm: "1.5rem" } }}>
+              Items
+            </Typography>
+
+            {form.details.map((detail, i) => {
+              const lookup = productLookup.get(detail.productID);
+              const QtyReceipt = lookup?.qtyReceipt ?? 0;
+              return (
+                <Paper key={i} variant="outlined" sx={{ p: 2 }}>
+                  <Stack direction={{ xs: "column", sm: "row" }} spacing={2}>
+                    <TextField
+                      label="Item"
+                      value={lookup?.productName || ""}
+                      disabled
+                      sx={{ flex: 2 }}
+                    />
+
+                    {!isView && (
+                      <TextField
+                        label="Receipt Qty"
+                        value={`${QtyReceipt} ${lookup?.uomReceiptName || ""}`}
+                        disabled
+                        sx={{ flex: 1 }}
+                      />
+                    )}
+
+                    <TextField
+                      label="Price (@UoM)"
+                      type="text"
+                      inputMode="numeric"
+                      slotProps={{
+                        htmlInput: {
+                          maxLength: 18,
+                        },
+                      }}
+                      fullWidth
+                      value={detail.pricePerUom}
+                      disabled={true}
+                      onKeyDown={(e) => {
+                        if (["e", "E", "+", "-", ","].includes(e.key)) {
+                          e.preventDefault();
+                        }
+                      }}
+                      onChange={(e) => {
+                        const value = e.target.value.replace(/[^\d.]/g, "");
+                        if ((value.match(/\./g) || []).length > 1) return;
+                        setForm({
+                          ...form,
+                          details: form.details.map((d, idx) =>
+                            idx === i
+                              ? {
+                                  ...d,
+                                  pricePerUom: value === "" ? 0 : Number(value),
+                                }
+                              : d,
+                          ),
+                        });
+                      }}
+                      sx={{
+                        display: detail.productID ? "block" : "none",
+                        flex: 1,
+                      }}
+                    />
+
+                    <TextField
+                      label="Qty Return"
+                      type="text"
+                      inputMode="numeric"
+                      slotProps={{
+                        htmlInput: {
+                          maxLength: 18,
+                        },
+                      }}
+                      fullWidth
+                      value={detail.qtyReturn}
+                      disabled={isView}
+                      onKeyDown={(e) => {
+                        if (["e", "E", "+", "-", ","].includes(e.key)) {
+                          e.preventDefault();
+                        }
+                      }}
+                      onChange={(e) => {
+                        const raw = e.target.value.replace(/[^\d.]/g, "");
+                        if ((raw.match(/\./g) || []).length > 1) return;
+
+                        const value = raw === "" ? 0 : Number(raw);
+
+                        const finalValue =
+                          value > QtyReceipt ? QtyReceipt : value;
+
+                        setForm({
+                          ...form,
+                          details: form.details.map((d, idx) =>
+                            idx === i
+                              ? {
+                                  ...d,
+                                  qtyReturn: finalValue,
+                                }
+                              : d,
+                          ),
+                        });
+                      }}
+                      sx={{
+                        display: detail.productID ? "block" : "none",
+                        flex: 1,
+                      }}
+                    />
+                  </Stack>
+                </Paper>
+              );
+            })}
+
+            <Typography sx={{ fontSize: { xs: "1.25rem", sm: "1.5rem" } }}>
+              Total: Rp {totalAmount.toLocaleString("en-ID")}
+            </Typography>
+          </Stack>
+        </Paper>
+
+        {isNew && (
+          <Button
+            fullWidth={isMobile}
+            variant="contained"
+            size="large"
+            onClick={handleSubmit}
+          >
+            Save Purchase Return
+          </Button>
+        )}
+
+        <Button
+          variant="contained"
+          size="large"
+          color="inherit"
+          fullWidth={isMobile}
+          onClick={() => navigate("/purchase-returns")}
+        >
+          Back to List
+        </Button>
+      </Stack>
+
+      <Dialog open={openSuccess} onClose={() => setOpenSuccess(false)}>
+        <DialogTitle>Success</DialogTitle>
+        <DialogContent>
+          <DialogContentText>
+            Purchase Return saved successfully.
+          </DialogContentText>
+        </DialogContent>
+        <DialogActions>
+          <Button onClick={() => setOpenSuccess(false)}>Stay</Button>
+          <Button
+            variant="contained"
+            onClick={() => navigate("/purchase-returns")}
+          >
+            Go to List
+          </Button>
+        </DialogActions>
+      </Dialog>
+    </Container>
+  );
+}

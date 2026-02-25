@@ -74,4 +74,7 @@ public partial class PurchaseOrder
     [ForeignKey("SupplierID")]
     [InverseProperty("PurchaseOrders")]
     public virtual Supplier Supplier { get; set; } = null!;
+
+    [InverseProperty("PurchaseOrder")]
+    public virtual ICollection<SupplierInvoice> SupplierInvoices { get; set; } = new List<SupplierInvoice>();
 }

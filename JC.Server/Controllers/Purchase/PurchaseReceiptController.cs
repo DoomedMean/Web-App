@@ -65,5 +65,13 @@ namespace JC.Server.Controllers.Purchase
             await _service.DeleteAsync(id);
             return NoContent();
         }
+
+        // GET: api/PurchaseReceipt/available-grns
+        [HttpGet("available-grns")]
+        public async Task<IActionResult> GetAvailablePOs()
+        {
+            var result = await _service.GetAvailableGRNsAsync();
+            return Ok(result);
+        }
     }
 }

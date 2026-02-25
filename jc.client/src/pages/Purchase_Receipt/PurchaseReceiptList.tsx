@@ -33,6 +33,10 @@ import {
   Autocomplete,
   MenuItem,
   Pagination,
+  Accordion,
+  AccordionSummary,
+  AccordionDetails,
+  Fab,
 } from "@mui/material";
 
 import {
@@ -41,6 +45,7 @@ import {
   Delete as DeleteIcon,
   Search as SearchIcon,
   Visibility,
+  ExpandMore as ExpandMoreIcon,
 } from "@mui/icons-material";
 
 import { useTheme } from "@mui/material/styles";
@@ -201,15 +206,17 @@ function PurchaseReceiptPage() {
             </Typography>
           </Box>
 
-          <Button
-            variant="contained"
-            startIcon={<AddIcon />}
-            fullWidth={isMobile}
-            onClick={() => navigate("/purchase-receipts/create")}
-            sx={{ width: { xs: "100%", sm: "auto" } }}
-          >
-            Create New Receipt
-          </Button>
+          {!isMobile && (
+            <Button
+              variant="contained"
+              startIcon={<AddIcon />}
+              fullWidth={isMobile}
+              onClick={() => navigate("/purchase-receipts/create")}
+              sx={{ width: { xs: "100%", sm: "auto" } }}
+            >
+              Create New Receipt
+            </Button>
+          )}
         </Toolbar>
 
         {/* Alerts */}
@@ -230,70 +237,152 @@ function PurchaseReceiptPage() {
         )}
 
         {/* Filter */}
-        <Box
-          sx={{
-            display: "grid",
-            gridTemplateColumns: { xs: "1fr", md: "repeat(4, 1fr)" },
-            gap: 2,
-            mb: 3,
-          }}
-        >
-          {/* Supplier */}
-          <Autocomplete
-            options={suppliers}
-            value={selectedSupplier}
-            onChange={(_, value) => setSelectedSupplier(value)}
-            getOptionLabel={(option) => option.supplierName}
-            renderInput={(params) => (
-              <TextField {...params} label="Supplier" size="small" />
-            )}
-          />
+        {isMobile ? (
+          <Accordion sx={{ mb: 2 }}>
+            <AccordionSummary expandIcon={<ExpandMoreIcon />}>
+              <Typography fontWeight={600}>Filter</Typography>
+            </AccordionSummary>
 
-          {/* Date From */}
-          <TextField
-            type="date"
-            label="Receipt Date From"
-            size="small"
-            slotProps={{ inputLabel: { shrink: true } }}
-            value={
-              receiptDateFrom ? receiptDateFrom.toISOString().split("T")[0] : ""
-            }
-            onChange={(e) =>
-              setReceiptDateFrom(
-                e.target.value ? new Date(e.target.value) : null,
-              )
-            }
-          />
+            <AccordionDetails>
+              <Stack spacing={2}>
+                {/* Supplier */}
+                <Autocomplete
+                  options={suppliers}
+                  value={selectedSupplier}
+                  onChange={(_, value) => setSelectedSupplier(value)}
+                  getOptionLabel={(option) => option.supplierName}
+                  renderInput={(params) => (
+                    <TextField {...params} label="Supplier" size="small" />
+                  )}
+                />
 
-          {/* Date To */}
-          <TextField
-            type="date"
-            label="Receipt Date To"
-            size="small"
-            slotProps={{ inputLabel: { shrink: true } }}
-            value={
-              receiptDateTo ? receiptDateTo.toISOString().split("T")[0] : ""
-            }
-            onChange={(e) =>
-              setReceiptDateTo(e.target.value ? new Date(e.target.value) : null)
-            }
-          />
+                {/* Date From */}
+                <TextField
+                  type="date"
+                  label="Receipt Date From"
+                  size="small"
+                  slotProps={{ inputLabel: { shrink: true } }}
+                  value={
+                    receiptDateFrom
+                      ? receiptDateFrom.toISOString().split("T")[0]
+                      : ""
+                  }
+                  onChange={(e) =>
+                    setReceiptDateFrom(
+                      e.target.value ? new Date(e.target.value) : null,
+                    )
+                  }
+                />
 
-          {/* Page Size */}
-          <TextField
-            select
-            label="Page Size"
-            value={pageSize}
-            onChange={(e) => setPageSize(Number(e.target.value))}
-            size="small"
+                {/* Date To */}
+                <TextField
+                  type="date"
+                  label="Receipt Date To"
+                  size="small"
+                  slotProps={{ inputLabel: { shrink: true } }}
+                  value={
+                    receiptDateTo
+                      ? receiptDateTo.toISOString().split("T")[0]
+                      : ""
+                  }
+                  onChange={(e) =>
+                    setReceiptDateTo(
+                      e.target.value ? new Date(e.target.value) : null,
+                    )
+                  }
+                />
+
+                {/* Page Size */}
+                <TextField
+                  select
+                  label="Page Size"
+                  value={pageSize}
+                  onChange={(e) => setPageSize(Number(e.target.value))}
+                  size="small"
+                >
+                  {[10, 25, 50, 100].map((option) => (
+                    <MenuItem key={option} value={option}>
+                      {option}
+                    </MenuItem>
+                  ))}
+                </TextField>
+
+                <Button variant="contained" onClick={handleSearch}>
+                  Apply Filter
+                </Button>
+              </Stack>
+            </AccordionDetails>
+          </Accordion>
+        ) : (
+          <Box
+            sx={{
+              display: "grid",
+              gridTemplateColumns: { xs: "1fr", md: "repeat(4, 1fr)" },
+              gap: 2,
+              mb: 3,
+            }}
           >
-            {[10, 25, 50, 100].map((option) => (
-              <MenuItem key={option} value={option}>
-                {option}
-              </MenuItem>
-            ))}
-          </TextField>
-        </Box>
+            {/* Supplier */}
+            <Autocomplete
+              options={suppliers}
+              value={selectedSupplier}
+              onChange={(_, value) => setSelectedSupplier(value)}
+              getOptionLabel={(option) => option.supplierName}
+              renderInput={(params) => (
+                <TextField {...params} label="Supplier" size="small" />
+              )}
+            />
+
+            {/* Date From */}
+            <TextField
+              type="date"
+              label="Receipt Date From"
+              size="small"
+              slotProps={{ inputLabel: { shrink: true } }}
+              value={
+                receiptDateFrom
+                  ? receiptDateFrom.toISOString().split("T")[0]
+                  : ""
+              }
+              onChange={(e) =>
+                setReceiptDateFrom(
+                  e.target.value ? new Date(e.target.value) : null,
+                )
+              }
+            />
+
+            {/* Date To */}
+            <TextField
+              type="date"
+              label="Receipt Date To"
+              size="small"
+              slotProps={{ inputLabel: { shrink: true } }}
+              value={
+                receiptDateTo ? receiptDateTo.toISOString().split("T")[0] : ""
+              }
+              onChange={(e) =>
+                setReceiptDateTo(
+                  e.target.value ? new Date(e.target.value) : null,
+                )
+              }
+            />
+
+            {/* Page Size */}
+            <TextField
+              select
+              label="Page Size"
+              value={pageSize}
+              onChange={(e) => setPageSize(Number(e.target.value))}
+              size="small"
+            >
+              {[10, 25, 50, 100].map((option) => (
+                <MenuItem key={option} value={option}>
+                  {option}
+                </MenuItem>
+              ))}
+            </TextField>
+          </Box>
+        )}
 
         <Stack direction={isMobile ? "column" : "row"} spacing={2}>
           {/* Search */}
@@ -353,7 +442,7 @@ function PurchaseReceiptPage() {
                 <Table>
                   <TableHead>
                     <TableRow>
-                      <TableCell>PR Number</TableCell>
+                      <TableCell>GRN Number</TableCell>
                       <TableCell>Supplier</TableCell>
                       <TableCell>Receipt Date</TableCell>
                       <TableCell align="right">Total</TableCell>
@@ -377,6 +466,11 @@ function PurchaseReceiptPage() {
                           <TableCell>
                             {new Date(pr.receiptDate).toLocaleDateString(
                               "id-ID",
+                              {
+                                year: "numeric",
+                                month: "short",
+                                day: "numeric",
+                              },
                             )}
                           </TableCell>
                           <TableCell align="right">
@@ -408,6 +502,7 @@ function PurchaseReceiptPage() {
                                 )
                               }
                               disabled={true}
+                              sx={{ display: "none" }}
                             >
                               <EditIcon />
                             </IconButton>
@@ -452,9 +547,15 @@ function PurchaseReceiptPage() {
                     No purchase receipt found
                   </Typography>
                 ) : (
-                  <Stack spacing={2}>
+                  <Stack spacing={2} sx={{ mt: 2 }}>
                     {filteredReceipts.map((pr) => (
-                      <Card key={pr.purchaseReceiptID} variant="outlined">
+                      <Card
+                        key={pr.purchaseReceiptID}
+                        sx={{
+                          borderRadius: 3,
+                          boxShadow: 2,
+                        }}
+                      >
                         <CardContent>
                           <Box
                             sx={{
@@ -463,7 +564,7 @@ function PurchaseReceiptPage() {
                               mb: 1,
                             }}
                           >
-                            <Typography variant="subtitle2">
+                            <Typography fontWeight={600}>
                               {pr.purchaseReceiptNo}
                             </Typography>
                             <Chip
@@ -473,13 +574,18 @@ function PurchaseReceiptPage() {
                             />
                           </Box>
 
-                          <Typography fontWeight={600}>
+                          <Typography variant="body2" color="text.secondary">
                             {pr.supplierName}
                           </Typography>
 
                           <Typography variant="body2" color="text.secondary">
                             {new Date(pr.receiptDate).toLocaleDateString(
                               "id-ID",
+                              {
+                                year: "numeric",
+                                month: "short",
+                                day: "numeric",
+                              },
                             )}
                           </Typography>
 
@@ -494,7 +600,7 @@ function PurchaseReceiptPage() {
                           <Stack direction="row" spacing={1}>
                             <Button
                               fullWidth
-                              color="error"
+                              color="primary"
                               variant="outlined"
                               startIcon={<Visibility />}
                               onClick={() =>
@@ -515,6 +621,7 @@ function PurchaseReceiptPage() {
                                   `/purchase-receipts/${pr.purchaseReceiptID}/edit`,
                                 )
                               }
+                              sx={{ display: "none" }}
                             >
                               Edit
                             </Button>
@@ -527,6 +634,20 @@ function PurchaseReceiptPage() {
               </>
             )}
           </>
+        )}
+
+        {isMobile && (
+          <Fab
+            color="primary"
+            sx={{
+              position: "fixed",
+              bottom: 20,
+              right: 20,
+            }}
+            onClick={() => navigate("/purchase-receipts/create")}
+          >
+            <AddIcon />
+          </Fab>
         )}
       </Paper>
     </Container>

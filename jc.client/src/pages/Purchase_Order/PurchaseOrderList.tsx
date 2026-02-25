@@ -33,6 +33,10 @@ import {
   Autocomplete,
   MenuItem,
   Pagination,
+  Accordion,
+  AccordionSummary,
+  AccordionDetails,
+  Fab,
 } from "@mui/material";
 
 import {
@@ -41,6 +45,7 @@ import {
   Delete as DeleteIcon,
   Search as SearchIcon,
   Visibility,
+  ExpandMore as ExpandMoreIcon,
 } from "@mui/icons-material";
 
 import { useTheme } from "@mui/material/styles";
@@ -211,15 +216,17 @@ function PurchaseOrderPage() {
             </Typography>
           </Box>
 
-          <Button
-            variant="contained"
-            startIcon={<AddIcon />}
-            fullWidth={isMobile}
-            onClick={() => navigate("/purchase-order/create")}
-            sx={{ width: { xs: "100%", sm: "auto" } }}
-          >
-            Create New PO
-          </Button>
+          {!isMobile && (
+            <Button
+              variant="contained"
+              startIcon={<AddIcon />}
+              fullWidth={isMobile}
+              onClick={() => navigate("/purchase-order/create")}
+              sx={{ width: { xs: "100%", sm: "auto" } }}
+            >
+              Create New PO
+            </Button>
+          )}
         </Toolbar>
 
         {/* Alerts */}
@@ -240,77 +247,161 @@ function PurchaseOrderPage() {
         )}
 
         {/* Filter */}
-        <Box
-          sx={{
-            display: "grid",
-            gridTemplateColumns: { xs: "1fr", md: "repeat(5, 1fr)" },
-            gap: 2,
-            mb: 3,
-          }}
-        >
-          {/* PO Type */}
-          <Autocomplete
-            options={poTypes}
-            value={selectedPoType}
-            onChange={(_, value) => setSelectedPoType(value)}
-            getOptionLabel={(option) => option.purchaseOrderTypeName}
-            renderInput={(params) => (
-              <TextField {...params} label="PO Type" size="small" />
-            )}
-          />
+        {isMobile ? (
+          <Accordion sx={{ mb: 2 }}>
+            <AccordionSummary expandIcon={<ExpandMoreIcon />}>
+              <Typography fontWeight={600}>Filter</Typography>
+            </AccordionSummary>
 
-          {/* Supplier */}
-          <Autocomplete
-            options={suppliers}
-            value={selectedSupplier}
-            onChange={(_, value) => setSelectedSupplier(value)}
-            getOptionLabel={(option) => option.supplierName}
-            renderInput={(params) => (
-              <TextField {...params} label="Supplier" size="small" />
-            )}
-          />
+            <AccordionDetails>
+              <Stack spacing={2}>
+                <Autocomplete
+                  options={poTypes}
+                  value={selectedPoType}
+                  onChange={(_, value) => setSelectedPoType(value)}
+                  getOptionLabel={(option) => option.purchaseOrderTypeName}
+                  renderInput={(params) => (
+                    <TextField {...params} label="PO Type" size="small" />
+                  )}
+                />
 
-          {/* Date From */}
-          <TextField
-            type="date"
-            label="Order Date From"
-            size="small"
-            slotProps={{ inputLabel: { shrink: true } }}
-            value={
-              orderDateFrom ? orderDateFrom.toISOString().split("T")[0] : ""
-            }
-            onChange={(e) =>
-              setOrderDateFrom(e.target.value ? new Date(e.target.value) : null)
-            }
-          />
+                <Autocomplete
+                  options={suppliers}
+                  value={selectedSupplier}
+                  onChange={(_, value) => setSelectedSupplier(value)}
+                  getOptionLabel={(option) => option.supplierName}
+                  renderInput={(params) => (
+                    <TextField {...params} label="Supplier" size="small" />
+                  )}
+                />
 
-          {/* Date To */}
-          <TextField
-            type="date"
-            label="Order Date To"
-            size="small"
-            slotProps={{ inputLabel: { shrink: true } }}
-            value={orderDateTo ? orderDateTo.toISOString().split("T")[0] : ""}
-            onChange={(e) =>
-              setOrderDateTo(e.target.value ? new Date(e.target.value) : null)
-            }
-          />
+                <TextField
+                  type="date"
+                  label="Order Date From"
+                  size="small"
+                  slotProps={{ inputLabel: { shrink: true } }}
+                  value={
+                    orderDateFrom
+                      ? orderDateFrom.toISOString().split("T")[0]
+                      : ""
+                  }
+                  onChange={(e) =>
+                    setOrderDateFrom(
+                      e.target.value ? new Date(e.target.value) : null,
+                    )
+                  }
+                />
 
-          {/* Page Size */}
-          <TextField
-            select
-            label="Page Size"
-            value={pageSize}
-            onChange={(e) => setPageSize(Number(e.target.value))}
-            size="small"
+                <TextField
+                  type="date"
+                  label="Order Date To"
+                  size="small"
+                  slotProps={{ inputLabel: { shrink: true } }}
+                  value={
+                    orderDateTo ? orderDateTo.toISOString().split("T")[0] : ""
+                  }
+                  onChange={(e) =>
+                    setOrderDateTo(
+                      e.target.value ? new Date(e.target.value) : null,
+                    )
+                  }
+                />
+
+                <TextField
+                  select
+                  label="Page Size"
+                  value={pageSize}
+                  onChange={(e) => setPageSize(Number(e.target.value))}
+                  size="small"
+                >
+                  {[10, 25, 50, 100].map((option) => (
+                    <MenuItem key={option} value={option}>
+                      {option}
+                    </MenuItem>
+                  ))}
+                </TextField>
+
+                <Button variant="contained" onClick={handleSearch}>
+                  Apply Filter
+                </Button>
+              </Stack>
+            </AccordionDetails>
+          </Accordion>
+        ) : (
+          <Box
+            sx={{
+              display: "grid",
+              gridTemplateColumns: { xs: "1fr", md: "repeat(5, 1fr)" },
+              gap: 2,
+              mb: 3,
+            }}
           >
-            {[10, 25, 50, 100].map((option) => (
-              <MenuItem key={option} value={option}>
-                {option}
-              </MenuItem>
-            ))}
-          </TextField>
-        </Box>
+            {/* PO Type */}
+            <Autocomplete
+              options={poTypes}
+              value={selectedPoType}
+              onChange={(_, value) => setSelectedPoType(value)}
+              getOptionLabel={(option) => option.purchaseOrderTypeName}
+              renderInput={(params) => (
+                <TextField {...params} label="PO Type" size="small" />
+              )}
+            />
+
+            {/* Supplier */}
+            <Autocomplete
+              options={suppliers}
+              value={selectedSupplier}
+              onChange={(_, value) => setSelectedSupplier(value)}
+              getOptionLabel={(option) => option.supplierName}
+              renderInput={(params) => (
+                <TextField {...params} label="Supplier" size="small" />
+              )}
+            />
+
+            {/* Date From */}
+            <TextField
+              type="date"
+              label="Order Date From"
+              size="small"
+              slotProps={{ inputLabel: { shrink: true } }}
+              value={
+                orderDateFrom ? orderDateFrom.toISOString().split("T")[0] : ""
+              }
+              onChange={(e) =>
+                setOrderDateFrom(
+                  e.target.value ? new Date(e.target.value) : null,
+                )
+              }
+            />
+
+            {/* Date To */}
+            <TextField
+              type="date"
+              label="Order Date To"
+              size="small"
+              slotProps={{ inputLabel: { shrink: true } }}
+              value={orderDateTo ? orderDateTo.toISOString().split("T")[0] : ""}
+              onChange={(e) =>
+                setOrderDateTo(e.target.value ? new Date(e.target.value) : null)
+              }
+            />
+
+            {/* Page Size */}
+            <TextField
+              select
+              label="Page Size"
+              value={pageSize}
+              onChange={(e) => setPageSize(Number(e.target.value))}
+              size="small"
+            >
+              {[10, 25, 50, 100].map((option) => (
+                <MenuItem key={option} value={option}>
+                  {option}
+                </MenuItem>
+              ))}
+            </TextField>
+          </Box>
+        )}
 
         <Stack direction={isMobile ? "column" : "row"} spacing={2}>
           {/* Search */}
@@ -400,7 +491,14 @@ function PurchaseOrderPage() {
                             {po.supplier?.supplierName || po.supplierName}
                           </TableCell>
                           <TableCell>
-                            {new Date(po.orderDate).toLocaleDateString("id-ID")}
+                            {new Date(po.orderDate).toLocaleDateString(
+                              "id-ID",
+                              {
+                                year: "numeric",
+                                month: "short",
+                                day: "numeric",
+                              },
+                            )}
                           </TableCell>
                           <TableCell align="right">
                             Rp {po.totalAmount.toLocaleString("id-ID")}
@@ -475,70 +573,85 @@ function PurchaseOrderPage() {
                     No purchase order found
                   </Typography>
                 ) : (
-                  <Stack spacing={2}>
+                  <Stack spacing={2} sx={{ mt: 2 }}>
                     {filteredOrders.map((po) => (
-                      <Card key={po.purchaseOrderID} variant="outlined">
+                      <Card
+                        key={po.purchaseOrderID}
+                        sx={{
+                          borderRadius: 3,
+                          boxShadow: 2,
+                        }}
+                      >
                         <CardContent>
-                          <Box
-                            sx={{
-                              display: "flex",
-                              justifyContent: "space-between",
-                              mb: 1,
-                            }}
-                          >
-                            <Typography variant="subtitle2">
-                              {po.purchaseOrderNo}
+                          <Stack spacing={1}>
+                            <Box
+                              sx={{
+                                display: "flex",
+                                justifyContent: "space-between",
+                                mb: 1,
+                              }}
+                            >
+                              <Typography fontWeight={600}>
+                                {po.purchaseOrderNo}
+                              </Typography>
+                              <Chip
+                                size="small"
+                                label={po.status}
+                                color={getStatusColor(po.status)}
+                              />
+                            </Box>
+
+                            <Typography variant="body2" color="text.secondary">
+                              {po.supplier?.supplierName || po.supplierName}
                             </Typography>
-                            <Chip
-                              size="small"
-                              label={po.status}
-                              color={getStatusColor(po.status)}
-                            />
-                          </Box>
 
-                          <Typography fontWeight={600}>
-                            {po.supplier?.supplierName || po.supplierName}
-                          </Typography>
+                            <Typography variant="body2" color="text.secondary">
+                              {new Date(po.orderDate).toLocaleDateString(
+                                "id-ID",
+                                {
+                                  year: "numeric",
+                                  month: "short",
+                                  day: "numeric",
+                                },
+                              )}
+                            </Typography>
 
-                          <Typography variant="body2" color="text.secondary">
-                            {new Date(po.orderDate).toLocaleDateString("id-ID")}
-                          </Typography>
-
-                          <Typography
-                            variant="h6"
-                            color="primary"
-                            sx={{ my: 1 }}
-                          >
-                            Rp {po.totalAmount.toLocaleString("id-ID")}
-                          </Typography>
-
-                          <Stack direction="row" spacing={1}>
-                            <Button
-                              fullWidth
-                              color="error"
-                              variant="outlined"
-                              startIcon={<Visibility />}
-                              onClick={() =>
-                                navigate(
-                                  `/purchase-orders/${po.purchaseOrderID}`,
-                                )
-                              }
+                            <Typography
+                              variant="h6"
+                              color="primary"
+                              sx={{ my: 1 }}
                             >
-                              View Detail
-                            </Button>
-                            <Button
-                              disabled={true}
-                              fullWidth
-                              variant="outlined"
-                              startIcon={<DeleteIcon />}
-                              onClick={() =>
-                                navigate(
-                                  `/purchase-orders/${po.purchaseOrderID}/edit`,
-                                )
-                              }
-                            >
-                              Edit
-                            </Button>
+                              Rp {po.totalAmount.toLocaleString("id-ID")}
+                            </Typography>
+
+                            <Stack direction="row" spacing={1}>
+                              <Button
+                                fullWidth
+                                color="primary"
+                                variant="outlined"
+                                startIcon={<Visibility />}
+                                onClick={() =>
+                                  navigate(
+                                    `/purchase-orders/${po.purchaseOrderID}`,
+                                  )
+                                }
+                              >
+                                View Detail
+                              </Button>
+                              <Button
+                                disabled={true}
+                                fullWidth
+                                variant="outlined"
+                                startIcon={<DeleteIcon />}
+                                onClick={() =>
+                                  navigate(
+                                    `/purchase-orders/${po.purchaseOrderID}/edit`,
+                                  )
+                                }
+                              >
+                                Edit
+                              </Button>
+                            </Stack>
                           </Stack>
                         </CardContent>
                       </Card>
@@ -548,6 +661,20 @@ function PurchaseOrderPage() {
               </>
             )}
           </>
+        )}
+
+        {isMobile && (
+          <Fab
+            color="primary"
+            sx={{
+              position: "fixed",
+              bottom: 20,
+              right: 20,
+            }}
+            onClick={() => navigate("/purchase-order/create")}
+          >
+            <AddIcon />
+          </Fab>
         )}
       </Paper>
     </Container>

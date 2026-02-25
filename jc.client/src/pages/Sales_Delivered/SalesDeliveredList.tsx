@@ -56,9 +56,7 @@ function PurchaseReceiptPage() {
           pr.supplier?.supplierName
             .toLowerCase()
             .includes(searchTerm.toLowerCase()) ||
-          pr.supplierInvoiceNo
-            ?.toLowerCase()
-            .includes(searchTerm.toLowerCase()),
+          pr.deliveryOrderNo?.toLowerCase().includes(searchTerm.toLowerCase()),
       );
       setFilteredReceipts(filtered);
     } else {
@@ -220,9 +218,7 @@ function PurchaseReceiptPage() {
                         <TableCell>
                           {receipt.supplier?.supplierName || "N/A"}
                         </TableCell>
-                        <TableCell>
-                          {receipt.supplierInvoiceNo || "-"}
-                        </TableCell>
+                        <TableCell>{receipt.deliveryOrderNo || "-"}</TableCell>
                         <TableCell>
                           {receipt.location?.locationName || "N/A"}
                         </TableCell>
@@ -303,7 +299,7 @@ function PurchaseReceiptPage() {
                           color="text.secondary"
                           sx={{ mb: 1 }}
                         >
-                          Invoice: {receipt.supplierInvoiceNo || "-"}
+                          Invoice: {receipt.deliveryOrderNo || "-"}
                         </Typography>
                         <Typography
                           variant="body2"

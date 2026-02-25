@@ -116,7 +116,7 @@ namespace JC.Server.Modules.PurchaseReceipts
             // Create command with type-safe properties
             var command = new CreateCommand
             {
-                SupplierInvoiceNo = entity.SupplierInvoiceNo,
+                DeliveryOrderNo = entity.DeliveryOrderNo,
                 PurchaseOrderID = entity.PurchaseOrderID,
                 PurchaseOrderNo = entity.PurchaseOrderNo,
                 LocationID = entity.LocationID,
@@ -144,7 +144,7 @@ namespace JC.Server.Modules.PurchaseReceipts
                 // 4. Update audit log with success/failure
                 await _context.Database.ExecuteSqlRawAsync(
                     @"EXEC sp_PurchaseReceipt 
-                         @SupplierInvoiceNo, @PurchaseOrderID, @PurchaseOrderNo, @LocationID, @LocationCode, @LocationName,
+                         @DeliveryOrderNo, @PurchaseOrderID, @PurchaseOrderNo, @LocationID, @LocationCode, @LocationName,
                          @SupplierID, @SupplierCode, @SupplierName, @ReceiptDate, @Status, @CreatedBy, @DetailsJSON, 
                          @PurchaseReceiptID OUTPUT, @PurchaseReceiptNo OUTPUT",
                     parameters
@@ -225,7 +225,7 @@ namespace JC.Server.Modules.PurchaseReceipts
             // Create command with type-safe properties
             var command = new UpdateCommand
             {
-                SupplierInvoiceNo = entity.SupplierInvoiceNo,
+                DeliveryOrderNo = entity.DeliveryOrderNo,
                 PurchaseOrderID = entity.PurchaseOrderID,
                 PurchaseOrderNo = entity.PurchaseOrderNo,
                 LocationID = entity.LocationID,
@@ -264,6 +264,14 @@ namespace JC.Server.Modules.PurchaseReceipts
             }
 
             return await query.AnyAsync();
+        }
+
+        public async Task<IEnumerable<PurchaseReceipt>> GetAvailableGRNsAsync()
+        {
+            var query = await _context.PurchaseReceipts
+                                .Include(a => a.PurchaseReceiptDetails)
+                                .ToListAsync();
+            return query;
         }
     }
 }

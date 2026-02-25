@@ -60,7 +60,7 @@ namespace JC.Server.Modules.Auths
             }
         }
 
-        public async Task RevokeAllByUserIdAsync(int userId, string? revokedByIp = null, string? replacedByToken = null)
+        public async Task RevokeAllByUserIdAsync(int userId, string? revokedByIp = null, string? replacedByToken = null, string? revokedReason = null)
         {
             var tokens = await _context.RefreshTokens
                 .Where(rt => rt.UserID == userId && !rt.IsRevoked)
@@ -71,6 +71,7 @@ namespace JC.Server.Modules.Auths
                 token.IsRevoked = true;
                 token.RevokedAt = DateTime.UtcNow;
                 token.RevokedByIp = revokedByIp;
+                token.RevokedReason = revokedReason;
                 
                 // Mark that this token was replaced by new token (for force login tracking)
                 if (!string.IsNullOrEmpty(replacedByToken))
@@ -82,10 +83,10 @@ namespace JC.Server.Modules.Auths
             await _context.SaveChangesAsync();
         }
 
-        public async Task RevokeAllActiveTokensForUserAsync(int userId, string? revokedByIp = null, string? replacedByToken = null)
+        public async Task RevokeAllActiveTokensForUserAsync(int userId, string? revokedByIp = null, string? replacedByToken = null, string? revokedReason = null)
         {
             // Revokes all active (non-revoked) tokens and optionally marks them as replaced
-            await RevokeAllByUserIdAsync(userId, revokedByIp, replacedByToken);
+            await RevokeAllByUserIdAsync(userId, revokedByIp, replacedByToken, revokedReason);
         }
 
         public async Task DeleteExpiredTokensAsync()

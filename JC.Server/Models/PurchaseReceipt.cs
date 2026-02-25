@@ -7,6 +7,7 @@ using Microsoft.EntityFrameworkCore;
 namespace JC.Server.Models;
 
 [Table("PurchaseReceipt")]
+[Index("SupplierID", "DeliveryOrderNo", Name = "IX_PurchaseReceipt")]
 [Index("PurchaseReceiptNo", Name = "UQ_PurchaseReceipt_PurchaseReceiptNo", IsUnique = true)]
 public partial class PurchaseReceipt
 {
@@ -29,9 +30,9 @@ public partial class PurchaseReceipt
     [Unicode(false)]
     public string SupplierName { get; set; } = null!;
 
-    [StringLength(20)]
+    [StringLength(30)]
     [Unicode(false)]
-    public string? SupplierInvoiceNo { get; set; }
+    public string? DeliveryOrderNo { get; set; }
 
     [Column(TypeName = "decimal(18, 2)")]
     public decimal TotalAmount { get; set; }
@@ -82,7 +83,7 @@ public partial class PurchaseReceipt
     [InverseProperty("PurchaseReceipt")]
     public virtual ICollection<PurchaseReceiptDetail> PurchaseReceiptDetails { get; set; } = new List<PurchaseReceiptDetail>();
 
-    [InverseProperty("Purchase")]
+    [InverseProperty("PurchaseReceipt")]
     public virtual ICollection<PurchaseReturn> PurchaseReturns { get; set; } = new List<PurchaseReturn>();
 
     [ForeignKey("SupplierID")]

@@ -9,7 +9,7 @@
   supplierID: number;
   supplierCode: string;
   supplierName: string;
-  supplierInvoiceNo?: string;
+  deliveryOrderNo?: string;
   receiptDate: string;
   totalAmount: number;
   status: string;
@@ -38,7 +38,7 @@ export interface PurchaseReceiptForm {
   supplierID: number,
   locationID: number,
   receiptDate: string,
-  supplierInvoiceNo: string,
+  deliveryOrderNo: string,
   status: string,
   details: PurchaseReceiptDetailForm[];
 };

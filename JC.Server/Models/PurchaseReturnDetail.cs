@@ -9,14 +9,42 @@ namespace JC.Server.Models;
 [Table("PurchaseReturnDetail")]
 public partial class PurchaseReturnDetail
 {
+    public int PurchaseReturnID { get; set; }
+
+    public int? MovementID { get; set; }
+
+    [StringLength(150)]
+    [Unicode(false)]
+    public string ProductName { get; set; } = null!;
+
+    [StringLength(30)]
+    [Unicode(false)]
+    public string UoMReturnName { get; set; } = null!;
+
+    [Column(TypeName = "decimal(18, 6)")]
+    public decimal ConversionFactor { get; set; }
+
+    public int QtyReturn { get; set; }
+
+    public int QtyReturnBase { get; set; }
+
+    [Column(TypeName = "decimal(18, 2)")]
+    public decimal PricePerUoM { get; set; }
+
     [Key]
     public int PurchaseReturnDetailID { get; set; }
 
-    public int PurchaseReturnID { get; set; }
-
     public int ProductID { get; set; }
 
-    public int QtyBase { get; set; }
+    [StringLength(10)]
+    [Unicode(false)]
+    public string ProductCode { get; set; } = null!;
+
+    public int UoMReturnID { get; set; }
+
+    [StringLength(10)]
+    [Unicode(false)]
+    public string UoMReturnCode { get; set; } = null!;
 
     [ForeignKey("ProductID")]
     [InverseProperty("PurchaseReturnDetails")]
@@ -25,4 +53,12 @@ public partial class PurchaseReturnDetail
     [ForeignKey("PurchaseReturnID")]
     [InverseProperty("PurchaseReturnDetails")]
     public virtual PurchaseReturn PurchaseReturn { get; set; } = null!;
+
+    [ForeignKey("PurchaseReturnDetailID")]
+    [InverseProperty("PurchaseReturnDetail")]
+    public virtual StockMovement PurchaseReturnDetailNavigation { get; set; } = null!;
+
+    [ForeignKey("UoMReturnID")]
+    [InverseProperty("PurchaseReturnDetails")]
+    public virtual UoM UoMReturn { get; set; } = null!;
 }

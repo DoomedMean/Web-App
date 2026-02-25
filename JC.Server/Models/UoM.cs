@@ -52,4 +52,7 @@ public partial class UoM
 
     [InverseProperty("UoMReceipt")]
     public virtual ICollection<PurchaseReceiptDetail> PurchaseReceiptDetails { get; set; } = new List<PurchaseReceiptDetail>();
+
+    [InverseProperty("UoMReturn")]
+    public virtual ICollection<PurchaseReturnDetail> PurchaseReturnDetails { get; set; } = new List<PurchaseReturnDetail>();
 }

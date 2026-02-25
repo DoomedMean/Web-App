@@ -44,7 +44,6 @@ export default function PurchaseReceiptForm({ mode, purchaseReceipt }: Props) {
   const theme = useTheme();
   const isMobile = useMediaQuery(theme.breakpoints.down("sm"));
 
-  // const [products, setProducts] = useState<Product[]>([]);
   const [purchaseOrders, setPurchaseOrders] = useState<PurchaseOrder[]>([]);
   const [locations, setLocations] = useState<Location[]>([]);
   const [openSuccess, setOpenSuccess] = useState(false);
@@ -56,7 +55,7 @@ export default function PurchaseReceiptForm({ mode, purchaseReceipt }: Props) {
     supplierID: 0,
     locationID: 1,
     receiptDate: new Date().toISOString().split("T")[0],
-    supplierInvoiceNo: "",
+    deliveryOrderNo: "",
     status: "Approved",
     details: [],
   });
@@ -79,7 +78,7 @@ export default function PurchaseReceiptForm({ mode, purchaseReceipt }: Props) {
         supplierID: purchaseReceipt.supplierID,
         locationID: purchaseReceipt.locationID,
         receiptDate: purchaseReceipt.receiptDate,
-        supplierInvoiceNo: purchaseReceipt.supplierInvoiceNo || "",
+        deliveryOrderNo: purchaseReceipt.deliveryOrderNo || "",
         status: purchaseReceipt.status,
         details:
           purchaseReceipt.details?.map((d) => ({
@@ -238,6 +237,11 @@ export default function PurchaseReceiptForm({ mode, purchaseReceipt }: Props) {
                   value={purchaseReceipt?.locationName}
                   disabled
                 />
+                <TextField
+                  label="Delivery Order No."
+                  value={purchaseReceipt?.deliveryOrderNo || "-"}
+                  disabled
+                />
               </>
             ) : (
               <>
@@ -308,10 +312,10 @@ export default function PurchaseReceiptForm({ mode, purchaseReceipt }: Props) {
 
                 <TextField
                   type="text"
-                  label="Supplier Invoice No."
-                  value={form.supplierInvoiceNo}
+                  label="Delivery Order No."
+                  value={form.deliveryOrderNo}
                   onChange={(e) =>
-                    setForm({ ...form, supplierInvoiceNo: e.target.value })
+                    setForm({ ...form, deliveryOrderNo: e.target.value })
                   }
                   disabled={!isNew}
                 />
@@ -351,6 +355,44 @@ export default function PurchaseReceiptForm({ mode, purchaseReceipt }: Props) {
                     )}
 
                     <TextField
+                      label="Price (@UoM)"
+                      type="text"
+                      inputMode="numeric"
+                      slotProps={{
+                        htmlInput: {
+                          maxLength: 18,
+                        },
+                      }}
+                      fullWidth
+                      value={detail.pricePerUom}
+                      disabled={true}
+                      onKeyDown={(e) => {
+                        if (["e", "E", "+", "-", ","].includes(e.key)) {
+                          e.preventDefault();
+                        }
+                      }}
+                      onChange={(e) => {
+                        const value = e.target.value.replace(/[^\d.]/g, "");
+                        if ((value.match(/\./g) || []).length > 1) return;
+                        setForm({
+                          ...form,
+                          details: form.details.map((d, idx) =>
+                            idx === i
+                              ? {
+                                  ...d,
+                                  pricePerUom: value === "" ? 0 : Number(value),
+                                }
+                              : d,
+                          ),
+                        });
+                      }}
+                      sx={{
+                        display: detail.productID ? "block" : "none",
+                        flex: 1,
+                      }}
+                    />
+
+                    <TextField
                       label="Qty Received"
                       type="text"
                       inputMode="numeric"
@@ -383,44 +425,6 @@ export default function PurchaseReceiptForm({ mode, purchaseReceipt }: Props) {
                               ? {
                                   ...d,
                                   qtyReceipt: finalValue,
-                                }
-                              : d,
-                          ),
-                        });
-                      }}
-                      sx={{
-                        display: detail.productID ? "block" : "none",
-                        flex: 1,
-                      }}
-                    />
-
-                    <TextField
-                      label="Price (@UoM)"
-                      type="text"
-                      inputMode="numeric"
-                      slotProps={{
-                        htmlInput: {
-                          maxLength: 18,
-                        },
-                      }}
-                      fullWidth
-                      value={detail.pricePerUom}
-                      disabled={isView}
-                      onKeyDown={(e) => {
-                        if (["e", "E", "+", "-", ","].includes(e.key)) {
-                          e.preventDefault();
-                        }
-                      }}
-                      onChange={(e) => {
-                        const value = e.target.value.replace(/[^\d.]/g, "");
-                        if ((value.match(/\./g) || []).length > 1) return;
-                        setForm({
-                          ...form,
-                          details: form.details.map((d, idx) =>
-                            idx === i
-                              ? {
-                                  ...d,
-                                  pricePerUom: value === "" ? 0 : Number(value),
                                 }
                               : d,
                           ),

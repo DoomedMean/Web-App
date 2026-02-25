@@ -11,5 +11,6 @@ namespace JC.Server.Modules.PurchaseReceipts
         Task<PurchaseReceiptDto> CreateAsync(CreatePurchaseReceiptDto dto);
         Task UpdateAsync(int id, UpdatePurchaseReceiptDto dto);
         Task DeleteAsync(int id);
+        Task<IEnumerable<PurchaseReceiptDto>> GetAvailableGRNsAsync();
     }
 }

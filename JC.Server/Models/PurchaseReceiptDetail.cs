@@ -11,6 +11,8 @@ public partial class PurchaseReceiptDetail
 {
     public int PurchaseReceiptID { get; set; }
 
+    public int? MovementID { get; set; }
+
     [StringLength(150)]
     [Unicode(false)]
     public string ProductName { get; set; } = null!;
@@ -47,6 +49,10 @@ public partial class PurchaseReceiptDetail
     [StringLength(10)]
     [Unicode(false)]
     public string UoMReceiptCode { get; set; } = null!;
+
+    [ForeignKey("MovementID")]
+    [InverseProperty("PurchaseReceiptDetails")]
+    public virtual StockMovement? Movement { get; set; }
 
     [ForeignKey("ProductID")]
     [InverseProperty("PurchaseReceiptDetails")]

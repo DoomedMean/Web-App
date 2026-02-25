@@ -9,7 +9,7 @@ namespace JC.Server.Modules.PurchaseReceipts
         public int LocationID { get; set; }
         public string LocationCode { get; set; } = null!;
         public string LocationName { get; set; } = null!;
-        public string? SupplierInvoiceNo { get; set; }
+        public string? DeliveryOrderNo { get; set; }
         public int SupplierID { get; set; }
         public string SupplierCode { get; set; } = null!;
         public string SupplierName { get; set; } = null!;
@@ -41,7 +41,7 @@ namespace JC.Server.Modules.PurchaseReceipts
         public int SupplierID { get; set; }
         public int LocationID { get; set; }
         public DateTime ReceiptDate { get; set; }
-        public string? SupplierInvoiceNo { get; set; }
+        public string? DeliveryOrderNo { get; set; }
         public string Status { get; set; } = "Draft";
         public List<CreatePurchaseReceiptDetailDto> Details { get; set; } = new List<CreatePurchaseReceiptDetailDto>();
     }
@@ -62,13 +62,12 @@ namespace JC.Server.Modules.PurchaseReceipts
 
         public string? SearchTerm { get; set; }
 
-        public int? POTypeID { get; set; }
         public int? SupplierID { get; set; }
 
         public string? Status { get; set; }
 
-        public DateTime? OrderDateFrom { get; set; }
-        public DateTime? OrderDateTo { get; set; }
+        public DateTime? ReceiptDateFrom { get; set; }
+        public DateTime? ReceiptDateTo { get; set; }
     }
 
     public class UpdatePurchaseReceiptDto
@@ -85,6 +84,6 @@ namespace JC.Server.Modules.PurchaseReceipts
         public int ProductID { get; set; }
         public int UomReceiptID { get; set; }
         public int QtyOrderedBase { get; set; }
-        public decimal PricePerOrder { get; set; }
+        public decimal PricePerUoM { get; set; }
     }
 }

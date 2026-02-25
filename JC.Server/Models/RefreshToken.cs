@@ -29,6 +29,10 @@ public partial class RefreshToken
 
     public bool IsRevoked { get; set; }
 
+    [StringLength(50)]
+    [Unicode(false)]
+    public string? RevokedReason { get; set; }
+
     [StringLength(100)]
     [Unicode(false)]
     public string? CreatedByIp { get; set; }

@@ -61,7 +61,7 @@ namespace JC.Server.Middlewares
                         {
                             
                             // Check if token was replaced (force login from another device)
-                            if (specificToken?.IsRevoked == true && !string.IsNullOrEmpty(specificToken.ReplacedByToken))
+                            if (specificToken?.IsRevoked == true && specificToken.RevokedReason == "NEW_LOGIN")
                             {
                                 _logger.LogWarning("Session replaced for user {UserId} - new login detected", userId);
                                 

@@ -75,7 +75,9 @@ namespace JC.Server.Modules.Auths
 
             // CRITICAL: Revoke ALL old tokens and mark them as replaced by new token
             // This ensures single device login policy
-            await _refreshTokenRepo.RevokeAllActiveTokensForUserAsync(user.UserID, ipAddress, refreshTokenString);
+            await _refreshTokenRepo.RevokeAllActiveTokensForUserAsync(
+                        user.UserID, ipAddress, refreshTokenString, "NEW_LOGIN"
+                        );
 
             // Save new refresh token AFTER revoking all old ones
             await _refreshTokenRepo.AddAsync(refreshToken);
@@ -145,6 +147,7 @@ namespace JC.Server.Modules.Auths
             token.RevokedAt = DateTime.UtcNow;
             token.RevokedByIp = ipAddress;
             token.ReplacedByToken = newRefreshTokenString;
+            token.RevokedReason = "ROTATION";
             await _refreshTokenRepo.UpdateAsync(token);
 
             // Save new refresh token

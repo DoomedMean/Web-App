@@ -10,7 +10,7 @@ namespace JC.Server.Modules.PurchaseReceipts
     /// </summary>
     public class CreateCommand
     {
-        public string? SupplierInvoiceNo { get; set; }
+        public string? DeliveryOrderNo { get; set; }
         public int PurchaseOrderID { get; set; }
         public string PurchaseOrderNo { get; set; } = null!;
         public int LocationID { get; set; }
@@ -51,7 +51,7 @@ namespace JC.Server.Modules.PurchaseReceipts
 
             return new[]
             {
-                 new SqlParameter("@SupplierInvoiceNo", SupplierInvoiceNo),
+                 new SqlParameter("@DeliveryOrderNo", DeliveryOrderNo),
                  new SqlParameter("@PurchaseOrderID", PurchaseOrderID),
                  new SqlParameter("@PurchaseOrderNo", PurchaseOrderNo),
                  new SqlParameter("@LocationID", LocationID),
@@ -88,7 +88,7 @@ namespace JC.Server.Modules.PurchaseReceipts
     public class UpdateCommand
     {
         public int PurchaseReceiptID { get; set; }
-        public string? SupplierInvoiceNo { get; set; }
+        public string? DeliveryOrderNo { get; set; }
         public int PurchaseOrderID { get; set; }
         public string PurchaseOrderNo { get; set; } = null!;
         public int LocationID { get; set; }
@@ -107,7 +107,7 @@ namespace JC.Server.Modules.PurchaseReceipts
             return new[]
             {
                  new SqlParameter("@PurchaseReceiptID", PurchaseReceiptID),
-                 new SqlParameter("@SupplierInvoiceNo", SupplierInvoiceNo),
+                 new SqlParameter("@DeliveryOrderNo", DeliveryOrderNo),
                  new SqlParameter("@PurchaseOrderID", PurchaseOrderID),
                  new SqlParameter("@PurchaseOrderNo", PurchaseOrderNo),
                  new SqlParameter("@LocationID", LocationID),

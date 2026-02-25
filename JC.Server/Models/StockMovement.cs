@@ -42,6 +42,12 @@ public partial class StockMovement
     [InverseProperty("StockMovements")]
     public virtual Product Product { get; set; } = null!;
 
+    [InverseProperty("Movement")]
+    public virtual ICollection<PurchaseReceiptDetail> PurchaseReceiptDetails { get; set; } = new List<PurchaseReceiptDetail>();
+
+    [InverseProperty("PurchaseReturnDetailNavigation")]
+    public virtual PurchaseReturnDetail? PurchaseReturnDetail { get; set; }
+
     [ForeignKey("TransactionTypeID")]
     [InverseProperty("StockMovements")]
     public virtual TransactionType TransactionType { get; set; } = null!;

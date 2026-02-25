@@ -10,8 +10,8 @@ namespace JC.Server.Modules.Auths
         Task AddAsync(RefreshToken refreshToken);
         Task UpdateAsync(RefreshToken refreshToken);
         Task RevokeAsync(string token, string? revokedByIp = null);
-        Task RevokeAllByUserIdAsync(int userId, string? revokedByIp = null, string? replacedByToken = null);
-        Task RevokeAllActiveTokensForUserAsync(int userId, string? revokedByIp = null, string? replacedByToken = null);
+        Task RevokeAllByUserIdAsync(int userId, string? revokedByIp = null, string? replacedByToken = null, string? revokedReason = null);
+        Task RevokeAllActiveTokensForUserAsync(int userId, string? revokedByIp = null, string? replacedByToken = null, string? revokedReason= null);
         Task DeleteExpiredTokensAsync();
     }
 }

@@ -43,10 +43,11 @@ import PurchaseOrderEdit from "./pages/Purchase_Order/PurchaseOrderEdit";
 import PurchaseReceiptList from "./pages/Purchase_Receipt/PurchaseReceiptList";
 import PurchaseReceiptCreate from "./pages/Purchase_Receipt/PurchaseReceiptCreate";
 import PurchaseReceiptDetail from "./pages/Purchase_Receipt/PurchaseReceiptDetail";
-import PurchaseReceiptEdit from "./pages/Purchase_Receipt/PurchaseReceiptEdit";
 
 // Purchase Return Pages
 import PurchaseReturnList from "./pages/Purchase_Return/PurchaseReturnList";
+import PurchaseReturnCreate from "./pages/Purchase_Return/PurchaseReturnCreate";
+import PurchaseReturnDetail from "./pages/Purchase_Return/PurchaseReturnDetail";
 
 // Sales Order Pages
 import SalesOrderList from "./pages/Sales_Order/SalesOrderList";
@@ -204,21 +205,31 @@ function App() {
             }
           />
           <Route
-            path="/purchase-receipts/:id/edit"
-            element={
-              <ProtectedRoute>
-                <Layout>
-                  <PurchaseReceiptEdit />
-                </Layout>
-              </ProtectedRoute>
-            }
-          />
-          <Route
             path="/purchase-returns"
             element={
               <ProtectedRoute>
                 <Layout>
                   <PurchaseReturnList />
+                </Layout>
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/purchase-returns/create"
+            element={
+              <ProtectedRoute>
+                <Layout>
+                  <PurchaseReturnCreate />
+                </Layout>
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/purchase-returns/:id"
+            element={
+              <ProtectedRoute>
+                <Layout>
+                  <PurchaseReturnDetail />
                 </Layout>
               </ProtectedRoute>
             }

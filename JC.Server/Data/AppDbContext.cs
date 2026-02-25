@@ -70,6 +70,10 @@ public partial class AppDbContext : DbContext
 
     public virtual DbSet<Supplier> Suppliers { get; set; }
 
+    public virtual DbSet<SupplierInvoice> SupplierInvoices { get; set; }
+
+    public virtual DbSet<SupplierInvoiceDetail> SupplierInvoiceDetails { get; set; }
+
     public virtual DbSet<TransactionLine> TransactionLines { get; set; }
 
     public virtual DbSet<TransactionType> TransactionTypes { get; set; }
@@ -231,6 +235,8 @@ public partial class AppDbContext : DbContext
         {
             entity.Property(e => e.ConversionFactor).HasDefaultValue(1m, "DF_PurchaseReceiptDetail_ConversionFactor");
 
+            entity.HasOne(d => d.Movement).WithMany(p => p.PurchaseReceiptDetails).HasConstraintName("FK_PurchaseReceiptDetail_StockMovement");
+
             entity.HasOne(d => d.Product).WithMany(p => p.PurchaseReceiptDetails)
                 .OnDelete(DeleteBehavior.ClientSetNull)
                 .HasConstraintName("FK_PurchaseReceiptDetail_Product");
@@ -246,14 +252,17 @@ public partial class AppDbContext : DbContext
 
         modelBuilder.Entity<PurchaseReturn>(entity =>
         {
-            entity.Property(e => e.PurchaseReturnID).ValueGeneratedNever();
             entity.Property(e => e.CreatedAt).HasDefaultValueSql("(sysdatetime())", "DF_PurchaseReturn_CreatedAt");
+            entity.Property(e => e.ReturnDate).HasDefaultValueSql("(sysdatetime())", "DF_PurchaseReturn_ReturnDate");
+            entity.Property(e => e.UpdatedAt).HasDefaultValueSql("(sysdatetime())", "DF_PurchaseReturn_UpdatedAt");
 
             entity.HasOne(d => d.Location).WithMany(p => p.PurchaseReturns)
                 .OnDelete(DeleteBehavior.ClientSetNull)
                 .HasConstraintName("FK_PurchaseReturn_Location");
 
-            entity.HasOne(d => d.Purchase).WithMany(p => p.PurchaseReturns).HasConstraintName("FK_PurchaseReturn_PurchaseReceipt");
+            entity.HasOne(d => d.PurchaseReceipt).WithMany(p => p.PurchaseReturns)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("FK_PurchaseReturn_PurchaseReceipt");
 
             entity.HasOne(d => d.Reason).WithMany(p => p.PurchaseReturns)
                 .OnDelete(DeleteBehavior.ClientSetNull)
@@ -266,13 +275,23 @@ public partial class AppDbContext : DbContext
 
         modelBuilder.Entity<PurchaseReturnDetail>(entity =>
         {
+            entity.Property(e => e.PurchaseReturnDetailID).ValueGeneratedOnAdd();
+
             entity.HasOne(d => d.Product).WithMany(p => p.PurchaseReturnDetails)
                 .OnDelete(DeleteBehavior.ClientSetNull)
                 .HasConstraintName("FK_PurchaseReturnDetail_Product");
 
+            entity.HasOne(d => d.PurchaseReturnDetailNavigation).WithOne(p => p.PurchaseReturnDetail)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("FK_PurchaseReturnDetail_StockMovement");
+
             entity.HasOne(d => d.PurchaseReturn).WithMany(p => p.PurchaseReturnDetails)
                 .OnDelete(DeleteBehavior.ClientSetNull)
                 .HasConstraintName("FK_PurchaseReturnDetail_PurchaseReturn");
+
+            entity.HasOne(d => d.UoMReturn).WithMany(p => p.PurchaseReturnDetails)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("FK_PurchaseReturnDetail_UoM");
         });
 
         modelBuilder.Entity<Reason>(entity =>
@@ -392,6 +411,33 @@ public partial class AppDbContext : DbContext
             entity.Property(e => e.CreatedAt).HasDefaultValueSql("(sysdatetime())", "DF_Supplier_CreatedAt");
             entity.Property(e => e.UpdatedAt).HasDefaultValueSql("(sysdatetime())", "DF_Supplier_UpdatedAt");
             entity.Property(e => e.isActive).HasDefaultValue(true, "DF_Supplier_isActive");
+        });
+
+        modelBuilder.Entity<SupplierInvoice>(entity =>
+        {
+            entity.Property(e => e.CreatedAt).HasDefaultValueSql("(sysdatetime())", "DF_SupplierInvoice_CreatedAt");
+            entity.Property(e => e.Currency).HasDefaultValue("IDR", "DF_SupplierInvoice_Currency");
+            entity.Property(e => e.DueDate).HasDefaultValueSql("(sysdatetime())", "DF_SupplierInvoice_DueDate");
+            entity.Property(e => e.InvoiceDate).HasDefaultValueSql("(sysdatetime())", "DF_SupplierInvoice_InvoiceDate");
+
+            entity.HasOne(d => d.PurchaseOrder).WithMany(p => p.SupplierInvoices)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("FK_SupplierInvoice_PurchaseOrder");
+
+            entity.HasOne(d => d.Supplier).WithMany(p => p.SupplierInvoices)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("FK_SupplierInvoice_Supplier");
+        });
+
+        modelBuilder.Entity<SupplierInvoiceDetail>(entity =>
+        {
+            entity.HasOne(d => d.Invoice).WithMany(p => p.SupplierInvoiceDetails)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("FK_SupplierInvoiceDetail_SupplierInvoice");
+
+            entity.HasOne(d => d.Product).WithMany(p => p.SupplierInvoiceDetails)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("FK_SupplierInvoiceDetail_Product");
         });
 
         modelBuilder.Entity<TransactionLine>(entity =>

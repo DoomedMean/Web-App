@@ -14,8 +14,12 @@ import {
   DialogContent,
   DialogContentText,
   DialogActions,
+  useTheme,
+  useMediaQuery,
+  IconButton,
+  Tooltip,
 } from "@mui/material";
-import { Add, Delete } from "@mui/icons-material";
+import { Add, Delete, Download, UploadFile } from "@mui/icons-material";
 import ExcelJS from "exceljs";
 
 import {
@@ -52,6 +56,8 @@ interface Props {
 export default function PurchaseOrderForm({ mode, purchaseOrder }: Props) {
   const navigate = useNavigate();
   const isView = mode === "view";
+  const theme = useTheme();
+  const isMobile = useMediaQuery(theme.breakpoints.down("sm"));
 
   const [suppliers, setSuppliers] = useState<Supplier[]>([]);
   const [products, setProducts] = useState<Product[]>([]);
@@ -319,25 +325,69 @@ export default function PurchaseOrderForm({ mode, purchaseOrder }: Props) {
 
               {!isView && (
                 <Stack direction="row" spacing={1}>
-                  <Button onClick={downloadTemplate}>Download Template</Button>
+                  {isMobile ? (
+                    <>
+                      <Tooltip title="Download Template">
+                        <IconButton color="primary" onClick={downloadTemplate}>
+                          <Download />
+                        </IconButton>
+                      </Tooltip>
+                      <Tooltip title="Import from Excel">
+                        <IconButton
+                          color="primary"
+                          disabled={true}
+                          component="label"
+                        >
+                          <UploadFile />
+                          <input
+                            hidden
+                            type="file"
+                            accept=".xlsx"
+                            onChange={async (e) => {
+                              const file = e.target.files?.[0];
+                              if (!file) return;
+                              await importItemsFromExcel(file);
+                              e.target.value = ""; // reset input
+                            }}
+                          />
+                        </IconButton>
+                      </Tooltip>
+                      <Tooltip title="Add Item">
+                        <IconButton color="primary" onClick={addItem}>
+                          <Add />
+                        </IconButton>
+                      </Tooltip>
+                    </>
+                  ) : (
+                    <>
+                      <Button onClick={downloadTemplate}>
+                        Download Template
+                      </Button>
 
-                  <Button component="label" variant="outlined" disabled={true}>
-                    Import Excel
-                    <input
-                      hidden
-                      type="file"
-                      accept=".xlsx"
-                      onChange={async (e) => {
-                        const file = e.target.files?.[0];
-                        if (!file) return;
-                        await importItemsFromExcel(file);
-                      }}
-                    />
-                  </Button>
+                      <Button
+                        component="label"
+                        variant="outlined"
+                        disabled={true}
+                      >
+                        Import Excel
+                        <input
+                          hidden
+                          type="file"
+                          accept=".xlsx"
+                          onChange={async (e) => {
+                            const file = e.target.files?.[0];
+                            if (!file) return;
+                            await importItemsFromExcel(file);
+                            e.target.value = ""; // reset input
+                          }}
+                        />
+                      </Button>
 
-                  <Button startIcon={<Add />} onClick={addItem}>
-                    Add Item
-                  </Button>
+                      <Button startIcon={<Add />} onClick={addItem}>
+                        Add Item
+                      </Button>
+                    </>
+                  )}
                 </Stack>
               )}
             </Box>

@@ -76,4 +76,7 @@ public partial class Product
 
     [InverseProperty("Product")]
     public virtual ICollection<StockMovement> StockMovements { get; set; } = new List<StockMovement>();
+
+    [InverseProperty("Product")]
+    public virtual ICollection<SupplierInvoiceDetail> SupplierInvoiceDetails { get; set; } = new List<SupplierInvoiceDetail>();
 }

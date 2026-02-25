@@ -1,10 +1,18 @@
 import api from '../api';
-import type { PurchaseReturn } from '../../types/purchase/index';
+import type { PurchaseReturn, PurchaseReturnForm, PurchaseReturnRequest } from '../../types/purchase/index';
+import type { PagedResult } from '../../types';
 
 // Purchase Return API
 export const purchaseReturnAPI = {
   getAll: async (): Promise<PurchaseReturn[]> => {
     const response = await api.get<PurchaseReturn[]>('/api/PurchaseReturn');
+    return response.data;
+  },
+
+  getPage: async (request: PurchaseReturnRequest): Promise<PagedResult<PurchaseReturn>> => {
+      const response = await api.get<PagedResult<PurchaseReturn>>("/api/PurchaseReturn", {
+        params: request,
+      });
     return response.data;
   },
   
@@ -13,17 +21,17 @@ export const purchaseReturnAPI = {
     return response.data;
   },
   
-  create: async (purchaseReturn: Partial<PurchaseReturn>): Promise<PurchaseReturn> => {
-    const response = await api.post<PurchaseReturn>('/api/PurchaseReturn', purchaseReturn);
+  create: async (purchaseReturn: Partial<PurchaseReturnForm>): Promise<PurchaseReturnForm> => {
+    const response = await api.post<PurchaseReturnForm>('/api/PurchaseReturn', purchaseReturn);
     return response.data;
   },
   
-  update: async (id: number, purchaseReturn: Partial<PurchaseReturn>): Promise<PurchaseReturn> => {
-    const response = await api.put<PurchaseReturn>(`/api/PurchaseReturn/${id}`, purchaseReturn);
+  update: async (id: number, purchaseReturn: Partial<PurchaseReturnForm>): Promise<PurchaseReturnForm> => {
+    const response = await api.put<PurchaseReturnForm>(`/api/PurchaseReturn/${id}`, purchaseReturn);
     return response.data;
   },
   
   delete: async (id: number): Promise<void> => {
     await api.delete(`/api/PurchaseReturn/${id}`);
-  },
+  }
 };

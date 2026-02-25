@@ -34,4 +34,9 @@ export const purchaseReceiptAPI = {
   delete: async (id: number): Promise<void> => {
     await api.delete(`/api/PurchaseReceipt/${id}`);
   },
+
+  getAvailablesGRNs: async (): Promise<PurchaseReceipt[]> => {
+    const response = await api.get<PurchaseReceipt[]>('/api/PurchaseReceipt/available-grns');
+    return response.data;
+  },
 };

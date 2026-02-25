@@ -44,7 +44,7 @@ namespace JC.Server.Modules.PurchaseReceipts
             var entity = await _repo.GetByPageAsync(
                 request.Page, request.PageSize, request.SearchTerm,
                 request.SupplierID, request.Status,
-                request.OrderDateFrom, request.OrderDateTo);
+                request.ReceiptDateFrom, request.ReceiptDateTo);
             return new PaginationResult<PurchaseReceiptDto>
             {
                 Items = entity.Items.Select(MapToDto).ToList(),
@@ -72,7 +72,7 @@ namespace JC.Server.Modules.PurchaseReceipts
 
             var po = await _purchaseOrderRepo.GetByIdAsync(dto.PurchaseOrderID);
             if (po == null)
-                throw new KeyNotFoundException($"Purchase Receipt {dto.PurchaseOrderID} not found");
+                throw new KeyNotFoundException($"Purchase Order {dto.PurchaseOrderID} not found");
 
             var location = await _locationRepo.GetByIdAsync(dto.LocationID);
             if (location == null)
@@ -123,7 +123,7 @@ namespace JC.Server.Modules.PurchaseReceipts
                 LocationID = dto.LocationID,
                 LocationCode = location.LocationCode,
                 LocationName = location.LocationName,
-                SupplierInvoiceNo = dto.SupplierInvoiceNo,
+                DeliveryOrderNo = dto.DeliveryOrderNo,
                 SupplierID = dto.SupplierID,
                 SupplierCode = supplier.SupplierCode,
                 SupplierName = supplier.SupplierName,
@@ -190,7 +190,7 @@ namespace JC.Server.Modules.PurchaseReceipts
                 ProductID = d.ProductID,
                 //ProductCode = ,
                 QtyReceiptBase = d.QtyOrderedBase,
-                PricePerUoM = d.PricePerOrder
+                PricePerUoM = d.PricePerUoM
             }).ToList();
 
             // SP will:
@@ -221,10 +221,10 @@ namespace JC.Server.Modules.PurchaseReceipts
                 LocationID = data.LocationID,
                 LocationCode = data.LocationCode,
                 LocationName = data.LocationName,
-                SupplierInvoiceNo = data.SupplierInvoiceNo,
+                DeliveryOrderNo = data.DeliveryOrderNo,
                 SupplierID = data.SupplierID,
-                SupplierCode = data.Supplier?.SupplierCode ?? string.Empty,
-                SupplierName = data.Supplier?.SupplierName ?? string.Empty,
+                SupplierCode = data.SupplierCode ?? string.Empty,
+                SupplierName = data.SupplierName ?? string.Empty,
                 ReceiptDate = data.ReceiptDate,
                 TotalAmount = data.TotalAmount,
                 Status = data.Status,
@@ -233,8 +233,8 @@ namespace JC.Server.Modules.PurchaseReceipts
                     PurchaseReceiptDetailID = d.PurchaseReceiptDetailID,
                     PurchaseReceiptID = d.PurchaseReceiptID,
                     ProductID = d.ProductID,
-                    ProductCode = d.Product?.ProductCode ?? string.Empty,
-                    ProductName = d.Product?.ProductName ?? string.Empty,
+                    ProductCode = d.ProductCode ?? string.Empty,
+                    ProductName = d.ProductName ?? string.Empty,
                     UomReceiptID = d.UoMReceiptID,
                     UomReceiptCode = d.UoMReceiptCode,
                     UomReceiptName = d.UoMReceiptName,
@@ -244,6 +244,13 @@ namespace JC.Server.Modules.PurchaseReceipts
                     SubTotal = d.QtyReceipt * d.PricePerUoM
                 }).ToList() ?? new List<PurchaseReceiptDetailDto>()
             };
+        }
+
+        // Purchase Return
+        public async Task<IEnumerable<PurchaseReceiptDto>> GetAvailableGRNsAsync()
+        {
+            var entity = await _repo.GetAvailableGRNsAsync();
+            return entity.Select(MapToDto);
         }
     }
 }

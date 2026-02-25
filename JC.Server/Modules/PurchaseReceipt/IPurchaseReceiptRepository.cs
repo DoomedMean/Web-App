@@ -9,5 +9,6 @@ namespace JC.Server.Modules.PurchaseReceipts
         Task<PaginationResult<PurchaseReceipt>> GetByPageAsync(int page, int pageSize, string? searchTerm,
             int? supplierID, string? status, DateTime? receiptDateFrom, DateTime? receiptDateTo);
         Task<bool> ExistsByNoAsync(string purchaseReceiptNo, int? excludeId = null);
+        Task<IEnumerable<PurchaseReceipt>> GetAvailableGRNsAsync();
     }
 }
