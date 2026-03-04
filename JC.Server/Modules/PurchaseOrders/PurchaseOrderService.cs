@@ -107,7 +107,7 @@ namespace JC.Server.Modules.PurchaseOrders
             // The SP will calculate it from the details JSON
             var purchaseOrder = new PurchaseOrder
             {
-                // PurchaseOrderNo will be set by SP
+                // TransactionNo will be set by SP
                 SupplierID = dto.SupplierID,
                 SupplierCode = supplier.SupplierCode,
                 SupplierName = supplier.SupplierName,

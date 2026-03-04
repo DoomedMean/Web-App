@@ -10,3 +10,4 @@ export * from "./role.type";
 export * from "./transactionType.type";
 export * from "./purchaseOrderType.type";
 export * from "./uom.type";
+export * from "./returnType.type";

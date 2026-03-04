@@ -26,7 +26,6 @@ import {
   supplierAPI,
   productAPI,
   purchaseOrderTypeAPI,
-  // uomAPI,
 } from "../../services/master/api";
 import { purchaseOrderAPI } from "../../services/purchase/api";
 
@@ -35,7 +34,6 @@ import type {
   Product,
   PurchaseOrderType,
   ProductUoM,
-  // UoM,
 } from "../../types/master";
 import type { PurchaseOrder, PurchaseOrderDetail } from "../../types/purchase";
 
@@ -63,7 +61,6 @@ export default function PurchaseOrderForm({ mode, purchaseOrder }: Props) {
   const [products, setProducts] = useState<Product[]>([]);
   const [types, setTypes] = useState<PurchaseOrderType[]>([]);
   const [items, setItems] = useState<PurchaseOrderItemForm[]>([]);
-  // const [uoms, setUoMs] = useState<UoM[]>([]);
   const [openSuccess, setOpenSuccess] = useState(false);
 
   const [form, setForm] = useState({
@@ -87,8 +84,6 @@ export default function PurchaseOrderForm({ mode, purchaseOrder }: Props) {
       purchaseOrder &&
       products.length > 0
     ) {
-      // uomAPI.getAll().then(setUoMs);
-
       const mappedItems: PurchaseOrderItemForm[] =
         purchaseOrder.details?.map((d: PurchaseOrderDetail) => {
           return {
@@ -178,6 +173,14 @@ export default function PurchaseOrderForm({ mode, purchaseOrder }: Props) {
       return showNotification({
         title: "Validation",
         message: "Supplier required",
+        type: "error",
+        allowDismiss: false,
+      });
+
+    if (form.purchaseOrderTypeID === 0)
+      return showNotification({
+        title: "Validation",
+        message: "PO Type required",
         type: "error",
         allowDismiss: false,
       });

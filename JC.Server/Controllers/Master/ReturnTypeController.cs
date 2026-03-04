@@ -1,4 +1,4 @@
-using JC.Server.Modules.ItemConditions;
+using JC.Server.Modules.ReturnTypes;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
@@ -7,55 +7,58 @@ namespace JC.Server.Controllers.Master
     [ApiController]
     [Route("api/master/[controller]")]
     [Authorize]
-    public class ItemConditionController : ControllerBase
+    public class ReturnTypeController : ControllerBase
     {
-        private readonly IItemConditionService _service;
+        private readonly IReturnTypeService _service;
 
-        public ItemConditionController(IItemConditionService service)
+        public ReturnTypeController(IReturnTypeService service)
         {
             _service = service;
         }
 
-        // GET: api/ItemCondition
+        // GET: api/ReturnType
         [HttpGet]
         public async Task<IActionResult> GetAll([FromQuery] bool isMasterPage = false)
         {
-            var conditions = await _service.GetAllAsync(isMasterPage);
-            return Ok(conditions);
+            var returnTypes = await _service.GetAllAsync(isMasterPage);
+            return Ok(returnTypes);
         }
 
-        // GET: api/ItemCondition/{id}
+        // GET: api/ReturnType/5
         [HttpGet("{id}")]
         public async Task<IActionResult> GetById(int id)
         {
-            var condition = await _service.GetByIdAsync(id);
-            if (condition == null)
+            var returnType = await _service.GetByIdAsync(id);
+            
+            if (returnType == null)
                 return NotFound();
-
-            return Ok(condition);
+            
+            return Ok(returnType);
         }
 
-        // POST: api/ItemCondition
+        // POST: api/ReturnType
         [HttpPost]
-        public async Task<IActionResult> Create([FromBody] CreateItemConditionDto dto)
+        public async Task<IActionResult> Create([FromBody] CreateReturnTypeDto dto)
         {
             var created = await _service.CreateAsync(dto);
-            return CreatedAtAction(nameof(GetById), new { id = created.ItemConditionID }, created);
+            return CreatedAtAction(nameof(GetAll), new { }, created);
         }
 
-        // PUT: api/ItemCondition/{id}
+        // PUT: api/ReturnType/5
         [HttpPut("{id}")]
-        public async Task<IActionResult> Update(int id, [FromBody] UpdateItemConditionDto dto)
+        public async Task<IActionResult> Update(int id, [FromBody] UpdateReturnTypeDto dto)
         {
             await _service.UpdateAsync(id, dto);
+
             return NoContent();
         }
 
-        // DELETE: api/ItemCondition/{id}
+        // DELETE: api/ReturnType/5
         [HttpDelete("{id}")]
         public async Task<IActionResult> Delete(int id)
         {
             await _service.DeleteAsync(id);
+
             return NoContent();
         }
 

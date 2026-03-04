@@ -20,7 +20,7 @@ namespace JC.Server.Modules.PurchaseReceipts
 
         public async Task<IEnumerable<PurchaseReceipt>> GetAllAsync()
         {
-            var query = await _context.PurchaseReceipts.ToListAsync();
+            var query = await _context.PurchaseReceipts.AsNoTracking().ToListAsync();
             return query;
         }
 
@@ -30,7 +30,7 @@ namespace JC.Server.Modules.PurchaseReceipts
             DateTime? dateFrom, DateTime? dateTo
             )
         {
-            var query = _context.PurchaseReceipts.AsQueryable();
+            var query = _context.PurchaseReceipts.AsNoTracking().AsQueryable();
 
             if (dateFrom.HasValue && dateTo.HasValue)
             {
@@ -45,7 +45,7 @@ namespace JC.Server.Modules.PurchaseReceipts
                 query = query.Where(q => q.ReceiptDate <= dateTo.Value);
             }
 
-            if (supplierID >= 0)
+            if (supplierID.GetValueOrDefault() > 0)
             {
                 query = query.Where(q => q.SupplierID == supplierID);
             }
@@ -62,8 +62,10 @@ namespace JC.Server.Modules.PurchaseReceipts
 
             var countfinalquery = await query.CountAsync();
 
-            var finalquery = await query.Skip((page - 1) * pageSize).Take(pageSize)
+            var finalquery = await query
                                     .Include(a => a.Supplier)
+                                    .OrderByDescending(a => a.PurchaseReceiptNo)
+                                    .Skip((page - 1) * pageSize).Take(pageSize)
                                     .ToListAsync();
 
             return new PaginationResult<PurchaseReceipt>
@@ -137,7 +139,7 @@ namespace JC.Server.Modules.PurchaseReceipts
             try
             {
                 // Execute stored procedure with audit logging
-                // sp_CreatePurchaseReceipt will:
+                // sp will:
                 // 1. Generate Transaction number
                 // 2. Log attempt to DocumentCreationAudit table (business audit)
                 // 3. Insert Master Table and details
@@ -195,7 +197,7 @@ namespace JC.Server.Modules.PurchaseReceipts
                 // - Application log: Technical debugging (developers)
                 // - Audit table: Business compliance (auditors)
 
-                throw;
+                throw new InvalidOperationException(ex.Message);
             }
         }
 

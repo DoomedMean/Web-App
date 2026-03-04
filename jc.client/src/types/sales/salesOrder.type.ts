@@ -1,55 +1,54 @@
-import type { Product, Supplier } from '../master/index';;
-
+export interface SalesOrder {
+  salesOrderID?: number;
+  salesOrderNo?: string;
+  locationID: number;
+  locationName: string;
+  locationCode: string;
+  customerID: number;
+  customerCode: number;
+  customerName?: string;
+  orderDate: string;
+  totalAmount: number;
+  status: string;
+  details?: SalesOrderDetail[];
+}
 export interface SalesOrderDetail {
   salesOrderDetailID?: number;
   salesOrderID?: number;
   productID: number;
-  productName?: string;
-  qtyOrderedBase: number;
-  pricePerUnit: number;
-  subTotal?: number;
-  product?: Product;
+  productCode: string;
+  productName: string;
+  uomID: number;
+  uomCode: string;
+  uomName: string;
+  qtyOrder: number;
+  qtyDelivered: number;
+  pricePerUom: number;
 }
 
-export interface SalesOrder {
+export interface SalesOrderForm {
   salesOrderID?: number;
-  salesOrderNo: string;
-  supplierID: number;
-  supplierName?: string;
-  salesOrderTypeID: number;
-  salesOrderTypeName?: string;
-  orderDate: string;
-  totalAmount: number;
-  status: string;
-  supplier?: Supplier;
-  details?: SalesOrderDetail[];
-}
-
-export interface CreateSalesOrderDto {
-  supplierID: number;
-  salesOrderTypeID: number;
+  salesOrderNo?: string;
+  customerID: number;
+  locationID: number;
   orderDate: string;
   status?: string;
-  details: CreateSalesOrderDetailDto[];
+  details: SalesOrderDetailForm[];
 }
 
-export interface CreateSalesOrderDetailDto {
+export interface SalesOrderDetailForm {
   productID: number;
-  qtyOrderedBase: number;
-  pricePerUnit: number;
+  uomID: number;
+  qty: number;
+  pricePerUom: number;
 }
 
-export interface UpdateSalesOrderDto {
-  supplierID: number;
-  salesOrderTypeID: number;
-  orderDate: string;
-  status: string;
-  details: UpdateSalesOrderDetailDto[];
-}
-
-export interface UpdateSalesOrderDetailDto {
-  salesOrderDetailID?: number;
-  productID: number;
-  qtyOrderedBase: number;
-  pricePerUnit: number;
+export interface SalesOrderRequest {
+  page: number;
+  pageSize: number;
+  searchTerm?: string | null;
+  customerID?: number | null;
+  status?: string | null;
+  orderDateFrom?: Date | null;
+  orderDateTo?: Date | null;
 }

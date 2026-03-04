@@ -16,8 +16,17 @@ namespace JC.Server.Modules.Products
         public async Task<IEnumerable<Product>> GetAllAsync(bool isMasterPage = false)
         {
             return isMasterPage ? 
-                await _context.Products.AsNoTracking().Include(p => p.Category).Include(p => p.BaseUom).ToListAsync() 
-                : await _context.Products.AsNoTracking().Include(p => p.Category).Include(p => p.BaseUom).Where(p => p.isActive).ToListAsync();
+                await _context.Products.AsNoTracking()
+                                .Include(p => p.Category)
+                                .Include(p => p.BaseUom)
+                                .ToListAsync() 
+                : await _context.Products.AsNoTracking()
+                                .Include(p => p.Category)
+                                .Include(p => p.BaseUom)
+                                .Include(p => p.ProductUoMs)
+                                    .ThenInclude(p => p.Uom)
+                                .Where(p => p.isActive)
+                                .ToListAsync();
         }
 
         public async Task<IEnumerable<Product>> GetAllListNameAsync()

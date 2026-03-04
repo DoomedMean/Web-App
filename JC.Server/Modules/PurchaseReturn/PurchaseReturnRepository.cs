@@ -62,8 +62,10 @@ namespace JC.Server.Modules.PurchaseReturns
 
             var countfinalquery = await query.CountAsync();
 
-            var finalquery = await query.Skip((page - 1) * pageSize).Take(pageSize)
+            var finalquery = await query
                                     .Include(a => a.Supplier)
+                                    .OrderByDescending(a => a.PurchaseReturnNo)
+                                    .Skip((page - 1) * pageSize).Take(pageSize)
                                     .ToListAsync();
 
             return new PaginationResult<PurchaseReturn>
@@ -107,16 +109,19 @@ namespace JC.Server.Modules.PurchaseReturns
                     conversionFactor = d.ConversionFactor,
                     qtyReturn = d.QtyReturn,
                     qtyReturnBase = d.QtyReturnBase,
-                    pricePerUoM = d.PricePerUoM
+                    pricePerUoM = d.PricePerUoM,
+                    reasonID = d.ReasonID,
+                    reasonCode = d.ReasonCode,
+                    reasonName = d.ReasonName,
+                    returnTypeID = d.ReturnTypeID,
+                    returnTypeCode = d.ReturnTypeCode,
+                    returnTypeName = d.ReturnTypeName
                 })
             );
 
             // Create command with type-safe properties
             var command = new CreateCommand
             {
-                ReasonID = entity.ReasonID,
-                ReasonCode = entity.ReasonCode,
-                ReasonName = entity.ReasonName,
                 Description = entity.Description,
                 PurchaseReceiptID = entity.PurchaseReceiptID,
                 PurchaseReceiptNo = entity.PurchaseReceiptNo,
@@ -129,7 +134,11 @@ namespace JC.Server.Modules.PurchaseReturns
                 ReturnDate = entity.ReturnDate,
                 Status = entity.Status,
                 CreatedBy = entity.CreatedBy,
-                DetailsJSON = detailsJson
+                DetailsJSON = detailsJson,
+                TaxAmount = entity.TaxAmount,
+                TaxAmountInPercent = entity.TaxAmountInPercent,
+                ShippingCost = entity.ShippingCost,
+                OtherCost = entity.OtherCost
             };
 
             // Get parameters from command
@@ -138,14 +147,14 @@ namespace JC.Server.Modules.PurchaseReturns
             try
             {
                 // Execute stored procedure with audit logging
-                // sp_CreatePurchaseReceipt will:
+                // sp will:
                 // 1. Generate Transaction number
                 // 2. Log attempt to DocumentCreationAudit table (business audit)
                 // 3. Insert Master Table and details
                 // 4. Update audit log with success/failure
                 await _context.Database.ExecuteSqlRawAsync(
                     @"EXEC sp_PurchaseReturn
-                         @ReasonID, @ReasonCode, @ReasonName,@Description,
+                         @TaxAmount, @TaxAmountInPercent, @ShippingCost, @OtherCost, @Description,
                          @PurchaseReceiptID, @PurchaseReceiptNo, @LocationID, @LocationCode, @LocationName,
                          @SupplierID, @SupplierCode, @SupplierName, @ReturnDate, @Status, @CreatedBy, @DetailsJSON, 
                          @PurchaseReturnID OUTPUT, @PurchaseReturnNo OUTPUT",
@@ -197,7 +206,7 @@ namespace JC.Server.Modules.PurchaseReturns
                 // - Application log: Technical debugging (developers)
                 // - Audit table: Business compliance (auditors)
 
-                throw;
+                throw new InvalidOperationException(ex.Message);
             }
         }
 
@@ -218,16 +227,19 @@ namespace JC.Server.Modules.PurchaseReturns
                     conversionFactor = d.ConversionFactor,
                     qtyReturn = d.QtyReturn,
                     qtyReturnBase = d.QtyReturnBase,
-                    pricePerUoM = d.PricePerUoM
+                    pricePerUoM = d.PricePerUoM,
+                    reasonID = d.ReasonID,
+                    reasonCode = d.ReasonCode,
+                    reasonName = d.ReasonName,
+                    returnTypeID = d.ReturnTypeID,
+                    returnTypeCode = d.ReturnTypeCode,
+                    returnTypeName = d.ReturnTypeName
                 })
             );
 
             // Create command with type-safe properties
             var command = new UpdateCommand
             {
-                ReasonID = entity.ReasonID,
-                ReasonCode = entity.ReasonCode,
-                ReasonName = entity.ReasonName,
                 Description = entity.Description,
                 PurchaseReceiptID = entity.PurchaseReturnID,
                 PurchaseReceiptNo = entity.PurchaseReturnNo,
@@ -240,13 +252,17 @@ namespace JC.Server.Modules.PurchaseReturns
                 ReturnDate = entity.ReturnDate,
                 Status = entity.Status,
                 UpdatedBy = entity.CreatedBy,
-                DetailsJSON = detailsJson
+                DetailsJSON = detailsJson,
+                TaxAmount = entity.TaxAmount,
+                TaxAmountInPercent = entity.TaxAmountInPercent,
+                ShippingCost = entity.ShippingCost,
+                OtherCost = entity.OtherCost
             };
 
             // Execute stored procedure
             await _context.Database.ExecuteSqlRawAsync(
                 @"EXEC sp_UpdatePurchaseReturn
-                     @ReasonID, @ReasonCode, @ReasonName,@Description,
+                     @TaxAmount, @TaxAmountInPercent, @ShippingCost, @OtherCost, @Description,
                      @PurchaseReturnID, @SupplierID, @OrderDate, @Status, @UpdatedBy, @DetailsJSON",
                 command.ToSqlParameters()
             );

@@ -1,6 +1,12 @@
-import { useState, useEffect } from "react";
-import type { PurchaseReceipt } from "../../types/purchase/index";
-import { purchaseReceiptAPI } from "../../services/purchase/api";
+import { useEffect, useMemo, useState } from "react";
+import { useNavigate, useSearchParams } from "react-router-dom";
+import type {
+  SalesDelivered,
+  SalesDeliveredRequest,
+} from "../../types/sales/index";
+import { salesDeliveredAPI } from "../../services/sales/api";
+import { customerAPI } from "../../services/master/api";
+
 import {
   Box,
   Container,
@@ -22,327 +28,594 @@ import {
   Card,
   CardContent,
   Stack,
+  InputAdornment,
+  useMediaQuery,
+  Autocomplete,
+  MenuItem,
+  Pagination,
+  Accordion,
+  AccordionSummary,
+  AccordionDetails,
+  Fab,
 } from "@mui/material";
+
 import {
   Add as AddIcon,
-  Edit as EditIcon,
-  Delete as DeleteIcon,
   Search as SearchIcon,
-  Receipt as ReceiptIcon,
+  Visibility,
+  ExpandMore as ExpandMoreIcon,
 } from "@mui/icons-material";
 
-function PurchaseReceiptPage() {
-  const [purchaseReceipts, setPurchaseReceipts] = useState<PurchaseReceipt[]>(
-    [],
+import { useTheme } from "@mui/material/styles";
+
+function SalesDeliveredList() {
+  const navigate = useNavigate();
+  const theme = useTheme();
+  const isMobile = useMediaQuery(theme.breakpoints.down("md"));
+
+  const [searchParams, setSearchParams] = useSearchParams();
+
+  const [page, setPage] = useState(Number(searchParams.get("page") || 1));
+
+  const [pageSize, setPageSize] = useState(
+    Number(searchParams.get("pageSize") || 10),
   );
-  const [filteredReceipts, setFilteredReceipts] = useState<PurchaseReceipt[]>(
-    [],
+
+  const [searchTerm, setSearchTerm] = useState(
+    searchParams.get("search") || "",
   );
-  const [searchTerm, setSearchTerm] = useState("");
+  const [appliedPageSize, setAppliedPageSize] = useState(pageSize);
+  const [totalCount, setTotalCount] = useState(0);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+  const [success, setSuccess] = useState("");
+  const [salesDelivered, setSalesDelivered] = useState<SalesDelivered[]>([]);
+  const [customers, setCustomers] = useState<any[]>([]);
+  const [selectedCustomer, setSelectedCustomer] = useState<any | null>(null);
+  const [deliveryDateFrom, setDeliveryDateFrom] = useState<Date | null>(
+    searchParams.get("deliveryDateFrom")
+      ? new Date(searchParams.get("deliveryDateFrom")!)
+      : null,
+  );
+  const [deliveryDateTo, setDeliveryDateTo] = useState<Date | null>(
+    searchParams.get("deliveryDateTo")
+      ? new Date(searchParams.get("deliveryDateTo")!)
+      : null,
+  );
 
   useEffect(() => {
-    loadPurchaseReceipts();
+    const loadFilters = async () => {
+      try {
+        customerAPI.getAll().then(setCustomers);
+      } catch (err) {
+        console.error(err);
+      }
+    };
+
+    loadFilters();
   }, []);
 
   useEffect(() => {
-    if (searchTerm) {
-      const filtered = purchaseReceipts.filter(
-        (pr) =>
-          pr.purchaseReceiptNo
-            .toLowerCase()
-            .includes(searchTerm.toLowerCase()) ||
-          pr.supplier?.supplierName
-            .toLowerCase()
-            .includes(searchTerm.toLowerCase()) ||
-          pr.deliveryOrderNo?.toLowerCase().includes(searchTerm.toLowerCase()),
-      );
-      setFilteredReceipts(filtered);
-    } else {
-      setFilteredReceipts(purchaseReceipts);
-    }
-  }, [searchTerm, purchaseReceipts]);
+    loadSalesDelivered();
+  }, [searchParams]);
 
-  const loadPurchaseReceipts = async () => {
+  const handleSearch = () => {
+    const params: any = {
+      page: 1,
+      pageSize,
+    };
+
+    if (searchTerm) params.search = searchTerm;
+    if (selectedCustomer) params.customerID = selectedCustomer.customerID;
+    if (deliveryDateFrom)
+      params.deliveryDateFrom = deliveryDateFrom.toISOString();
+    if (deliveryDateTo) params.deliveryDateTo = deliveryDateTo.toISOString();
+
+    setAppliedPageSize(pageSize);
+    setPage(1);
+    setSearchParams(params);
+  };
+
+  const loadSalesDelivered = async () => {
     setLoading(true);
     setError("");
     try {
-      const data = await purchaseReceiptAPI.getAll();
-      setPurchaseReceipts(data);
-      setFilteredReceipts(data);
-    } catch (err: unknown) {
-      setError("Failed to load sales deliveries");
-      if (import.meta.env.DEV) {
-        console.error(err);
-      }
+      const params: SalesDeliveredRequest = {
+        page: Number(searchParams.get("page") || 1),
+        pageSize: Number(searchParams.get("pageSize") || 10),
+        searchTerm: searchParams.get("search"),
+        customerID: searchParams.get("customerID")
+          ? Number(searchParams.get("customerID"))
+          : null,
+        deliveryDateFrom: searchParams.get("deliveryDateFrom")
+          ? new Date(searchParams.get("deliveryDateFrom")!)
+          : null,
+        deliveryDateTo: searchParams.get("deliveryDateTo")
+          ? new Date(searchParams.get("deliveryDateTo")!)
+          : null,
+        status: null,
+      };
+
+      const data = await salesDeliveredAPI.getPage(params);
+      setSalesDelivered(data?.items ?? []);
+      setTotalCount(data?.totalCount || 0);
+    } catch (err: any) {
+      setError(`ErrorID: ${err.response?.data?.traceId ?? ""}`);
+      console.error(err);
     } finally {
       setLoading(false);
     }
   };
 
-  const handleDelete = async (id: number) => {
-    if (!confirm("Are you sure you want to delete this sales delivery?"))
-      return;
+  const filteredSalesDelivered = useMemo(() => {
+    if (!searchTerm) return salesDelivered;
 
-    try {
-      await purchaseReceiptAPI.delete(id);
-      await loadPurchaseReceipts();
-    } catch (err: unknown) {
-      setError("Failed to delete sales delivery");
-      if (import.meta.env.DEV) {
-        console.error(err);
-      }
+    return salesDelivered.filter((sd) =>
+      sd.salesDeliveredNo?.toLowerCase().includes(searchTerm.toLowerCase()),
+    );
+  }, [salesDelivered, searchTerm]);
+
+  const getStatusColor = (
+    status: string,
+  ): "default" | "primary" | "success" | "warning" | "error" | "secondary" => {
+    switch (status) {
+      case "Draft":
+        return "default";
+      case "Approved":
+        return "secondary";
+      case "Partial":
+        return "warning";
+      case "Complete":
+        return "primary";
+      case "Close":
+        return "success";
+      case "Cancelled":
+        return "error";
+      default:
+        return "default";
     }
-  };
-
-  const getStatusColor = (status: string) => {
-    const statusMap: {
-      [key: string]: "default" | "primary" | "success" | "warning" | "error";
-    } = {
-      Draft: "default",
-      Pending: "warning",
-      Received: "success",
-      Completed: "success",
-      Cancelled: "error",
-    };
-    return statusMap[status] || "default";
   };
 
   return (
     <Container maxWidth="lg" sx={{ mt: 4, mb: 4 }}>
       <Paper sx={{ p: 3 }}>
+        {/* Header */}
         <Toolbar
+          disableGutters
           sx={{
-            pl: 0,
-            pr: 0,
-            mb: 2,
-            gap: 2,
+            mb: 3,
+            display: "flex",
             flexDirection: { xs: "column", sm: "row" },
-            alignItems: { xs: "stretch", sm: "center" },
+            gap: 2,
           }}
         >
-          <Box sx={{ flex: { sm: 1 } }}>
-            <Typography variant="h4" component="h1">
-              Sales Delivered
-            </Typography>
+          <Box sx={{ flex: 1 }}>
+            <Typography variant="h4">Sales Delivered</Typography>
             <Typography variant="body2" color="text.secondary">
-              Manage goods delivered for customer
+              List & manage sales delivered
             </Typography>
           </Box>
-          <Button
-            variant="contained"
-            startIcon={<AddIcon />}
-            onClick={() => alert("Create Delivery feature coming soon!")}
-            sx={{ width: { xs: "100%", sm: "auto" } }}
-          >
-            Create New Delivery
-          </Button>
+
+          {!isMobile && (
+            <Button
+              variant="contained"
+              startIcon={<AddIcon />}
+              fullWidth={isMobile}
+              onClick={() => navigate("/sales-delivered/create")}
+              sx={{ width: { xs: "100%", sm: "auto" } }}
+            >
+              Create New Delivery
+            </Button>
+          )}
         </Toolbar>
 
+        {/* Alerts */}
         {error && (
-          <Alert severity="error" sx={{ mt: 2, mb: 2 }}>
+          <Alert severity="error" sx={{ mb: 2 }} onClose={() => setError("")}>
             {error}
           </Alert>
         )}
 
-        <Box sx={{ mt: 3, mb: 3 }}>
+        {success && (
+          <Alert
+            severity="success"
+            sx={{ mb: 2 }}
+            onClose={() => setSuccess("")}
+          >
+            {success}
+          </Alert>
+        )}
+
+        {/* Filter */}
+        {isMobile ? (
+          <Accordion sx={{ mb: 2 }}>
+            <AccordionSummary expandIcon={<ExpandMoreIcon />}>
+              <Typography fontWeight={600}>Filter</Typography>
+            </AccordionSummary>
+
+            <AccordionDetails>
+              <Stack spacing={2}>
+                {/* Customer */}
+                <Autocomplete
+                  options={customers}
+                  value={selectedCustomer}
+                  onChange={(_, value) => setSelectedCustomer(value)}
+                  getOptionLabel={(option) => option.customerName}
+                  renderInput={(params) => (
+                    <TextField {...params} label="Customer" size="small" />
+                  )}
+                />
+
+                {/* Date From */}
+                <TextField
+                  type="date"
+                  label="Delivery Date From"
+                  size="small"
+                  slotProps={{ inputLabel: { shrink: true } }}
+                  value={
+                    deliveryDateFrom
+                      ? deliveryDateFrom.toISOString().split("T")[0]
+                      : ""
+                  }
+                  onChange={(e) =>
+                    setDeliveryDateFrom(
+                      e.target.value ? new Date(e.target.value) : null,
+                    )
+                  }
+                />
+
+                {/* Date To */}
+                <TextField
+                  type="date"
+                  label="Delivery Date To"
+                  size="small"
+                  slotProps={{ inputLabel: { shrink: true } }}
+                  value={
+                    deliveryDateTo
+                      ? deliveryDateTo.toISOString().split("T")[0]
+                      : ""
+                  }
+                  onChange={(e) =>
+                    setDeliveryDateTo(
+                      e.target.value ? new Date(e.target.value) : null,
+                    )
+                  }
+                />
+
+                {/* Page Size */}
+                <TextField
+                  select
+                  label="Page Size"
+                  value={pageSize}
+                  onChange={(e) => setPageSize(Number(e.target.value))}
+                  size="small"
+                >
+                  {[10, 25, 50, 100].map((option) => (
+                    <MenuItem key={option} value={option}>
+                      {option}
+                    </MenuItem>
+                  ))}
+                </TextField>
+
+                <Button variant="contained" onClick={handleSearch}>
+                  Apply Filter
+                </Button>
+              </Stack>
+            </AccordionDetails>
+          </Accordion>
+        ) : (
+          <Box
+            sx={{
+              display: "grid",
+              gridTemplateColumns: { xs: "1fr", md: "repeat(4, 1fr)" },
+              gap: 2,
+              mb: 3,
+            }}
+          >
+            {/* Customer */}
+            <Autocomplete
+              options={customers}
+              value={selectedCustomer}
+              onChange={(_, value) => setSelectedCustomer(value)}
+              getOptionLabel={(option) => option.customerName}
+              renderInput={(params) => (
+                <TextField {...params} label="Customer" size="small" />
+              )}
+            />
+
+            {/* Date From */}
+            <TextField
+              type="date"
+              label="Delivery Date From"
+              size="small"
+              slotProps={{ inputLabel: { shrink: true } }}
+              value={
+                deliveryDateFrom
+                  ? deliveryDateFrom.toISOString().split("T")[0]
+                  : ""
+              }
+              onChange={(e) =>
+                setDeliveryDateFrom(
+                  e.target.value ? new Date(e.target.value) : null,
+                )
+              }
+            />
+
+            {/* Date To */}
+            <TextField
+              type="date"
+              label="Delivery Date To"
+              size="small"
+              slotProps={{ inputLabel: { shrink: true } }}
+              value={
+                deliveryDateTo ? deliveryDateTo.toISOString().split("T")[0] : ""
+              }
+              onChange={(e) =>
+                setDeliveryDateTo(
+                  e.target.value ? new Date(e.target.value) : null,
+                )
+              }
+            />
+
+            {/* Page Size */}
+            <TextField
+              select
+              label="Page Size"
+              value={pageSize}
+              onChange={(e) => setPageSize(Number(e.target.value))}
+              size="small"
+            >
+              {[10, 25, 50, 100].map((option) => (
+                <MenuItem key={option} value={option}>
+                  {option}
+                </MenuItem>
+              ))}
+            </TextField>
+          </Box>
+        )}
+
+        <Stack direction={isMobile ? "column" : "row"} spacing={2}>
+          {/* Search */}
           <TextField
             fullWidth
-            placeholder="Search by delivery number, customer, or invoice number..."
+            placeholder="Search transaction number..."
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
-            InputProps={{
-              startAdornment: (
-                <SearchIcon sx={{ mr: 1, color: "action.active" }} />
-              ),
+            sx={{ mb: 3 }}
+            slotProps={{
+              input: {
+                startAdornment: (
+                  <InputAdornment position="start">
+                    <SearchIcon color="action" />
+                  </InputAdornment>
+                ),
+              },
             }}
           />
-        </Box>
+          <Button variant="contained" onClick={handleSearch}>
+            Search
+          </Button>
 
+          <Button
+            variant="outlined"
+            onClick={() => {
+              setSearchTerm("");
+              setSelectedCustomer(null);
+              setDeliveryDateFrom(null);
+              setDeliveryDateTo(null);
+            }}
+          >
+            Clear
+          </Button>
+        </Stack>
+
+        {/* Loading */}
         {loading ? (
           <Box
             sx={{
+              minHeight: 200,
               display: "flex",
               justifyContent: "center",
               alignItems: "center",
-              minHeight: 200,
             }}
           >
             <Stack alignItems="center" spacing={2}>
               <CircularProgress />
-              <Typography>Loading sales deliveries...</Typography>
+              <Typography>Loading Sales deliveries...</Typography>
             </Stack>
           </Box>
         ) : (
           <>
-            {/* Desktop Table View */}
-            <TableContainer sx={{ display: { xs: "none", md: "block" } }}>
-              <Table>
-                <TableHead>
-                  <TableRow>
-                    <TableCell>Delivery No.</TableCell>
-                    <TableCell>Customer</TableCell>
-                    <TableCell>Invoice No.</TableCell>
-                    <TableCell>Location</TableCell>
-                    <TableCell>Status</TableCell>
-                    <TableCell align="right">Actions</TableCell>
-                  </TableRow>
-                </TableHead>
-                <TableBody>
-                  {filteredReceipts.length === 0 ? (
+            {/* DESKTOP TABLE */}
+            {!isMobile && (
+              <TableContainer>
+                <Table>
+                  <TableHead>
                     <TableRow>
-                      <TableCell colSpan={6} align="center">
-                        <Typography color="text.secondary" sx={{ py: 3 }}>
-                          No sales deliveries found
-                        </Typography>
-                      </TableCell>
+                      <TableCell>DO Number</TableCell>
+                      <TableCell>Customer</TableCell>
+                      <TableCell>Delivery Date</TableCell>
+                      <TableCell align="right">Total</TableCell>
+                      <TableCell>Status</TableCell>
+                      <TableCell align="right">Actions</TableCell>
                     </TableRow>
-                  ) : (
-                    filteredReceipts.map((receipt) => (
-                      <TableRow key={receipt.purchaseReceiptID} hover>
-                        <TableCell>
+                  </TableHead>
+
+                  <TableBody>
+                    {filteredSalesDelivered.length === 0 ? (
+                      <TableRow>
+                        <TableCell colSpan={7} align="center">
+                          No sales deliveries found
+                        </TableCell>
+                      </TableRow>
+                    ) : (
+                      filteredSalesDelivered.map((pr) => (
+                        <TableRow key={pr.salesDeliveredID} hover>
+                          <TableCell>{pr.salesDeliveredNo}</TableCell>
+                          <TableCell>{pr.customerName}</TableCell>
+                          <TableCell>
+                            {new Date(pr.deliveredDate).toLocaleDateString(
+                              "id-ID",
+                              {
+                                year: "numeric",
+                                month: "short",
+                                day: "numeric",
+                              },
+                            )}
+                          </TableCell>
+                          <TableCell align="right">
+                            Rp {pr.totalAmount.toLocaleString("id-ID")}
+                          </TableCell>
+                          <TableCell>
+                            <Chip
+                              size="small"
+                              label={pr.status}
+                              color={getStatusColor(pr.status)}
+                            />
+                          </TableCell>
+                          <TableCell align="right">
+                            <IconButton
+                              color="primary"
+                              onClick={() =>
+                                navigate(
+                                  `/sales-delivered/${pr.salesDeliveredID}`,
+                                )
+                              }
+                            >
+                              <Visibility />
+                            </IconButton>
+                          </TableCell>
+                        </TableRow>
+                      ))
+                    )}
+                  </TableBody>
+                </Table>
+
+                <Box sx={{ display: "flex", justifyContent: "center", mt: 3 }}>
+                  <Pagination
+                    count={Math.ceil(totalCount / appliedPageSize)}
+                    page={page}
+                    onChange={(_, value) => {
+                      setSearchParams({
+                        ...Object.fromEntries(searchParams.entries()),
+                        page: value.toString(),
+                        pageSize: appliedPageSize.toString(),
+                      });
+                      setPage(value);
+                      loadSalesDelivered();
+                    }}
+                    color="primary"
+                  />
+                </Box>
+              </TableContainer>
+            )}
+
+            {/* MOBILE CARDS */}
+            {isMobile && (
+              <>
+                {filteredSalesDelivered.length === 0 ? (
+                  <Typography
+                    variant="body2"
+                    color="text.secondary"
+                    sx={{
+                      mt: 3,
+                      textAlign: "center",
+                    }}
+                  >
+                    No sales deliveries found
+                  </Typography>
+                ) : (
+                  <Stack spacing={2} sx={{ mt: 2 }}>
+                    {filteredSalesDelivered.map((pr) => (
+                      <Card
+                        key={pr.salesDeliveredID}
+                        sx={{
+                          borderRadius: 3,
+                          boxShadow: 2,
+                        }}
+                      >
+                        <CardContent>
                           <Box
                             sx={{
                               display: "flex",
-                              alignItems: "center",
-                              gap: 1,
+                              justifyContent: "space-between",
+                              mb: 1,
                             }}
                           >
-                            <ReceiptIcon fontSize="small" color="action" />
-                            <Typography variant="body2" fontWeight="medium">
-                              {receipt.purchaseReceiptNo}
+                            <Typography fontWeight={600}>
+                              {pr.salesDeliveredNo}
                             </Typography>
+                            <Chip
+                              size="small"
+                              label={pr.status}
+                              color={getStatusColor(pr.status)}
+                            />
                           </Box>
-                        </TableCell>
-                        <TableCell>
-                          {receipt.supplier?.supplierName || "N/A"}
-                        </TableCell>
-                        <TableCell>{receipt.deliveryOrderNo || "-"}</TableCell>
-                        <TableCell>
-                          {receipt.location?.locationName || "N/A"}
-                        </TableCell>
-                        <TableCell>
-                          <Chip
-                            label={receipt.status}
-                            color={getStatusColor(receipt.status)}
-                            size="small"
-                          />
-                        </TableCell>
-                        <TableCell align="right">
-                          <IconButton
-                            color="primary"
-                            onClick={() => alert("Edit feature coming soon!")}
-                            size="small"
-                          >
-                            <EditIcon />
-                          </IconButton>
-                          <IconButton
-                            color="error"
-                            onClick={() =>
-                              receipt.purchaseReceiptID &&
-                              handleDelete(receipt.purchaseReceiptID)
-                            }
-                            size="small"
-                          >
-                            <DeleteIcon />
-                          </IconButton>
-                        </TableCell>
-                      </TableRow>
-                    ))
-                  )}
-                </TableBody>
-              </Table>
-            </TableContainer>
 
-            {/* Mobile Card View */}
-            <Box sx={{ display: { xs: "block", md: "none" } }}>
-              {filteredReceipts.length === 0 ? (
-                <Typography
-                  color="text.secondary"
-                  align="center"
-                  sx={{ py: 3 }}
-                >
-                  No purchase receipts found
-                </Typography>
-              ) : (
-                <Stack spacing={2}>
-                  {filteredReceipts.map((receipt) => (
-                    <Card key={receipt.purchaseReceiptID} variant="outlined">
-                      <CardContent>
-                        <Box
-                          sx={{
-                            display: "flex",
-                            justifyContent: "space-between",
-                            mb: 2,
-                          }}
-                        >
-                          <Box>
-                            <Typography
-                              variant="caption"
-                              color="text.secondary"
+                          <Typography variant="body2" color="text.secondary">
+                            {pr.customerName}
+                          </Typography>
+
+                          <Typography variant="body2" color="text.secondary">
+                            {new Date(pr.deliveredDate).toLocaleDateString(
+                              "id-ID",
+                              {
+                                year: "numeric",
+                                month: "short",
+                                day: "numeric",
+                              },
+                            )}
+                          </Typography>
+
+                          <Typography
+                            variant="h6"
+                            color="primary"
+                            sx={{ my: 1 }}
+                          >
+                            Rp {pr.totalAmount.toLocaleString("id-ID")}
+                          </Typography>
+
+                          <Stack direction="row" spacing={1}>
+                            <Button
+                              fullWidth
+                              color="primary"
+                              variant="outlined"
+                              startIcon={<Visibility />}
+                              onClick={() =>
+                                navigate(
+                                  `/sales-delivered/${pr.salesDeliveredID}`,
+                                )
+                              }
                             >
-                              {receipt.purchaseReceiptNo}
-                            </Typography>
-                            <Typography variant="h6">
-                              {receipt.supplier?.supplierName || "N/A"}
-                            </Typography>
-                          </Box>
-                          <Chip
-                            label={receipt.status}
-                            color={getStatusColor(receipt.status)}
-                            size="small"
-                          />
-                        </Box>
-                        <Typography
-                          variant="body2"
-                          color="text.secondary"
-                          sx={{ mb: 1 }}
-                        >
-                          Invoice: {receipt.deliveryOrderNo || "-"}
-                        </Typography>
-                        <Typography
-                          variant="body2"
-                          color="text.secondary"
-                          sx={{ mb: 2 }}
-                        >
-                          Location: {receipt.location?.locationName || "N/A"}
-                        </Typography>
-                        <Box sx={{ display: "flex", gap: 1 }}>
-                          <Button
-                            variant="outlined"
-                            size="small"
-                            startIcon={<EditIcon />}
-                            onClick={() => alert("Edit feature coming soon!")}
-                            fullWidth
-                          >
-                            Edit
-                          </Button>
-                          <Button
-                            variant="outlined"
-                            color="error"
-                            size="small"
-                            startIcon={<DeleteIcon />}
-                            onClick={() =>
-                              receipt.purchaseReceiptID &&
-                              handleDelete(receipt.purchaseReceiptID)
-                            }
-                            fullWidth
-                          >
-                            Delete
-                          </Button>
-                        </Box>
-                      </CardContent>
-                    </Card>
-                  ))}
-                </Stack>
-              )}
-            </Box>
+                              View Detail
+                            </Button>
+                          </Stack>
+                        </CardContent>
+                      </Card>
+                    ))}
+                  </Stack>
+                )}
+              </>
+            )}
           </>
+        )}
+
+        {isMobile && (
+          <Fab
+            color="primary"
+            sx={{
+              position: "fixed",
+              bottom: 20,
+              right: 20,
+            }}
+            onClick={() => navigate("/sales-delivered/create")}
+          >
+            <AddIcon />
+          </Fab>
         )}
       </Paper>
     </Container>
   );
 }
 
-export default PurchaseReceiptPage;
+export default SalesDeliveredList;

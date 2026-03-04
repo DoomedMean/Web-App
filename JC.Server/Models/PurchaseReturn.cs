@@ -29,13 +29,21 @@ public partial class PurchaseReturn
     [Unicode(false)]
     public string SupplierName { get; set; } = null!;
 
-    [StringLength(100)]
-    [Unicode(false)]
-    public string ReasonName { get; set; } = null!;
-
     [StringLength(255)]
     [Unicode(false)]
     public string? Description { get; set; }
+
+    [Column(TypeName = "decimal(3, 3)")]
+    public decimal? TaxAmountInPercent { get; set; }
+
+    [Column(TypeName = "decimal(18, 2)")]
+    public decimal? TaxAmount { get; set; }
+
+    [Column(TypeName = "decimal(18, 2)")]
+    public decimal? ShippingCost { get; set; }
+
+    [Column(TypeName = "decimal(18, 2)")]
+    public decimal? OtherCost { get; set; }
 
     [Column(TypeName = "decimal(18, 2)")]
     public decimal TotalAmount { get; set; }
@@ -75,12 +83,6 @@ public partial class PurchaseReturn
     [Unicode(false)]
     public string SupplierCode { get; set; } = null!;
 
-    public int ReasonID { get; set; }
-
-    [StringLength(10)]
-    [Unicode(false)]
-    public string ReasonCode { get; set; } = null!;
-
     [ForeignKey("LocationID")]
     [InverseProperty("PurchaseReturns")]
     public virtual Location Location { get; set; } = null!;
@@ -91,10 +93,6 @@ public partial class PurchaseReturn
 
     [InverseProperty("PurchaseReturn")]
     public virtual ICollection<PurchaseReturnDetail> PurchaseReturnDetails { get; set; } = new List<PurchaseReturnDetail>();
-
-    [ForeignKey("ReasonID")]
-    [InverseProperty("PurchaseReturns")]
-    public virtual Reason Reason { get; set; } = null!;
 
     [ForeignKey("SupplierID")]
     [InverseProperty("PurchaseReturns")]

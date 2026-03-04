@@ -54,7 +54,8 @@ namespace JC.Server.Modules.StockInformations
                 ProductID = data.ProductID,
                 ProductCode = data.Product?.ProductCode ?? string.Empty,
                 ProductName = data.Product?.ProductName ?? string.Empty,
-                Stock = data.Stock
+                Stock = data.Stock,
+                BaseUoM = data.Product?.BaseUom?.UomName ?? string.Empty
             };
         }
     }

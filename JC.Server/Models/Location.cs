@@ -42,13 +42,19 @@ public partial class Location
     public string UpdatedBy { get; set; } = null!;
 
     [InverseProperty("Location")]
+    public virtual ICollection<InvoiceCustomer> InvoiceCustomers { get; set; } = new List<InvoiceCustomer>();
+
+    [InverseProperty("Location")]
     public virtual ICollection<PurchaseReceipt> PurchaseReceipts { get; set; } = new List<PurchaseReceipt>();
 
     [InverseProperty("Location")]
     public virtual ICollection<PurchaseReturn> PurchaseReturns { get; set; } = new List<PurchaseReturn>();
 
     [InverseProperty("Location")]
-    public virtual ICollection<Sale> Sales { get; set; } = new List<Sale>();
+    public virtual ICollection<SalesDelivery> SalesDeliveries { get; set; } = new List<SalesDelivery>();
+
+    [InverseProperty("Location")]
+    public virtual ICollection<SalesOrder> SalesOrders { get; set; } = new List<SalesOrder>();
 
     [InverseProperty("Location")]
     public virtual ICollection<SalesReturn> SalesReturns { get; set; } = new List<SalesReturn>();

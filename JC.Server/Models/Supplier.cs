@@ -42,6 +42,9 @@ public partial class Supplier
     public string UpdatedBy { get; set; } = null!;
 
     [InverseProperty("Supplier")]
+    public virtual ICollection<InvoiceSupplier> InvoiceSuppliers { get; set; } = new List<InvoiceSupplier>();
+
+    [InverseProperty("Supplier")]
     public virtual ICollection<PurchaseOrder> PurchaseOrders { get; set; } = new List<PurchaseOrder>();
 
     [InverseProperty("Supplier")]
@@ -49,7 +52,4 @@ public partial class Supplier
 
     [InverseProperty("Supplier")]
     public virtual ICollection<PurchaseReturn> PurchaseReturns { get; set; } = new List<PurchaseReturn>();
-
-    [InverseProperty("Supplier")]
-    public virtual ICollection<SupplierInvoice> SupplierInvoices { get; set; } = new List<SupplierInvoice>();
 }

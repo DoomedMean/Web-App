@@ -53,7 +53,7 @@ function TransactionTypeMaster() {
   >([]);
   const [searchTerm, setSearchTerm] = useState("");
   const [statusFilter, setStatusFilter] = useState<"all" | "yes" | "no">("all");
-  const [sortField, setSortField] = useState<SortField>("transactionTypeCode");
+  const [sortField, setSortField] = useState<SortField>("transactionTypeName");
   const [sortDirection, setSortDirection] = useState<SortDirection>("asc");
   const [loading, setLoading] = useState(false);
   const [pageError, setPageError] = useState("");
@@ -261,7 +261,7 @@ function TransactionTypeMaster() {
         >
           <TextField
             fullWidth
-            placeholder="Search by code or name..."
+            placeholder="Search by name or code..."
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
             slotProps={{
@@ -345,6 +345,7 @@ function TransactionTypeMaster() {
                         Affect Stock
                       </TableSortLabel>
                     </TableCell>
+                    <TableCell>Description</TableCell>
                     {isAdmin && <TableCell align="right">Actions</TableCell>}
                   </TableRow>
                 </TableHead>
@@ -369,6 +370,7 @@ function TransactionTypeMaster() {
                             size="small"
                           />
                         </TableCell>
+                        <TableCell>{tt.description}</TableCell>
                         {isAdmin && (
                           <TableCell align="right">
                             <Tooltip title="Edit Transaction Type">

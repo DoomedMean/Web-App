@@ -21,6 +21,14 @@ public partial class PurchaseReturnDetail
     [Unicode(false)]
     public string UoMReturnName { get; set; } = null!;
 
+    [StringLength(50)]
+    [Unicode(false)]
+    public string ReturnTypeName { get; set; } = null!;
+
+    [StringLength(100)]
+    [Unicode(false)]
+    public string ReasonName { get; set; } = null!;
+
     [Column(TypeName = "decimal(18, 6)")]
     public decimal ConversionFactor { get; set; }
 
@@ -30,6 +38,9 @@ public partial class PurchaseReturnDetail
 
     [Column(TypeName = "decimal(18, 2)")]
     public decimal PricePerUoM { get; set; }
+
+    [Column(TypeName = "decimal(18, 2)")]
+    public decimal? PriceReturn { get; set; }
 
     [Key]
     public int PurchaseReturnDetailID { get; set; }
@@ -46,6 +57,18 @@ public partial class PurchaseReturnDetail
     [Unicode(false)]
     public string UoMReturnCode { get; set; } = null!;
 
+    public int ReturnTypeID { get; set; }
+
+    [StringLength(10)]
+    [Unicode(false)]
+    public string ReturnTypeCode { get; set; } = null!;
+
+    public int ReasonID { get; set; }
+
+    [StringLength(10)]
+    [Unicode(false)]
+    public string ReasonCode { get; set; } = null!;
+
     [ForeignKey("ProductID")]
     [InverseProperty("PurchaseReturnDetails")]
     public virtual Product Product { get; set; } = null!;
@@ -57,6 +80,14 @@ public partial class PurchaseReturnDetail
     [ForeignKey("PurchaseReturnDetailID")]
     [InverseProperty("PurchaseReturnDetail")]
     public virtual StockMovement PurchaseReturnDetailNavigation { get; set; } = null!;
+
+    [ForeignKey("ReasonID")]
+    [InverseProperty("PurchaseReturnDetails")]
+    public virtual Reason Reason { get; set; } = null!;
+
+    [ForeignKey("ReturnTypeID")]
+    [InverseProperty("PurchaseReturnDetails")]
+    public virtual ReturnType ReturnType { get; set; } = null!;
 
     [ForeignKey("UoMReturnID")]
     [InverseProperty("PurchaseReturnDetails")]

@@ -9,6 +9,7 @@ namespace JC.Server.Modules.StockInformations
         public string ProductCode { get; set; } = null!;
         public string ProductName { get; set; } = null!;
         public int Stock { get; set; }
+        public string BaseUoM { get; set; } = null!;
     }
 
     public class StockInformationFilterRequest

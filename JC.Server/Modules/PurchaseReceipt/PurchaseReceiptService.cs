@@ -117,7 +117,7 @@ namespace JC.Server.Modules.PurchaseReceipts
             // The SP will calculate it from the details JSON
             var entity = new PurchaseReceipt
             {
-                // PurchaseReceiptNo will be set by SP
+                // TransactionNo will be set by SP
                 PurchaseOrderID = dto.PurchaseOrderID,
                 PurchaseOrderNo = po.PurchaseOrderNo,
                 LocationID = dto.LocationID,

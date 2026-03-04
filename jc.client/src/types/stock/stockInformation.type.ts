@@ -6,6 +6,7 @@
   productCode: string;
   productName: string;
   stock: number;
+  baseUoM: string;
 }
 
 export interface StockInformationRequest {

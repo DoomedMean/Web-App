@@ -8,4 +8,5 @@ export * from './reason.api';
 export * from './role.api';
 export * from './supplier.api';
 export * from './transactionType.api';
-export * from './uom.api'; 
+export * from './uom.api';
+export * from './returnType.api';

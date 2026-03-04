@@ -17,9 +17,13 @@ public partial class StockAdjustment
     [Unicode(false)]
     public string StockAdjustmentNo { get; set; } = null!;
 
-    public int LocationID { get; set; }
+    [StringLength(100)]
+    [Unicode(false)]
+    public string LocationName { get; set; } = null!;
 
-    public int ReasonID { get; set; }
+    [StringLength(100)]
+    [Unicode(false)]
+    public string ReasonName { get; set; } = null!;
 
     [StringLength(255)]
     [Unicode(false)]
@@ -31,6 +35,18 @@ public partial class StockAdjustment
     [StringLength(50)]
     [Unicode(false)]
     public string CreatedBy { get; set; } = null!;
+
+    public int LocationID { get; set; }
+
+    [StringLength(10)]
+    [Unicode(false)]
+    public string LocationCode { get; set; } = null!;
+
+    public int ReasonID { get; set; }
+
+    [StringLength(10)]
+    [Unicode(false)]
+    public string ReasonCode { get; set; } = null!;
 
     [ForeignKey("LocationID")]
     [InverseProperty("StockAdjustments")]

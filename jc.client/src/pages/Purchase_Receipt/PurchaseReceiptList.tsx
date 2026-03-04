@@ -143,8 +143,8 @@ function PurchaseReceiptPage() {
       const data = await purchaseReceiptAPI.getPage(params);
       setPurchaseReceipts(data?.items ?? []);
       setTotalCount(data?.totalCount || 0);
-    } catch (err) {
-      setError("Failed to load purchase receipts. Please try again.");
+    } catch (err: any) {
+      setError(`ErrorID: ${err.response?.data?.traceId ?? ""}`);
       console.error(err);
     } finally {
       setLoading(false);
@@ -173,11 +173,11 @@ function PurchaseReceiptPage() {
         return "default";
       case "Approved":
         return "secondary";
-      case "PartiallyReceived":
+      case "Partial":
         return "warning";
-      case "FullyReceived":
+      case "Complete":
         return "primary";
-      case "Completed":
+      case "Close":
         return "success";
       case "Cancelled":
         return "error";

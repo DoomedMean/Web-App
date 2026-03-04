@@ -1,15 +1,23 @@
 import api from '../api';
-import type { SalesOrder } from '../../types/sales/index';
+import type { SalesOrder, SalesOrderRequest } from '../../types/sales/index';
+import type { PagedResult } from '../../types';
 
 // Sales Order API
 export const salesOrderAPI = {
   getAll: async (): Promise<SalesOrder[]> => {
-    const response = await api.get<SalesOrder[]>('/api/SalesOrder');
+    const response = await api.get<SalesOrder[]>('/api/SalesOrder/all-list');
     return response.data;
   },
   
   getById: async (id: number): Promise<SalesOrder> => {
     const response = await api.get<SalesOrder>(`/api/SalesOrder/${id}`);
+    return response.data;
+  },
+
+  getPage: async (request: SalesOrderRequest): Promise<PagedResult<SalesOrder>> => {
+      const response = await api.get<PagedResult<SalesOrder>>("/api/SalesOrder", {
+        params: request,
+      });
     return response.data;
   },
   
@@ -25,5 +33,10 @@ export const salesOrderAPI = {
   
   delete: async (id: number): Promise<void> => {
     await api.delete(`/api/SalesOrder/${id}`);
+  },
+
+  getAvailablesSOs: async (): Promise<SalesOrder[]> => {
+    const response = await api.get<SalesOrder[]>('/api/SalesOrder/available-sos');
+    return response.data;
   },
 };

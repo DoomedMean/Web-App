@@ -1,4 +1,4 @@
-import type { Supplier, Reason, Location } from '../master/index';
+import type { Supplier, Location } from '../master/index';
 
 export interface PurchaseReturn {
   purchaseReturnID?: number;
@@ -14,12 +14,14 @@ export interface PurchaseReturn {
   returnDate: string;
   totalAmount: number;
   status: string;
-  reasonID: number;
-  description?: string;
+  description?: string | null;
   location?: Location;
   supplier?: Supplier;
-  reason?: Reason;
   details?: PurchaseReturnDetail[];
+  taxAmount: number;
+  taxAmountInPercent: number;
+  shippingCost?: number;
+  otherCost?: number;
 }
 
 export interface PurchaseReturnDetail {
@@ -34,6 +36,12 @@ export interface PurchaseReturnDetail {
   qtyReturn: number;
   pricePerUom: number;
   totalPrice: number;
+  returnTypeID: number;
+  returnTypeCode?: string;
+  returnTypeName?: string;
+  reasonID?: number;
+  reasonCode?: string;
+  reasonName?: string;
 }
 
 export interface PurchaseReturnForm {
@@ -45,6 +53,11 @@ export interface PurchaseReturnForm {
   returnDate: string,
   status: string,
   details: PurchaseReturnDetailForm[];
+  taxAmount: number;
+  taxAmountInPercent: number;
+  description?: string | null;
+  shippingCost?: number;
+  otherCost?: number;
 };
 
 export interface PurchaseReturnDetailForm {
@@ -52,6 +65,8 @@ export interface PurchaseReturnDetailForm {
   uomReturnID: number;
   qtyReturn: number;
   pricePerUom: number;
+  returnTypeID: number;
+  reasonID?: number;
 };
 
 export interface PurchaseReturnRequest {

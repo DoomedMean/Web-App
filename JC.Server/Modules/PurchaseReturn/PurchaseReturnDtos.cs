@@ -12,14 +12,15 @@ namespace JC.Server.Modules.PurchaseReturns
         public int SupplierID { get; set; }
         public string SupplierCode { get; set; } = null!;
         public string SupplierName { get; set; } = null!;
-        public int ReasonID { get; set; }
-        public string ReasonCode { get; set; } = null!;
-        public string ReasonName { get; set; } = null!;
         public string? Description { get; set; }
         public DateTime ReturnDate { get; set; }
         public decimal TotalAmount { get; set; }
         public string Status { get; set; } = null!;
         public List<PurchaseReturnDetailDto> Details { get; set; } = new List<PurchaseReturnDetailDto>();
+        public decimal? TaxAmount { get; set; }
+        public decimal? TaxAmountInPercent { get; set; }
+        public decimal? ShippingCost { get; set; }
+        public decimal? OtherCost { get; set; }
     }
 
     public class PurchaseReturnDetailDto
@@ -35,6 +36,9 @@ namespace JC.Server.Modules.PurchaseReturns
         public int QtyReturn { get; set; }
         public decimal PricePerUoM { get; set; }
         public decimal SubTotal { get; set; }
+        public int ReasonID { get; set; }
+        public string ReasonCode { get; set; } = null!;
+        public string ReasonName { get; set; } = null!;
     }
 
     public class CreatePurchaseReturnDto
@@ -42,10 +46,14 @@ namespace JC.Server.Modules.PurchaseReturns
         public int PurchaseReceiptID { get; set; }
         public int SupplierID { get; set; }
         public int LocationID { get; set; }
-        public int ReasonID { get; set; }
         public DateTime ReturnDate { get; set; }
         public string Status { get; set; } = "Draft";
         public List<CreatePurchaseReturnDetailDto> Details { get; set; } = new List<CreatePurchaseReturnDetailDto>();
+        public decimal? TaxAmount { get; set; }
+        public decimal? TaxAmountInPercent { get; set; }
+        public decimal? ShippingCost { get; set; }
+        public decimal? OtherCost { get; set; }
+
     }
 
     public class CreatePurchaseReturnDetailDto
@@ -54,6 +62,8 @@ namespace JC.Server.Modules.PurchaseReturns
         public int UomReturnID { get; set; }
         public int QtyReturn { get; set; }
         public decimal PricePerUoM { get; set; }
+        public int ReturnTypeID { get; set; }
+        public int ReasonID { get; set; }
     }
 
     public class PurchaseReturnFilterRequest
@@ -78,6 +88,10 @@ namespace JC.Server.Modules.PurchaseReturns
         public DateTime ReturnDate { get; set; }
         public string Status { get; set; } = null!;
         public List<UpdatePurchaseReturnDetailDto> Details { get; set; } = new List<UpdatePurchaseReturnDetailDto   >();
+        public decimal? TaxAmount { get; set; }
+        public decimal? TaxAmountInPercent { get; set; }
+        public decimal? ShippingCost { get; set; }
+        public decimal? OtherCost { get; set; }
     }
 
     public class UpdatePurchaseReturnDetailDto
@@ -87,5 +101,7 @@ namespace JC.Server.Modules.PurchaseReturns
         public int UomReturnID { get; set; }
         public int QtyReturn { get; set; }
         public decimal PricePerUoM { get; set; }
+        public int ReturnTypeID { get; set; }
+        public int ReasonID { get; set; }
     }
 }

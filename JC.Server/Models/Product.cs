@@ -54,6 +54,12 @@ public partial class Product
     public virtual Category Category { get; set; } = null!;
 
     [InverseProperty("Product")]
+    public virtual ICollection<InvoiceCustomerDetail> InvoiceCustomerDetails { get; set; } = new List<InvoiceCustomerDetail>();
+
+    [InverseProperty("Product")]
+    public virtual ICollection<InvoiceSupplierDetail> InvoiceSupplierDetails { get; set; } = new List<InvoiceSupplierDetail>();
+
+    [InverseProperty("Product")]
     public virtual ICollection<ProductUoM> ProductUoMs { get; set; } = new List<ProductUoM>();
 
     [InverseProperty("Product")]
@@ -66,7 +72,10 @@ public partial class Product
     public virtual ICollection<PurchaseReturnDetail> PurchaseReturnDetails { get; set; } = new List<PurchaseReturnDetail>();
 
     [InverseProperty("Product")]
-    public virtual ICollection<SalesDetail> SalesDetails { get; set; } = new List<SalesDetail>();
+    public virtual ICollection<SalesDeliveryDetail> SalesDeliveryDetails { get; set; } = new List<SalesDeliveryDetail>();
+
+    [InverseProperty("Product")]
+    public virtual ICollection<SalesOrderDetail> SalesOrderDetails { get; set; } = new List<SalesOrderDetail>();
 
     [InverseProperty("Product")]
     public virtual ICollection<SalesReturnDetail> SalesReturnDetails { get; set; } = new List<SalesReturnDetail>();
@@ -76,7 +85,4 @@ public partial class Product
 
     [InverseProperty("Product")]
     public virtual ICollection<StockMovement> StockMovements { get; set; } = new List<StockMovement>();
-
-    [InverseProperty("Product")]
-    public virtual ICollection<SupplierInvoiceDetail> SupplierInvoiceDetails { get; set; } = new List<SupplierInvoiceDetail>();
 }

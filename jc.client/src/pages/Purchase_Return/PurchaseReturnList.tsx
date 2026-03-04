@@ -141,8 +141,8 @@ function PurchaseReturnPage() {
       const data = await purchaseReturnAPI.getPage(params);
       setPurchaseReturns(data?.items ?? []);
       setTotalCount(data?.totalCount || 0);
-    } catch (err) {
-      setError("Failed to load purchase returns. Please try again.");
+    } catch (err: any) {
+      setError(`ErrorID: ${err.response?.data?.traceId ?? ""}`);
       console.error(err);
     } finally {
       setLoading(false);
@@ -169,11 +169,11 @@ function PurchaseReturnPage() {
         return "default";
       case "Approved":
         return "secondary";
-      case "PartiallyReceived":
+      case "Partial":
         return "warning";
-      case "FullyReceived":
+      case "Complete":
         return "primary";
-      case "Completed":
+      case "Close":
         return "success";
       case "Cancelled":
         return "error";

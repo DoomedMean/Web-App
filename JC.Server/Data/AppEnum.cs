@@ -6,9 +6,9 @@
         {
             Draft,
             Approved,
-            PartiallyReceived,
-            FullyReceived,
-            Completed,
+            Partial,
+            Complete,
+            Close,
             Cancelled
         }
 

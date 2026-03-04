@@ -16,7 +16,7 @@ namespace JC.Server.Modules.StockInformations
 
         public async Task<IEnumerable<ProductStock>> GetAllAsync()
         {
-            var query = await _context.ProductStocks.Include(a => a.Product).Include(a => a.Location).ToListAsync();
+            var query = await _context.ProductStocks.AsNoTracking().Include(a => a.Product).Include(a => a.Location).ToListAsync();
             return query;
         }
 
@@ -24,9 +24,11 @@ namespace JC.Server.Modules.StockInformations
             int page, int pageSize, string? searchTerm, int locationID = 1
             )
         {
-            var query = _context.ProductStocks
+            var query = _context.ProductStocks.AsNoTracking()
                                     .Include(a => a.Location)
                                     .Include(a => a.Product)
+                                    .Include(a => a.Product)
+                                        .ThenInclude(a => a.BaseUom)
                                     .Where(q => q.LocationID == locationID)
                                     .AsQueryable();
 

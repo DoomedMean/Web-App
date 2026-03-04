@@ -17,13 +17,17 @@ import {
   useMediaQuery,
 } from "@mui/material";
 
-import { locationAPI } from "../../services/master/api";
+import {
+  locationAPI,
+  returnTypeAPI,
+  reasonAPI,
+} from "../../services/master/api";
 import {
   purchaseReceiptAPI,
   purchaseReturnAPI,
 } from "../../services/purchase/api";
 
-import type { Location } from "../../types/master";
+import type { Location, Reason, ReturnType } from "../../types/master";
 import type {
   PurchaseReceipt,
   PurchaseReturn,
@@ -48,6 +52,8 @@ export default function PurchaseReturnForm({ mode, purchaseReturn }: Props) {
     [],
   );
   const [locations, setLocations] = useState<Location[]>([]);
+  const [reasons, setReasons] = useState<Reason[]>([]);
+  const [returnTypes, setReturnTypes] = useState<ReturnType[]>([]);
   const [openSuccess, setOpenSuccess] = useState(false);
 
   const [form, setForm] = useState<PurchaseReturnForm>({
@@ -59,6 +65,10 @@ export default function PurchaseReturnForm({ mode, purchaseReturn }: Props) {
     returnDate: new Date().toISOString().split("T")[0],
     status: "Approved",
     details: [],
+    taxAmount: 0,
+    taxAmountInPercent: 0,
+    shippingCost: 0,
+    otherCost: 0,
   });
 
   /* ================= LOAD DATA ================= */
@@ -67,6 +77,8 @@ export default function PurchaseReturnForm({ mode, purchaseReturn }: Props) {
     if (isNew) {
       purchaseReceiptAPI.getAvailablesGRNs().then(setPurchaseReceipts);
       locationAPI.getAll().then(setLocations);
+      returnTypeAPI.getAll().then(setReturnTypes);
+      reasonAPI.getAll().then(setReasons);
     }
   }, []);
 
@@ -80,12 +92,18 @@ export default function PurchaseReturnForm({ mode, purchaseReturn }: Props) {
         locationID: purchaseReturn.locationID,
         returnDate: purchaseReturn.returnDate,
         status: purchaseReturn.status,
+        description: purchaseReturn.description || null,
+        taxAmount: purchaseReturn.taxAmount,
+        taxAmountInPercent: purchaseReturn.taxAmountInPercent,
+        shippingCost: purchaseReturn.shippingCost,
         details:
           purchaseReturn.details?.map((d) => ({
             productID: d.productID,
             uomReturnID: d.uomReturnID,
             qtyReturn: d.qtyReturn,
             pricePerUom: d.pricePerUom,
+            returnTypeID: d.returnTypeID,
+            reasonID: d.reasonID,
           })) || [],
       });
     }
@@ -121,10 +139,14 @@ export default function PurchaseReturnForm({ mode, purchaseReturn }: Props) {
 
   const totalAmount = useMemo(() => {
     return form?.details?.reduce(
-      (sum, i) => sum + (i.qtyReturn || 0) * (i.pricePerUom || 0),
+      (sum, i) =>
+        sum +
+        (i.qtyReturn || 0) * (i.pricePerUom || 0) +
+        (form.shippingCost || 0) +
+        (form.taxAmount || 0),
       0,
     );
-  }, [form?.details]);
+  }, [form?.details, form.shippingCost, form.taxAmount]);
 
   /* ================= CRUD ================= */
 
@@ -145,9 +167,39 @@ export default function PurchaseReturnForm({ mode, purchaseReturn }: Props) {
         allowDismiss: false,
       });
 
+    for (const detail of form.details) {
+      if (detail.productID > 0 && detail.qtyReturn > 0) {
+        if (detail.reasonID === undefined || detail.reasonID === null) {
+          return showNotification({
+            title: "Validation",
+            message: "Reason required",
+            type: "error",
+            allowDismiss: false,
+          });
+        }
+        if (detail.returnTypeID === undefined || detail.returnTypeID === null) {
+          return showNotification({
+            title: "Validation",
+            message: "Return Type required",
+            type: "error",
+            allowDismiss: false,
+          });
+        }
+      }
+    }
+
     let cleandetail = form.details.filter(
       (u) => u.productID > 0 && u.qtyReturn > 0,
     );
+
+    if (cleandetail.length === 0) {
+      return showNotification({
+        title: "Validation",
+        message: "At least 1 item with qty return > 0 is required",
+        type: "error",
+        allowDismiss: false,
+      });
+    }
 
     const payload = {
       ...form,
@@ -244,6 +296,7 @@ export default function PurchaseReturnForm({ mode, purchaseReturn }: Props) {
                           uomReturnID: d.uomReceiptID,
                           qtyReturn: 0,
                           pricePerUom: d.pricePerUom,
+                          returnTypeID: 0,
                         })) || [],
                     });
                   }}
@@ -291,6 +344,87 @@ export default function PurchaseReturnForm({ mode, purchaseReturn }: Props) {
                   }}
                   disabled={!isNew}
                 />
+
+                <TextField
+                  label="Tax Amount"
+                  type="text"
+                  inputMode="numeric"
+                  slotProps={{
+                    htmlInput: {
+                      maxLength: 18,
+                    },
+                  }}
+                  fullWidth
+                  value={form.taxAmount}
+                  disabled={isView}
+                  onKeyDown={(e) => {
+                    if (["e", "E", "+", "-", ","].includes(e.key)) {
+                      e.preventDefault();
+                    }
+                  }}
+                  onChange={(e) => {
+                    const value = e.target.value.replace(/[^\d.]/g, "");
+                    if ((value.match(/\./g) || []).length > 1) return;
+                    setForm({
+                      ...form,
+                      taxAmount: value === "" ? 0 : Number(value),
+                    });
+                  }}
+                />
+
+                <TextField
+                  label="Shipping Cost"
+                  type="text"
+                  inputMode="numeric"
+                  slotProps={{
+                    htmlInput: {
+                      maxLength: 18,
+                    },
+                  }}
+                  fullWidth
+                  value={form.shippingCost}
+                  disabled={isView}
+                  onKeyDown={(e) => {
+                    if (["e", "E", "+", "-", ","].includes(e.key)) {
+                      e.preventDefault();
+                    }
+                  }}
+                  onChange={(e) => {
+                    const value = e.target.value.replace(/[^\d.]/g, "");
+                    if ((value.match(/\./g) || []).length > 1) return;
+                    setForm({
+                      ...form,
+                      shippingCost: value === "" ? 0 : Number(value),
+                    });
+                  }}
+                />
+
+                <TextField
+                  label="Other Cost"
+                  type="text"
+                  inputMode="numeric"
+                  slotProps={{
+                    htmlInput: {
+                      maxLength: 18,
+                    },
+                  }}
+                  fullWidth
+                  value={form.otherCost}
+                  disabled={isView}
+                  onKeyDown={(e) => {
+                    if (["e", "E", "+", "-", ","].includes(e.key)) {
+                      e.preventDefault();
+                    }
+                  }}
+                  onChange={(e) => {
+                    const value = e.target.value.replace(/[^\d.]/g, "");
+                    if ((value.match(/\./g) || []).length > 1) return;
+                    setForm({
+                      ...form,
+                      otherCost: value === "" ? 0 : Number(value),
+                    });
+                  }}
+                />
               </>
             )}
           </Stack>
@@ -313,6 +447,53 @@ export default function PurchaseReturnForm({ mode, purchaseReturn }: Props) {
                       label="Item"
                       value={lookup?.productName || ""}
                       disabled
+                      sx={{ flex: 3 }}
+                    />
+
+                    <Autocomplete
+                      options={reasons}
+                      getOptionLabel={(o: Reason) => o.reasonName || ""}
+                      value={
+                        reasons.find((r) => r.reasonID === detail.reasonID) ||
+                        null
+                      }
+                      onChange={(_, v) => {
+                        if (!v) return;
+                        setForm({
+                          ...form,
+                          details: form.details.map((d, idx) =>
+                            idx === i ? { ...d, reasonID: v.reasonID! } : d,
+                          ),
+                        });
+                      }}
+                      renderInput={(p) => <TextField {...p} label="Reason" />}
+                      disabled={!isNew}
+                      sx={{ flex: 2 }}
+                    />
+
+                    <Autocomplete
+                      options={returnTypes}
+                      getOptionLabel={(o: ReturnType) => o.returnTypeName || ""}
+                      value={
+                        returnTypes.find(
+                          (r) => r.returnTypeID === detail.returnTypeID,
+                        ) || null
+                      }
+                      onChange={(_, v) => {
+                        if (!v) return;
+                        setForm({
+                          ...form,
+                          details: form.details.map((d, idx) =>
+                            idx === i
+                              ? { ...d, returnTypeID: v.returnTypeID! }
+                              : d,
+                          ),
+                        });
+                      }}
+                      renderInput={(p) => (
+                        <TextField {...p} label="Return Type" />
+                      )}
+                      disabled={!isNew}
                       sx={{ flex: 2 }}
                     />
 
@@ -364,7 +545,7 @@ export default function PurchaseReturnForm({ mode, purchaseReturn }: Props) {
                     />
 
                     <TextField
-                      label="Qty Return"
+                      label="Qty"
                       type="text"
                       inputMode="numeric"
                       slotProps={{

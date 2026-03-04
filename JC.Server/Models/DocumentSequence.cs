@@ -6,11 +6,10 @@ using Microsoft.EntityFrameworkCore;
 
 namespace JC.Server.Models;
 
-[PrimaryKey("DocumentType", "SequenceDate")]
+[PrimaryKey("SequenceDate", "DocumentTypeID")]
 [Table("DocumentSequence")]
 public partial class DocumentSequence
 {
-    [Key]
     [StringLength(10)]
     [Unicode(false)]
     public string DocumentType { get; set; } = null!;
@@ -26,7 +25,10 @@ public partial class DocumentSequence
     [Precision(3)]
     public DateTime UpdatedAt { get; set; }
 
-    [ForeignKey("DocumentType")]
+    [Key]
+    public int DocumentTypeID { get; set; }
+
+    [ForeignKey("DocumentTypeID")]
     [InverseProperty("DocumentSequences")]
     public virtual TransactionType DocumentTypeNavigation { get; set; } = null!;
 }

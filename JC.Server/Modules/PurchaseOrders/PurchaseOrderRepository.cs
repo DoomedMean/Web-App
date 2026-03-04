@@ -40,7 +40,7 @@ namespace JC.Server.Modules.PurchaseOrders
                 .Include(po => po.PurchaseOrderType)
                 .Include(po => po.PurchaseOrderDetails)
                     .ThenInclude(pod => pod.Product)
-                .OrderByDescending(po => po.CreatedAt)
+                .OrderByDescending(po => po.PurchaseOrderNo)
                 .AsQueryable();
 
             if (dateFrom.HasValue && dateTo.HasValue)
@@ -61,7 +61,7 @@ namespace JC.Server.Modules.PurchaseOrders
                 query = query.Where(po => po.PurchaseOrderTypeID == POTypeID);
             }
 
-            if (supplierID >= 0)
+            if (supplierID.GetValueOrDefault() > 0)
             {
                 query = query.Where(po => po.SupplierID == supplierID);
             }
@@ -146,7 +146,7 @@ namespace JC.Server.Modules.PurchaseOrders
             try
             {               
                 // Execute stored procedure with audit logging
-                // sp_CreatePurchaseOrder will:
+                // sp will:
                 // 1. Generate Transaction number
                 // 2. Log attempt to DocumentCreationAudit table (business audit)
                 // 3. Insert Master Table and details
@@ -203,7 +203,7 @@ namespace JC.Server.Modules.PurchaseOrders
                 // - Application log: Technical debugging (developers)
                 // - Audit table: Business compliance (auditors)
                 
-                throw;
+                throw new InvalidOperationException(ex.Message);
             }
         }
 
@@ -265,7 +265,7 @@ namespace JC.Server.Modules.PurchaseOrders
                                 .Include(a => a.PurchaseOrderDetails)
                                 .Where(a =>
                                 (a.Status == AppEnum.StatusDocument.Approved.ToString()
-                                    || a.Status == AppEnum.StatusDocument.PartiallyReceived.ToString())
+                                    || a.Status == AppEnum.StatusDocument.Partial.ToString())
                                 && a.PurchaseOrderDetails.Any(x => x.QtyReceipt < x.QtyOrder)
                                 )
                                 .ToListAsync();

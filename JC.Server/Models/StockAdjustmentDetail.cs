@@ -14,9 +14,23 @@ public partial class StockAdjustmentDetail
 
     public int StockAdjustmentID { get; set; }
 
-    public int ProductID { get; set; }
+    public int MovementID { get; set; }
+
+    [StringLength(150)]
+    [Unicode(false)]
+    public string ProductName { get; set; } = null!;
 
     public int QtyBase { get; set; }
+
+    public int ProductID { get; set; }
+
+    [StringLength(10)]
+    [Unicode(false)]
+    public string ProductCode { get; set; } = null!;
+
+    [ForeignKey("MovementID")]
+    [InverseProperty("StockAdjustmentDetails")]
+    public virtual StockMovement Movement { get; set; } = null!;
 
     [ForeignKey("ProductID")]
     [InverseProperty("StockAdjustmentDetails")]

@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useState } from "react";
-import { useNavigate } from "react-router-dom";
-import type { PurchaseOrder } from "../../types/purchase/index";
-import { purchaseOrderAPI } from "../../services/purchase/api";
-
+import { useNavigate, useSearchParams } from "react-router-dom";
+import type { SalesOrder, SalesOrderRequest } from "../../types/sales/index";
+import { customerAPI } from "../../services/master/api";
+import { salesOrderAPI } from "../../services/sales/api";
 import {
   Box,
   Container,
@@ -26,6 +26,13 @@ import {
   Stack,
   InputAdornment,
   useMediaQuery,
+  Autocomplete,
+  MenuItem,
+  Pagination,
+  Accordion,
+  AccordionSummary,
+  AccordionDetails,
+  Fab,
 } from "@mui/material";
 
 import {
@@ -33,75 +40,131 @@ import {
   Edit as EditIcon,
   Delete as DeleteIcon,
   Search as SearchIcon,
+  Visibility,
+  ExpandMore as ExpandMoreIcon,
 } from "@mui/icons-material";
 
 import { useTheme } from "@mui/material/styles";
 
-function PurchaseOrderPage() {
+function SalesOrderList() {
   const navigate = useNavigate();
   const theme = useTheme();
   const isMobile = useMediaQuery(theme.breakpoints.down("md"));
 
-  const [purchaseOrders, setPurchaseOrders] = useState<PurchaseOrder[]>([]);
-  const [searchTerm, setSearchTerm] = useState("");
+  const [searchParams, setSearchParams] = useSearchParams();
+
+  const [page, setPage] = useState(Number(searchParams.get("page") || 1));
+
+  const [pageSize, setPageSize] = useState(
+    Number(searchParams.get("pageSize") || 10),
+  );
+
+  const [searchTerm, setSearchTerm] = useState(
+    searchParams.get("search") || "",
+  );
+  const [appliedPageSize, setAppliedPageSize] = useState(pageSize);
+  const [totalCount, setTotalCount] = useState(0);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
+  const [customers, setCustomers] = useState<any[]>([]);
+  const [selectedCustomer, setSelectedCustomer] = useState<any | null>(null);
+  const [salesOrders, setSalesOrders] = useState<SalesOrder[]>([]);
+  const [orderDateFrom, setOrderDateFrom] = useState<Date | null>(
+    searchParams.get("orderDateFrom")
+      ? new Date(searchParams.get("orderDateFrom")!)
+      : null,
+  );
+  const [orderDateTo, setOrderDateTo] = useState<Date | null>(
+    searchParams.get("orderDateTo")
+      ? new Date(searchParams.get("orderDateTo")!)
+      : null,
+  );
 
   useEffect(() => {
-    loadPurchaseOrders();
+    const loadFilters = async () => {
+      try {
+        customerAPI.getAll().then(setCustomers);
+      } catch (err) {
+        console.error(err);
+      }
+    };
+
+    loadFilters();
   }, []);
 
-  const loadPurchaseOrders = async () => {
+  useEffect(() => {
+    loadSalesOrders();
+  }, [searchParams]);
+
+  const handleSearch = () => {
+    const params: any = {
+      page: 1,
+      pageSize,
+    };
+
+    if (searchTerm) params.search = searchTerm;
+    if (selectedCustomer) params.customerID = selectedCustomer.customerID;
+    if (orderDateFrom) params.orderDateFrom = orderDateFrom.toISOString();
+    if (orderDateTo) params.orderDateTo = orderDateTo.toISOString();
+
+    setAppliedPageSize(pageSize);
+    setPage(1);
+    setSearchParams(params);
+  };
+
+  const loadSalesOrders = async () => {
     setLoading(true);
     setError("");
     try {
-      const data = await purchaseOrderAPI.getAll();
-      setPurchaseOrders(data);
-    } catch (err) {
-      setError("Failed to load sales orders");
+      const params: SalesOrderRequest = {
+        page: Number(searchParams.get("page") || 1),
+        pageSize: Number(searchParams.get("pageSize") || 10),
+        searchTerm: searchParams.get("search"),
+        customerID: searchParams.get("customerID")
+          ? Number(searchParams.get("customerID"))
+          : null,
+        orderDateFrom: searchParams.get("orderDateFrom")
+          ? new Date(searchParams.get("orderDateFrom")!)
+          : null,
+        orderDateTo: searchParams.get("orderDateTo")
+          ? new Date(searchParams.get("orderDateTo")!)
+          : null,
+        status: null,
+      };
+
+      const data = await salesOrderAPI.getPage(params);
+      setSalesOrders(data?.items ?? []);
+      setTotalCount(data?.totalCount || 0);
+    } catch (err: any) {
+      setError(`ErrorID: ${err.response?.data?.traceId ?? ""}`);
       console.error(err);
     } finally {
       setLoading(false);
     }
   };
 
-  const filteredOrders = useMemo(() => {
-    if (!searchTerm) return purchaseOrders;
+  const filteredSalesOrders = useMemo(() => {
+    if (!searchTerm) return salesOrders;
 
-    return purchaseOrders.filter(
-      (po) =>
-        po.purchaseOrderNo.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        (po.supplier?.supplierName || po.supplierName || "")
-          .toLowerCase()
-          .includes(searchTerm.toLowerCase()),
+    return salesOrders.filter((so) =>
+      so.salesOrderNo?.toLowerCase().includes(searchTerm.toLowerCase()),
     );
-  }, [purchaseOrders, searchTerm]);
-
-  const handleDelete = async (id: number) => {
-    if (!window.confirm("Delete this sales order?")) return;
-
-    try {
-      await purchaseOrderAPI.delete(id);
-      setSuccess("Sales order deleted");
-      loadPurchaseOrders();
-    } catch (err) {
-      setError("Failed to delete sales order");
-      console.error(err);
-    }
-  };
+  }, [salesOrders, searchTerm]);
 
   const getStatusColor = (
     status: string,
-  ): "default" | "primary" | "success" | "warning" | "error" => {
+  ): "default" | "primary" | "success" | "warning" | "error" | "secondary" => {
     switch (status) {
       case "Draft":
         return "default";
-      case "Pending":
-        return "warning";
       case "Approved":
+        return "secondary";
+      case "Partial":
+        return "warning";
+      case "Complete":
         return "primary";
-      case "Completed":
+      case "Close":
         return "success";
       case "Cancelled":
         return "error";
@@ -126,18 +189,21 @@ function PurchaseOrderPage() {
           <Box sx={{ flex: 1 }}>
             <Typography variant="h4">Sales Orders</Typography>
             <Typography variant="body2" color="text.secondary">
-              List & manage Sales orders
+              List & manage sales orders
             </Typography>
           </Box>
 
-          <Button
-            variant="contained"
-            startIcon={<AddIcon />}
-            fullWidth={isMobile}
-            onClick={() => navigate("/sales-orders/create")}
-          >
-            Create New SO
-          </Button>
+          {!isMobile && (
+            <Button
+              variant="contained"
+              startIcon={<AddIcon />}
+              fullWidth={isMobile}
+              onClick={() => navigate("/sales-orders/create")}
+              sx={{ width: { xs: "100%", sm: "auto" } }}
+            >
+              Create New Sales Order
+            </Button>
+          )}
         </Toolbar>
 
         {/* Alerts */}
@@ -157,21 +223,180 @@ function PurchaseOrderPage() {
           </Alert>
         )}
 
-        {/* Search */}
-        <TextField
-          fullWidth
-          placeholder="Search SO number or supplier..."
-          value={searchTerm}
-          onChange={(e) => setSearchTerm(e.target.value)}
-          sx={{ mb: 3 }}
-          InputProps={{
-            startAdornment: (
-              <InputAdornment position="start">
-                <SearchIcon color="action" />
-              </InputAdornment>
-            ),
-          }}
-        />
+        {/* Filter */}
+        {isMobile ? (
+          <Accordion sx={{ mb: 2 }}>
+            <AccordionSummary expandIcon={<ExpandMoreIcon />}>
+              <Typography fontWeight={600}>Filter</Typography>
+            </AccordionSummary>
+
+            <AccordionDetails>
+              <Stack spacing={2}>
+                {/* Customer */}
+                <Autocomplete
+                  options={customers}
+                  value={selectedCustomer}
+                  onChange={(_, value) => setSelectedCustomer(value)}
+                  getOptionLabel={(option) => option.customerName}
+                  renderInput={(params) => (
+                    <TextField {...params} label="Customer" size="small" />
+                  )}
+                />
+
+                {/* Date From */}
+                <TextField
+                  type="date"
+                  label="Order Date From"
+                  size="small"
+                  slotProps={{ inputLabel: { shrink: true } }}
+                  value={
+                    orderDateFrom
+                      ? orderDateFrom.toISOString().split("T")[0]
+                      : ""
+                  }
+                  onChange={(e) =>
+                    setOrderDateFrom(
+                      e.target.value ? new Date(e.target.value) : null,
+                    )
+                  }
+                />
+
+                {/* Date To */}
+                <TextField
+                  type="date"
+                  label="Order Date To"
+                  size="small"
+                  slotProps={{ inputLabel: { shrink: true } }}
+                  value={
+                    orderDateTo ? orderDateTo.toISOString().split("T")[0] : ""
+                  }
+                  onChange={(e) =>
+                    setOrderDateTo(
+                      e.target.value ? new Date(e.target.value) : null,
+                    )
+                  }
+                />
+
+                {/* Page Size */}
+                <TextField
+                  select
+                  label="Page Size"
+                  value={pageSize}
+                  onChange={(e) => setPageSize(Number(e.target.value))}
+                  size="small"
+                >
+                  {[10, 25, 50, 100].map((option) => (
+                    <MenuItem key={option} value={option}>
+                      {option}
+                    </MenuItem>
+                  ))}
+                </TextField>
+
+                <Button variant="contained" onClick={handleSearch}>
+                  Apply Filter
+                </Button>
+              </Stack>
+            </AccordionDetails>
+          </Accordion>
+        ) : (
+          <Box
+            sx={{
+              display: "grid",
+              gridTemplateColumns: { xs: "1fr", md: "repeat(4, 1fr)" },
+              gap: 2,
+              mb: 3,
+            }}
+          >
+            {/* Customer */}
+            <Autocomplete
+              options={customers}
+              value={selectedCustomer}
+              onChange={(_, value) => setSelectedCustomer(value)}
+              getOptionLabel={(option) => option.customerName}
+              renderInput={(params) => (
+                <TextField {...params} label="Customer" size="small" />
+              )}
+            />
+
+            {/* Date From */}
+            <TextField
+              type="date"
+              label="Order Date From"
+              size="small"
+              slotProps={{ inputLabel: { shrink: true } }}
+              value={
+                orderDateFrom ? orderDateFrom.toISOString().split("T")[0] : ""
+              }
+              onChange={(e) =>
+                setOrderDateFrom(
+                  e.target.value ? new Date(e.target.value) : null,
+                )
+              }
+            />
+
+            {/* Date To */}
+            <TextField
+              type="date"
+              label="Order Date To"
+              size="small"
+              slotProps={{ inputLabel: { shrink: true } }}
+              value={orderDateTo ? orderDateTo.toISOString().split("T")[0] : ""}
+              onChange={(e) =>
+                setOrderDateTo(e.target.value ? new Date(e.target.value) : null)
+              }
+            />
+
+            {/* Page Size */}
+            <TextField
+              select
+              label="Page Size"
+              value={pageSize}
+              onChange={(e) => setPageSize(Number(e.target.value))}
+              size="small"
+            >
+              {[10, 25, 50, 100].map((option) => (
+                <MenuItem key={option} value={option}>
+                  {option}
+                </MenuItem>
+              ))}
+            </TextField>
+          </Box>
+        )}
+
+        <Stack direction={isMobile ? "column" : "row"} spacing={2}>
+          {/* Search */}
+          <TextField
+            fullWidth
+            placeholder="Search transaction number..."
+            value={searchTerm}
+            onChange={(e) => setSearchTerm(e.target.value)}
+            sx={{ mb: 3 }}
+            slotProps={{
+              input: {
+                startAdornment: (
+                  <InputAdornment position="start">
+                    <SearchIcon color="action" />
+                  </InputAdornment>
+                ),
+              },
+            }}
+          />
+          <Button variant="contained" onClick={handleSearch}>
+            Search
+          </Button>
+
+          <Button
+            variant="outlined"
+            onClick={() => {
+              setSearchTerm("");
+              setSelectedCustomer(null);
+              setOrderDateFrom(null);
+              setOrderDateTo(null);
+            }}
+          >
+            Clear
+          </Button>
+        </Stack>
 
         {/* Loading */}
         {loading ? (
@@ -197,8 +422,7 @@ function PurchaseOrderPage() {
                   <TableHead>
                     <TableRow>
                       <TableCell>SO Number</TableCell>
-                      <TableCell>Type</TableCell>
-                      <TableCell>Supplier</TableCell>
+                      <TableCell>Customer</TableCell>
                       <TableCell>Order Date</TableCell>
                       <TableCell align="right">Total</TableCell>
                       <TableCell>Status</TableCell>
@@ -207,52 +431,57 @@ function PurchaseOrderPage() {
                   </TableHead>
 
                   <TableBody>
-                    {filteredOrders.length === 0 ? (
+                    {filteredSalesOrders.length === 0 ? (
                       <TableRow>
                         <TableCell colSpan={7} align="center">
-                          No Sales orders found
+                          No sales orders found
                         </TableCell>
                       </TableRow>
                     ) : (
-                      filteredOrders.map((po) => (
-                        <TableRow key={po.purchaseOrderID} hover>
-                          <TableCell>{po.purchaseOrderNo}</TableCell>
+                      filteredSalesOrders.map((so) => (
+                        <TableRow key={so.salesOrderID} hover>
+                          <TableCell>{so.salesOrderNo}</TableCell>
+                          <TableCell>{so.customerName}</TableCell>
                           <TableCell>
-                            {po.purchaseOrderType?.purchaseOrderTypeName ||
-                              po.purchaseOrderTypeName}
-                          </TableCell>
-                          <TableCell>
-                            {po.supplier?.supplierName || po.supplierName}
-                          </TableCell>
-                          <TableCell>
-                            {new Date(po.orderDate).toLocaleDateString("id-ID")}
+                            {new Date(so.orderDate).toLocaleDateString(
+                              "id-ID",
+                              {
+                                year: "numeric",
+                                month: "short",
+                                day: "numeric",
+                              },
+                            )}
                           </TableCell>
                           <TableCell align="right">
-                            Rp {po.totalAmount.toLocaleString("id-ID")}
+                            Rp {so.totalAmount.toLocaleString("id-ID")}
                           </TableCell>
                           <TableCell>
                             <Chip
                               size="small"
-                              label={po.status}
-                              color={getStatusColor(po.status)}
+                              label={so.status}
+                              color={getStatusColor(so.status)}
                             />
                           </TableCell>
                           <TableCell align="right">
                             <IconButton
                               color="primary"
                               onClick={() =>
-                                navigate(
-                                  `/purchase-orders/${po.purchaseOrderID}/edit`,
-                                )
+                                navigate(`/sales-orders/${so.salesOrderID}`)
                               }
                             >
-                              <EditIcon />
+                              <Visibility />
                             </IconButton>
                             <IconButton
                               color="error"
-                              onClick={() => handleDelete(po.purchaseOrderID!)}
+                              onClick={() =>
+                                navigate(
+                                  `/sales-orders/${so.salesOrderID}/edit`,
+                                )
+                              }
+                              disabled={true}
+                              sx={{ display: "none" }}
                             >
-                              <DeleteIcon />
+                              <EditIcon />
                             </IconButton>
                           </TableCell>
                         </TableRow>
@@ -260,77 +489,144 @@ function PurchaseOrderPage() {
                     )}
                   </TableBody>
                 </Table>
+
+                <Box sx={{ display: "flex", justifyContent: "center", mt: 3 }}>
+                  <Pagination
+                    count={Math.ceil(totalCount / appliedPageSize)}
+                    page={page}
+                    onChange={(_, value) => {
+                      setSearchParams({
+                        ...Object.fromEntries(searchParams.entries()),
+                        page: value.toString(),
+                        pageSize: appliedPageSize.toString(),
+                      });
+                      setPage(value);
+                      loadSalesOrders();
+                    }}
+                    color="primary"
+                  />
+                </Box>
               </TableContainer>
             )}
 
             {/* MOBILE CARDS */}
             {isMobile && (
-              <Stack spacing={2}>
-                {filteredOrders.map((po) => (
-                  <Card key={po.purchaseOrderID} variant="outlined">
-                    <CardContent>
-                      <Box
+              <>
+                {filteredSalesOrders.length === 0 ? (
+                  <Typography
+                    variant="body2"
+                    color="text.secondary"
+                    sx={{
+                      mt: 3,
+                      textAlign: "center",
+                    }}
+                  >
+                    No sales order found
+                  </Typography>
+                ) : (
+                  <Stack spacing={2} sx={{ mt: 2 }}>
+                    {filteredSalesOrders.map((so) => (
+                      <Card
+                        key={so.salesOrderID}
                         sx={{
-                          display: "flex",
-                          justifyContent: "space-between",
-                          mb: 1,
+                          borderRadius: 3,
+                          boxShadow: 2,
                         }}
                       >
-                        <Typography variant="subtitle2">
-                          {po.purchaseOrderNo}
-                        </Typography>
-                        <Chip
-                          size="small"
-                          label={po.status}
-                          color={getStatusColor(po.status)}
-                        />
-                      </Box>
+                        <CardContent>
+                          <Box
+                            sx={{
+                              display: "flex",
+                              justifyContent: "space-between",
+                              mb: 1,
+                            }}
+                          >
+                            <Typography fontWeight={600}>
+                              {so.salesOrderNo}
+                            </Typography>
+                            <Chip
+                              size="small"
+                              label={so.status}
+                              color={getStatusColor(so.status)}
+                            />
+                          </Box>
 
-                      <Typography fontWeight={600}>
-                        {po.supplier?.supplierName || po.supplierName}
-                      </Typography>
+                          <Typography variant="body2" color="text.secondary">
+                            {so.customerName}
+                          </Typography>
 
-                      <Typography variant="body2" color="text.secondary">
-                        {new Date(po.orderDate).toLocaleDateString("id-ID")}
-                      </Typography>
+                          <Typography variant="body2" color="text.secondary">
+                            {new Date(so.orderDate).toLocaleDateString(
+                              "id-ID",
+                              {
+                                year: "numeric",
+                                month: "short",
+                                day: "numeric",
+                              },
+                            )}
+                          </Typography>
 
-                      <Typography variant="h6" color="primary" sx={{ my: 1 }}>
-                        Rp {po.totalAmount.toLocaleString("id-ID")}
-                      </Typography>
+                          <Typography
+                            variant="h6"
+                            color="primary"
+                            sx={{ my: 1 }}
+                          >
+                            Rp {so.totalAmount.toLocaleString("id-ID")}
+                          </Typography>
 
-                      <Stack direction="row" spacing={1}>
-                        <Button
-                          fullWidth
-                          variant="outlined"
-                          startIcon={<EditIcon />}
-                          onClick={() =>
-                            navigate(
-                              `/purchase-orders/${po.purchaseOrderID}/edit`,
-                            )
-                          }
-                        >
-                          Edit
-                        </Button>
-                        <Button
-                          fullWidth
-                          color="error"
-                          variant="outlined"
-                          startIcon={<DeleteIcon />}
-                          onClick={() => handleDelete(po.purchaseOrderID!)}
-                        >
-                          Delete
-                        </Button>
-                      </Stack>
-                    </CardContent>
-                  </Card>
-                ))}
-              </Stack>
+                          <Stack direction="row" spacing={1}>
+                            <Button
+                              fullWidth
+                              color="primary"
+                              variant="outlined"
+                              startIcon={<Visibility />}
+                              onClick={() =>
+                                navigate(`/sales-orders/${so.salesOrderID}`)
+                              }
+                            >
+                              View Detail
+                            </Button>
+                            <Button
+                              disabled={true}
+                              fullWidth
+                              variant="outlined"
+                              startIcon={<DeleteIcon />}
+                              onClick={() =>
+                                navigate(
+                                  `/sales-orders/${so.salesOrderID}/edit`,
+                                )
+                              }
+                              sx={{ display: "none" }}
+                            >
+                              Edit
+                            </Button>
+                          </Stack>
+                        </CardContent>
+                      </Card>
+                    ))}
+                  </Stack>
+                )}
+              </>
             )}
           </>
+        )}
+
+        {isMobile && (
+          <Fab
+            color="primary"
+            sx={{
+              position: "fixed",
+              bottom: 20,
+              right: 20,
+            }}
+            onClick={() => navigate("/sales-orders/create")}
+          >
+            <AddIcon />
+          </Fab>
         )}
       </Paper>
     </Container>
   );
 }
 
-export default PurchaseOrderPage;
+export default SalesOrderList;

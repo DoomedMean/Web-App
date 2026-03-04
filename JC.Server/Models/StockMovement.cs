@@ -23,9 +23,7 @@ public partial class StockMovement
     [Unicode(false)]
     public string TransactionNo { get; set; } = null!;
 
-    public int QtyIn { get; set; }
-
-    public int QtyOut { get; set; }
+    public int Qty { get; set; }
 
     [Precision(3)]
     public DateTime CreatedAt { get; set; }
@@ -47,6 +45,12 @@ public partial class StockMovement
 
     [InverseProperty("PurchaseReturnDetailNavigation")]
     public virtual PurchaseReturnDetail? PurchaseReturnDetail { get; set; }
+
+    [InverseProperty("Movement")]
+    public virtual ICollection<SalesReturnDetail> SalesReturnDetails { get; set; } = new List<SalesReturnDetail>();
+
+    [InverseProperty("Movement")]
+    public virtual ICollection<StockAdjustmentDetail> StockAdjustmentDetails { get; set; } = new List<StockAdjustmentDetail>();
 
     [ForeignKey("TransactionTypeID")]
     [InverseProperty("StockMovements")]

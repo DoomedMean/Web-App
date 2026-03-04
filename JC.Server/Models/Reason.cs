@@ -35,10 +35,10 @@ public partial class Reason
     public string UpdatedBy { get; set; } = null!;
 
     [InverseProperty("Reason")]
-    public virtual ICollection<PurchaseReturn> PurchaseReturns { get; set; } = new List<PurchaseReturn>();
+    public virtual ICollection<PurchaseReturnDetail> PurchaseReturnDetails { get; set; } = new List<PurchaseReturnDetail>();
 
     [InverseProperty("Reason")]
-    public virtual ICollection<SalesReturn> SalesReturns { get; set; } = new List<SalesReturn>();
+    public virtual ICollection<SalesReturnDetail> SalesReturnDetails { get; set; } = new List<SalesReturnDetail>();
 
     [InverseProperty("Reason")]
     public virtual ICollection<StockAdjustment> StockAdjustments { get; set; } = new List<StockAdjustment>();

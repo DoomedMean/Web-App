@@ -1,5 +1,6 @@
 import api from '../api';
-import type { SalesReturn } from '../../types/sales/index';
+import type { SalesReturn, SalesReturnRequest } from '../../types/sales/index';
+import type { PagedResult } from '../../types';
 
 // Sales Return API
 export const salesReturnAPI = {
@@ -10,6 +11,13 @@ export const salesReturnAPI = {
   
   getById: async (id: number): Promise<SalesReturn> => {
     const response = await api.get<SalesReturn>(`/api/SalesReturn/${id}`);
+    return response.data;
+  },
+
+  getPage: async (request: SalesReturnRequest): Promise<PagedResult<SalesReturn>> => {
+      const response = await api.get<PagedResult<SalesReturn>>("/api/SalesReturn", {
+        params: request,
+      });
     return response.data;
   },
   

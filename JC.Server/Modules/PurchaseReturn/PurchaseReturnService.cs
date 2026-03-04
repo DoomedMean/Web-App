@@ -1,10 +1,12 @@
 using JC.Server.Models;
+using JC.Server.Modules.ReturnTypes;
 using JC.Server.Modules.Locations;
 using JC.Server.Modules.Products;
 using JC.Server.Modules.PurchaseReceipts;
 using JC.Server.Modules.Reasons;
 using JC.Server.Modules.Suppliers;
 using JC.Server.Services;
+using Microsoft.EntityFrameworkCore.Metadata.Conventions;
 using MongoDB.Driver;
 using static JC.Server.Data.GenericClass;
 
@@ -18,6 +20,7 @@ namespace JC.Server.Modules.PurchaseReturns
         private readonly ISupplierRepository _supplierRepo;
         private readonly IReasonRepository _reasonRepo;
         private readonly ILocationRepository _locationRepo;
+        private readonly IReturnTypeRepository _returnTypeRepo;
         private readonly ICurrentUserService _currentUser;
 
         public PurchaseReturnService(
@@ -27,6 +30,7 @@ namespace JC.Server.Modules.PurchaseReturns
             ISupplierRepository supplierRepo,
             IReasonRepository reasonRepo,
             ILocationRepository locationRepo,
+            IReturnTypeRepository returnTypeRepo,
             ICurrentUserService currentUser)
         {
             _repo = repo;
@@ -35,6 +39,7 @@ namespace JC.Server.Modules.PurchaseReturns
             _supplierRepo = supplierRepo;
             _reasonRepo = reasonRepo;
             _locationRepo = locationRepo;
+            _returnTypeRepo = returnTypeRepo;
             _currentUser = currentUser;
         }
 
@@ -87,10 +92,6 @@ namespace JC.Server.Modules.PurchaseReturns
             if (supplier == null)
                 throw new KeyNotFoundException($"Supplier {dto.SupplierID} not found");
 
-            var reason = await _reasonRepo.GetByIdAsync(dto.ReasonID);
-            if (reason == null)
-                throw new KeyNotFoundException($"Reason {dto.ReasonID} not found");
-
             var details = new List<PurchaseReturnDetail>();
 
             foreach (var d in dto.Details)
@@ -105,6 +106,15 @@ namespace JC.Server.Modules.PurchaseReturns
                 if (productuom == null)
                     throw new KeyNotFoundException($"Product {d.ProductID} with UomID: {d.UomReturnID} not found");
 
+                var reason = await _reasonRepo.GetByIdAsync(d.ReasonID);
+                if (reason == null)
+                    throw new KeyNotFoundException($"Reason {d.ReasonID} not found");
+
+                var returnType = await _returnTypeRepo.GetByIdAsync(d.ReturnTypeID);
+                if (returnType == null)
+                    throw new KeyNotFoundException($"Return Type {d.ReturnTypeID} not found");
+
+
                 details.Add(new PurchaseReturnDetail
                 {
                     ProductID = d.ProductID,
@@ -116,7 +126,13 @@ namespace JC.Server.Modules.PurchaseReturns
                     ConversionFactor = productuom.ConversionFactor,
                     QtyReturn = d.QtyReturn,
                     QtyReturnBase = (int)(d.QtyReturn * productuom.ConversionFactor),
-                    PricePerUoM = d.PricePerUoM
+                    PricePerUoM = d.PricePerUoM,
+                    ReasonID = d.ReasonID,
+                    ReasonCode = reason.ReasonCode,
+                    ReasonName = reason.ReasonName,
+                    ReturnTypeID = d.ReturnTypeID,
+                    ReturnTypeCode = returnType.ReturnTypeCode,
+                    ReturnTypeName = returnType.ReturnTypeName
                 });
             }
 
@@ -124,10 +140,7 @@ namespace JC.Server.Modules.PurchaseReturns
             // The SP will calculate it from the details JSON
             var entity = new PurchaseReturn
             {
-                // PurchaseReceiptNo will be set by SP
-                ReasonID = dto.ReasonID,
-                ReasonCode = reason.ReasonCode,
-                ReasonName = reason.ReasonName,
+                // TransactionNo will be set by SP
                 PurchaseReceiptID = dto.PurchaseReceiptID,
                 PurchaseReceiptNo = pr.PurchaseReceiptNo,
                 LocationID = dto.LocationID,
@@ -143,7 +156,11 @@ namespace JC.Server.Modules.PurchaseReturns
                 CreatedBy = currentUserName,
                 UpdatedAt = now,
                 UpdatedBy = currentUserName,
-                PurchaseReturnDetails = details
+                PurchaseReturnDetails = details,
+                TaxAmount = dto.TaxAmount,
+                TaxAmountInPercent = dto.TaxAmountInPercent,
+                ShippingCost = dto.ShippingCost,
+                OtherCost = dto.OtherCost
             };
 
             // SP will:
@@ -168,10 +185,6 @@ namespace JC.Server.Modules.PurchaseReturns
             if (supplier == null)
                 throw new KeyNotFoundException($"Supplier {dto.SupplierID} not found");
 
-            var reason = await _reasonRepo.GetByIdAsync(dto.ReasonID);
-            if (reason == null)
-                throw new KeyNotFoundException($"Reason {dto.ReasonID} not found");
-
             var details = new List<PurchaseReturnDetail>();
 
             foreach (var d in dto.Details)
@@ -184,13 +197,14 @@ namespace JC.Server.Modules.PurchaseReturns
                 var productuom = product.ProductUoMs.FirstOrDefault(p => p.ProductID == id && p.UomID == d.UomReturnID);
                 if (productuom == null)
                     throw new KeyNotFoundException($"Product {d.ProductID} with UomID: {d.UomReturnID} not found");
+
+                var reason = await _reasonRepo.GetByIdAsync(d.ReasonID);
+                if (reason == null)
+                    throw new KeyNotFoundException($"Reason {d.ReasonID} not found");
             }
 
             // No need to calculate total amount here
             // The SP will calculate it from the details JSON
-            entity.ReasonID = dto.ReasonID;
-            entity.ReasonCode = reason.ReasonCode;
-            entity.ReasonName = reason.ReasonName;
             entity.SupplierID = dto.SupplierID;
             entity.SupplierCode = supplier.SupplierCode;
             entity.SupplierName = supplier.SupplierName;
@@ -198,12 +212,18 @@ namespace JC.Server.Modules.PurchaseReturns
             entity.Status = dto.Status;
             entity.UpdatedAt = DateTime.UtcNow;
             entity.UpdatedBy = currentUserName;
+            entity.TaxAmount = dto.TaxAmount;
+            entity.TaxAmountInPercent = dto.TaxAmountInPercent;
+            entity.ShippingCost = dto.ShippingCost;
+            entity.OtherCost = dto.OtherCost;
             // Update details
             entity.PurchaseReturnDetails = dto.Details.Select(d => new PurchaseReturnDetail
             {
                 PurchaseReturnDetailID = d.PurchaseReturnDetailID ?? 0,
                 PurchaseReturnID = id,
                 ProductID = d.ProductID,
+                ReasonID = d.ReasonID,
+                ReturnTypeID = d.ReturnTypeID,
                 //ProductCode = ,
                 QtyReturnBase = d.QtyReturn,
                 PricePerUoM = d.PricePerUoM
@@ -241,9 +261,6 @@ namespace JC.Server.Modules.PurchaseReturns
                 SupplierCode = data.SupplierCode ?? string.Empty,
                 SupplierName = data.SupplierName ?? string.Empty,
                 ReturnDate = data.ReturnDate,
-                ReasonID = data.ReasonID,
-                ReasonCode = data.ReasonCode,
-                ReasonName = data.ReasonName,
                 Description = data.Description,
                 TotalAmount = data.TotalAmount,
                 Status = data.Status,
@@ -259,8 +276,14 @@ namespace JC.Server.Modules.PurchaseReturns
                     UomReturnName = d.UoMReturnName,
                     QtyReturn = d.QtyReturn,
                     PricePerUoM = d.PricePerUoM,
-                    SubTotal = d.QtyReturn * d.PricePerUoM
-                }).ToList() ?? new List<PurchaseReturnDetailDto>()
+                    SubTotal = d.QtyReturn * d.PricePerUoM,
+                    ReasonID = d.ReasonID,
+                    ReasonCode = d.ReasonCode,
+                    ReasonName = d.ReasonName
+                }).ToList() ?? new List<PurchaseReturnDetailDto>(),
+                TaxAmount = data.TaxAmount,
+                TaxAmountInPercent = data.TaxAmountInPercent,
+                ShippingCost = data.ShippingCost
             };
         }
     }

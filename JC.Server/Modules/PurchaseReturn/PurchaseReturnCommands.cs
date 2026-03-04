@@ -10,9 +10,10 @@ namespace JC.Server.Modules.PurchaseReturns
     /// </summary>
     public class CreateCommand
     {
-        public int ReasonID { get; set; }
-        public string ReasonCode { get; set; } = null!;
-        public string ReasonName { get; set; } = null!;
+        public decimal? TaxAmount { get; set; }
+        public decimal? TaxAmountInPercent { get; set; }
+        public decimal? ShippingCost { get; set; }
+        public decimal? OtherCost { get; set; }
         public string? Description { get; set; }
         public int PurchaseReceiptID { get; set; }
         public string PurchaseReceiptNo { get; set; } = null!;
@@ -54,12 +55,13 @@ namespace JC.Server.Modules.PurchaseReturns
 
             return new[]
             {
-                 new SqlParameter("@ReasonID", ReasonID),
-                 new SqlParameter("@ReasonCode", ReasonCode),
-                 new SqlParameter("@ReasonName", ReasonName),
+                 new SqlParameter("@TaxAmount", TaxAmount),
+                 new SqlParameter("@TaxAmountInPercent", TaxAmountInPercent),
+                 new SqlParameter("@ShippingCost", ShippingCost),
+                 new SqlParameter("@OtherCost", OtherCost),
                  new SqlParameter("@Description", Description),
-                 new SqlParameter("@PurchaseReturnID", PurchaseReturnID),
-                 new SqlParameter("@PurchaseReturnNo", PurchaseReturnNo),
+                 new SqlParameter("@PurchaseReceiptID", PurchaseReceiptID),
+                 new SqlParameter("@PurchaseReceiptNo", PurchaseReceiptNo),
                  new SqlParameter("@LocationID", LocationID),
                  new SqlParameter("@LocationCode", LocationCode),
                  new SqlParameter("@LocationName", LocationName),
@@ -92,9 +94,10 @@ namespace JC.Server.Modules.PurchaseReturns
 
     public class UpdateCommand
     {
-        public int ReasonID { get; set; }
-        public string ReasonCode { get; set; } = null!;
-        public string ReasonName { get; set; } = null!;
+        public decimal? TaxAmount { get; set; }
+        public decimal? TaxAmountInPercent { get; set; }
+        public decimal? ShippingCost { get; set; }
+        public decimal? OtherCost { get; set; }
         public string? Description { get; set; }
         public int PurchaseReturnID { get; set; }
         public int PurchaseReceiptID { get; set; }
@@ -114,9 +117,10 @@ namespace JC.Server.Modules.PurchaseReturns
         {
             return new[]
             {
-                 new SqlParameter("@ReasonID", ReasonID),
-                 new SqlParameter("@ReasonCode", ReasonCode),
-                 new SqlParameter("@ReasonName", ReasonName),
+                 new SqlParameter("@TaxAmount", TaxAmount),
+                 new SqlParameter("@TaxAmountInPercent", TaxAmountInPercent),
+                 new SqlParameter("@ShippingCost", ShippingCost),
+                 new SqlParameter("@OtherCost", OtherCost),
                  new SqlParameter("@Description", Description),
                  new SqlParameter("@PurchaseReturnID", PurchaseReturnID),
                  new SqlParameter("@LocationID", LocationID),

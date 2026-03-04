@@ -1,5 +1,5 @@
 import { type ReactNode, useState } from "react";
-import { Link, useNavigate, useLocation } from "react-router-dom";
+import { Link, useNavigate, useLocation, Outlet } from "react-router-dom";
 import { authAPI } from "../services/user/api";
 import "../styles/Layout.css";
 
@@ -13,6 +13,7 @@ function Layout({ children }: LayoutProps) {
   const [showMasterDropdown, setShowMasterDropdown] = useState(false);
   const [showPurchaseDropdown, setShowPurchaseDropdown] = useState(false);
   const [showSalesDropdown, setShowSalesDropdown] = useState(false);
+  const [showInvoiceDropdown, setShowInvoiceDropdown] = useState(false);
   const [showStockDropdown, setShowStockDropdown] = useState(false);
   const [showUserDropdown, setShowUserDropdown] = useState(false);
   const [showMobileMenu, setShowMobileMenu] = useState(false);
@@ -39,6 +40,7 @@ function Layout({ children }: LayoutProps) {
       "/transaction-types",
       "/purchase-order-types",
       "/uoms",
+      "/return-types",
     ];
     return masterPaths.some((path) => location.pathname === path);
   };
@@ -57,6 +59,11 @@ function Layout({ children }: LayoutProps) {
     return salesPaths.some((path) => location.pathname === path);
   };
 
+  const isInvoiceActive = () => {
+    const invoicePaths = ["/invoice-supplier", "/invoice-customer"];
+    return invoicePaths.some((path) => location.pathname === path);
+  };
+
   const isStockActive = () => {
     const stockPaths = ["/stock-information", "/stock-adjustments"];
     return stockPaths.some((path) => location.pathname === path);
@@ -72,6 +79,7 @@ function Layout({ children }: LayoutProps) {
     setShowMasterDropdown(false);
     setShowPurchaseDropdown(false);
     setShowSalesDropdown(false);
+    setShowInvoiceDropdown(false);
     setShowStockDropdown(false);
     setShowUserDropdown(false);
   };
@@ -204,6 +212,13 @@ function Layout({ children }: LayoutProps) {
                 >
                   Unit of Measures (UoM)
                 </Link>
+                <Link
+                  to="/return-types"
+                  className="dropdown-item"
+                  onClick={closeMobileMenu}
+                >
+                  Return Types
+                </Link>
               </div>
             )}
           </div>
@@ -307,6 +322,48 @@ function Layout({ children }: LayoutProps) {
           </div>
 
           <div
+            className={`nav-dropdown ${showInvoiceDropdown ? "dropdown-open" : ""}`}
+            onMouseEnter={() => !showMobileMenu && setShowInvoiceDropdown(true)}
+            onMouseLeave={() =>
+              !showMobileMenu && setShowInvoiceDropdown(false)
+            }
+          >
+            <button
+              className={`nav-link dropdown-toggle ${isInvoiceActive() ? "active" : ""}`}
+              onClick={(e) => {
+                e.stopPropagation();
+                setShowInvoiceDropdown(!showInvoiceDropdown);
+              }}
+            >
+              Invoice{" "}
+              <span
+                className={`arrow-down ${showInvoiceDropdown ? "rotated" : ""}`}
+              ></span>
+            </button>
+            {showInvoiceDropdown && (
+              <div
+                className="dropdown-menu"
+                onClick={(e) => e.stopPropagation()}
+              >
+                <Link
+                  to="/invoice-supplier"
+                  className="dropdown-item"
+                  onClick={closeMobileMenu}
+                >
+                  Invoice Supplier
+                </Link>
+                <Link
+                  to="/invoice-customer"
+                  className="dropdown-item"
+                  onClick={closeMobileMenu}
+                >
+                  Invoice Customer
+                </Link>
+              </div>
+            )}
+          </div>
+
+          <div
             className={`nav-dropdown ${showStockDropdown ? "dropdown-open" : ""}`}
             onMouseEnter={() => !showMobileMenu && setShowStockDropdown(true)}
             onMouseLeave={() => !showMobileMenu && setShowStockDropdown(false)}
@@ -402,7 +459,7 @@ function Layout({ children }: LayoutProps) {
           <div className="mobile-overlay" onClick={closeMobileMenu}></div>
         )}
       </nav>
-      <main className="main-content">{children}</main>
+      <main className="main-content">{children || <Outlet />}</main>
     </div>
   );
 }

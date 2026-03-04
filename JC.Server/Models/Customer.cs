@@ -13,6 +13,10 @@ public partial class Customer
     [Key]
     public int CustomerID { get; set; }
 
+    [StringLength(10)]
+    [Unicode(false)]
+    public string CustomerCode { get; set; } = null!;
+
     [StringLength(255)]
     [Unicode(false)]
     public string CustomerName { get; set; } = null!;
@@ -38,7 +42,13 @@ public partial class Customer
     public string UpdatedBy { get; set; } = null!;
 
     [InverseProperty("Customer")]
-    public virtual ICollection<Sale> Sales { get; set; } = new List<Sale>();
+    public virtual ICollection<InvoiceCustomer> InvoiceCustomers { get; set; } = new List<InvoiceCustomer>();
+
+    [InverseProperty("Customer")]
+    public virtual ICollection<SalesDelivery> SalesDeliveries { get; set; } = new List<SalesDelivery>();
+
+    [InverseProperty("Customer")]
+    public virtual ICollection<SalesOrder> SalesOrders { get; set; } = new List<SalesOrder>();
 
     [InverseProperty("Customer")]
     public virtual ICollection<SalesReturn> SalesReturns { get; set; } = new List<SalesReturn>();

@@ -122,8 +122,8 @@ function StockInformationPage() {
       const data = await stockInformationAPI.getPage(params);
       setStockInformations(data?.items ?? []);
       setTotalCount(data?.totalCount || 0);
-    } catch (err) {
-      setError("Failed to load stock informations. Please try again.");
+    } catch (err: any) {
+      setError(`ErrorID: ${err.response?.data?.traceId ?? ""}`);
       console.error(err);
     } finally {
       setLoading(false);
@@ -134,9 +134,9 @@ function StockInformationPage() {
     if (!searchTerm) return stockInformations;
 
     return stockInformations.filter(
-      (pr) =>
-        pr.productCode?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        pr.productName.toLowerCase().includes(searchTerm.toLowerCase()),
+      (si) =>
+        si.productCode?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+        si.productName.toLowerCase().includes(searchTerm.toLowerCase()),
     );
   }, [stockInformations, searchTerm]);
 
@@ -315,22 +315,24 @@ function StockInformationPage() {
                       <TableCell>Product Code</TableCell>
                       <TableCell>Product Name</TableCell>
                       <TableCell>Stock</TableCell>
+                      <TableCell>UoM</TableCell>
                     </TableRow>
                   </TableHead>
 
                   <TableBody>
                     {filteredStockInformations.length === 0 ? (
                       <TableRow>
-                        <TableCell colSpan={3} align="center">
+                        <TableCell colSpan={4} align="center">
                           No stock information found
                         </TableCell>
                       </TableRow>
                     ) : (
-                      filteredStockInformations.map((pr) => (
-                        <TableRow key={pr.productID} hover>
-                          <TableCell>{pr.productCode}</TableCell>
-                          <TableCell>{pr.productName}</TableCell>
-                          <TableCell>{pr.stock}</TableCell>
+                      filteredStockInformations.map((si) => (
+                        <TableRow key={si.productID} hover>
+                          <TableCell>{si.productCode}</TableCell>
+                          <TableCell>{si.productName}</TableCell>
+                          <TableCell>{si.stock}</TableCell>
+                          <TableCell>{si.baseUoM}</TableCell>
                         </TableRow>
                       ))
                     )}
@@ -372,9 +374,9 @@ function StockInformationPage() {
                   </Typography>
                 ) : (
                   <Stack spacing={2} sx={{ mt: 2 }}>
-                    {filteredStockInformations.map((pr) => (
+                    {filteredStockInformations.map((si) => (
                       <Card
-                        key={pr.productID}
+                        key={si.productID}
                         sx={{
                           borderRadius: 3,
                           boxShadow: 2,
@@ -382,11 +384,11 @@ function StockInformationPage() {
                       >
                         <CardContent>
                           <Typography fontWeight={600}>
-                            {pr.productName}
+                            {si.productName}
                           </Typography>
 
                           <Typography variant="body2" color="text.secondary">
-                            {pr.productCode}
+                            {si.productCode}
                           </Typography>
 
                           <Typography
@@ -394,7 +396,7 @@ function StockInformationPage() {
                             color="text.secondary"
                             sx={{ mt: 2 }}
                           >
-                            Stock: {pr.stock}
+                            Stock: {si.stock} {si.baseUoM}
                           </Typography>
                         </CardContent>
                       </Card>
