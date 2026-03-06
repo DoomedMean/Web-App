@@ -374,7 +374,10 @@ function LocationMaster() {
                           />
                         </TableCell>
                         {isAdmin && (
-                          <TableCell align="right">
+                          <TableCell
+                            align="right"
+                            sx={{ whiteSpace: "nowrap" }}
+                          >
                             <Tooltip title="Edit Location">
                               <IconButton
                                 color="primary"

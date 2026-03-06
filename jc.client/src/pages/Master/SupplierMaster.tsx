@@ -345,7 +345,10 @@ function SupplierMaster() {
                           />
                         </TableCell>
                         {isAdmin && (
-                          <TableCell align="right">
+                          <TableCell
+                            align="right"
+                            sx={{ whiteSpace: "nowrap" }}
+                          >
                             <Tooltip title="Edit Supplier">
                               <IconButton
                                 color="primary"

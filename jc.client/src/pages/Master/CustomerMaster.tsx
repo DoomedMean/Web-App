@@ -43,7 +43,7 @@ import {
   CheckCircle as ActivateIcon,
 } from "@mui/icons-material";
 
-type SortField = "customerName" | "status";
+type SortField = "customerCode" | "customerName" | "status";
 type SortDirection = "asc" | "desc";
 
 function CustomerMaster() {
@@ -61,6 +61,7 @@ function CustomerMaster() {
   const [editingCustomer, setEditingCustomer] = useState<Customer | null>(null);
   const [formData, setFormData] = useState({
     customerName: "",
+    customerCode: "",
     description: "",
     isActive: true,
   });
@@ -75,8 +76,10 @@ function CustomerMaster() {
     let filtered = customers;
 
     if (searchTerm) {
-      filtered = filtered.filter((c) =>
-        c.customerName.toLowerCase().includes(searchTerm.toLowerCase()),
+      filtered = filtered.filter(
+        (c) =>
+          c.customerName.toLowerCase().includes(searchTerm.toLowerCase()) ||
+          c.customerCode.toLowerCase().includes(searchTerm.toLowerCase()),
       );
     }
 
@@ -91,6 +94,8 @@ function CustomerMaster() {
 
       if (sortField === "customerName") {
         compareResult = a.customerName.localeCompare(b.customerName);
+      } else if (sortField === "customerCode") {
+        compareResult = a.customerCode.localeCompare(b.customerCode);
       } else if (sortField === "status") {
         compareResult = a.isActive === b.isActive ? 0 : a.isActive ? -1 : 1;
       }
@@ -127,7 +132,12 @@ function CustomerMaster() {
 
   const handleCreate = () => {
     setEditingCustomer(null);
-    setFormData({ customerName: "", description: "", isActive: true });
+    setFormData({
+      customerName: "",
+      customerCode: "",
+      description: "",
+      isActive: true,
+    });
     setShowModal(true);
   };
 
@@ -135,6 +145,7 @@ function CustomerMaster() {
     setEditingCustomer(customer);
     setFormData({
       customerName: customer.customerName,
+      customerCode: customer.customerCode,
       description: customer.description || "",
       isActive: customer.isActive,
     });
@@ -237,7 +248,7 @@ function CustomerMaster() {
         >
           <TextField
             fullWidth
-            placeholder="Search by name..."
+            placeholder="Search by code or name..."
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
             slotProps={{
@@ -288,6 +299,17 @@ function CustomerMaster() {
                   <TableRow>
                     <TableCell>
                       <TableSortLabel
+                        active={sortField === "customerCode"}
+                        direction={
+                          sortField === "customerCode" ? sortDirection : "asc"
+                        }
+                        onClick={() => handleSort("customerCode")}
+                      >
+                        Customer Code
+                      </TableSortLabel>
+                    </TableCell>
+                    <TableCell>
+                      <TableSortLabel
                         active={sortField === "customerName"}
                         direction={
                           sortField === "customerName" ? sortDirection : "asc"
@@ -324,6 +346,7 @@ function CustomerMaster() {
                   ) : (
                     filteredCustomers.map((customer) => (
                       <TableRow key={customer.customerID} hover>
+                        <TableCell>{customer.customerCode}</TableCell>
                         <TableCell>{customer.customerName}</TableCell>
                         <TableCell>{customer.description || "-"}</TableCell>
                         <TableCell>
@@ -334,7 +357,10 @@ function CustomerMaster() {
                           />
                         </TableCell>
                         {isAdmin && (
-                          <TableCell align="right">
+                          <TableCell
+                            align="right"
+                            sx={{ whiteSpace: "nowrap" }}
+                          >
                             <Tooltip title="Edit Customer">
                               <IconButton
                                 color="primary"
@@ -391,9 +417,17 @@ function CustomerMaster() {
                             mb: 1,
                           }}
                         >
-                          <Typography variant="h6">
-                            {customer.customerName}
-                          </Typography>
+                          <Box>
+                            <Typography
+                              variant="caption"
+                              color="text.secondary"
+                            >
+                              {customer.customerCode}
+                            </Typography>
+                            <Typography variant="h6">
+                              {customer.customerName}
+                            </Typography>
+                          </Box>
                           <Chip
                             label={customer.isActive ? "Active" : "Inactive"}
                             color={customer.isActive ? "success" : "default"}
@@ -460,6 +494,20 @@ function CustomerMaster() {
         <form onSubmit={handleSubmit}>
           <DialogContent>
             <Stack spacing={3}>
+              <TextField
+                label="Customer Code"
+                value={formData.customerCode}
+                onChange={(e) =>
+                  setFormData({ ...formData, customerCode: e.target.value })
+                }
+                required
+                fullWidth
+                slotProps={{
+                  htmlInput: {
+                    maxLength: 10,
+                  },
+                }}
+              />
               <TextField
                 label="Customer Name"
                 value={formData.customerName}

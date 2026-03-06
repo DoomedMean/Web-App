@@ -5,6 +5,7 @@ namespace JC.Server.Modules.Master.Customers
     public class CustomerDto
     {
         public int CustomerID { get; set; }
+        public string CustomerCode { get; set; } = null!;
         public string CustomerName { get; set; } = null!;
         public string? Description { get; set; }
         public bool isActive { get; set; }
@@ -12,6 +13,7 @@ namespace JC.Server.Modules.Master.Customers
 
     public class CreateCustomerDto
     {
+        public string CustomerCode { get; set; } = null!;
         public string CustomerName { get; set; } = null!;
         public string? Description { get; set; }
         public bool IsActive { get; set; } = true;
@@ -20,6 +22,7 @@ namespace JC.Server.Modules.Master.Customers
     public class UpdateCustomerDto
     {
         public int CustomerID { get; set; }
+        public string CustomerCode { get; set; } = null!;
         public string CustomerName { get; set; } = null!;
         public string? Description { get; set; }
         public bool? IsActive { get; set; }

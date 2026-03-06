@@ -23,9 +23,9 @@ namespace JC.Server.Modules.Master.Customers
             return customer;
         }
 
-        public async Task<bool> ExistsByNameAsync(string customerName, int? excludeCustomerId = null)
+        public async Task<bool> ExistsByCodeAsync(string customerCode, int? excludeCustomerId = null)
         {
-            var query = _context.Customers.Where(c => c.CustomerName.ToUpper() == customerName.ToUpper());
+            var query = _context.Customers.Where(c => c.CustomerCode.ToUpper() == customerCode.ToUpper());
             
             if (excludeCustomerId.HasValue)
             {

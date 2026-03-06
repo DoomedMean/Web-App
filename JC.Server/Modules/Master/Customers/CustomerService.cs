@@ -30,21 +30,22 @@ namespace JC.Server.Modules.Master.Customers
 
         public async Task<CustomerDto> CreateAsync(CreateCustomerDto dto)
         {
-            var customerName = dto.CustomerName.Trim();
+            var customerCode = dto.CustomerCode.Trim();
 
-            if (string.IsNullOrWhiteSpace(customerName))
-                throw new ValidationException("Customer Name cannot be empty.");
+            if (string.IsNullOrWhiteSpace(customerCode))
+                throw new ValidationException("Customer Code cannot be empty.");
 
-            // Check if customer name already exists
-            if (await _repo.ExistsByNameAsync(customerName))
+            // Check if customer code already exists
+            if (await _repo.ExistsByCodeAsync(customerCode))
             {
-                throw new InvalidOperationException($"Customer with name '{customerName}' already exists");
+                throw new InvalidOperationException($"Customer with code '{customerCode}' already exists");
             }
 
             var now = DateTime.UtcNow;
             var customer = new Customer
             {
-                CustomerName = customerName,
+                CustomerCode = customerCode,
+                CustomerName = dto.CustomerName.Trim(),
                 Description = dto.Description?.Trim(),
                 isActive = dto.IsActive,
                 CreatedAt = now,
@@ -64,20 +65,21 @@ namespace JC.Server.Modules.Master.Customers
             if (customer == null) throw new KeyNotFoundException("Customer not found");
 
             // Check if the new customer name already exists (excluding current customer)
-            if (dto.CustomerName != null)
+            if (dto.CustomerCode != null)
             {
-                var newCustomerName = dto.CustomerName.Trim();
+                var newCustomerCode = dto.CustomerCode.Trim();
 
-                if (string.IsNullOrWhiteSpace(newCustomerName))
-                    throw new ValidationException("Customer Name cannot be empty.");
+                if (string.IsNullOrWhiteSpace(newCustomerCode))
+                    throw new ValidationException("Customer Code cannot be empty.");
 
-                if (newCustomerName != customer.CustomerName && await _repo.ExistsByNameAsync(newCustomerName, id))
+                if (newCustomerCode != customer.CustomerName && await _repo.ExistsByCodeAsync(newCustomerCode, id))
                 {
-                    throw new InvalidOperationException($"Customer with name '{newCustomerName}' already exists");
+                    throw new InvalidOperationException($"Customer with name '{newCustomerCode}' already exists");
                 }
-                customer.CustomerName = newCustomerName;
+                customer.CustomerCode = newCustomerCode;
             }
 
+            customer.CustomerName = dto.CustomerName?.Trim() ?? customer.CustomerName;
             customer.Description = dto.Description?.Trim() ?? customer.Description;
             customer.isActive = dto.IsActive ?? customer.isActive;
             customer.UpdatedAt = DateTime.UtcNow;
@@ -110,6 +112,7 @@ namespace JC.Server.Modules.Master.Customers
             return new CustomerDto
             {
                 CustomerID = c.CustomerID,
+                CustomerCode = c.CustomerCode,
                 CustomerName = c.CustomerName!,
                 Description = c.Description,
                 isActive = c.isActive,
