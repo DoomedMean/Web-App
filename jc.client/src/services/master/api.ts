@@ -1,6 +1,5 @@
 export * from './category.api';
 export * from './customer.api';
-export * from './itemCondition.api';
 export * from './location.api';
 export * from './product.api';
 export * from './purchaseOrderType.api';

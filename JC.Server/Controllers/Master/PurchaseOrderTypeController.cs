@@ -1,4 +1,4 @@
-using JC.Server.Modules.PurchaseOrderTypes;
+using JC.Server.Modules.Master.PurchaseOrderTypes;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 

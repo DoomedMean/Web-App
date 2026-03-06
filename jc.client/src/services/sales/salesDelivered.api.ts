@@ -39,4 +39,8 @@ export const salesDeliveredAPI = {
     const response = await api.get<SalesDelivered[]>('/api/SalesDelivery/available-sds');
     return response.data;
   },
+
+  void: async (id: number, voidForm: { reasonID: number; description?: string }): Promise<void> => {
+    await api.post(`/api/SalesDelivery/${id}/void`, voidForm);
+  }
 };

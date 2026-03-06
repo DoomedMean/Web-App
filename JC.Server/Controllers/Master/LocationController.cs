@@ -1,4 +1,4 @@
-using JC.Server.Modules.Locations;
+using JC.Server.Modules.Master.Locations;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 

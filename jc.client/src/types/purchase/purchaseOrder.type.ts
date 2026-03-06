@@ -8,7 +8,7 @@ export interface PurchaseOrderDetail {
   uomOrderID: number;
   uomOrderName?: string;
   qtyOrdered: number;
-  pricePerOrder: number;
+  pricePerUom: number;
   qtyReceipt?: number;
   subTotal?: number;
 }
@@ -47,7 +47,7 @@ export interface PurchaseOrderRequest {
 export interface CreatePurchaseOrderDetailDto {
   productID: number;
   qtyOrderedBase: number;
-  pricePerUnit: number;
+  pricePerUom: number;
 }
 
 export interface UpdatePurchaseOrderDto {
@@ -62,7 +62,7 @@ export interface UpdatePurchaseOrderDetailDto {
   purchaseOrderDetailID?: number;
   productID: number;
   qtyOrderedBase: number;
-  pricePerUnit: number;
+  pricePerUom: number;
 }
 
 export type PurchaseOrderDetailForm = {

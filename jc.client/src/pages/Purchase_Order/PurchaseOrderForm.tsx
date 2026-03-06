@@ -26,6 +26,7 @@ import {
   supplierAPI,
   productAPI,
   purchaseOrderTypeAPI,
+  reasonAPI,
 } from "../../services/master/api";
 import { purchaseOrderAPI } from "../../services/purchase/api";
 
@@ -34,6 +35,7 @@ import type {
   Product,
   PurchaseOrderType,
   ProductUoM,
+  Reason,
 } from "../../types/master";
 import type { PurchaseOrder, PurchaseOrderDetail } from "../../types/purchase";
 
@@ -43,7 +45,7 @@ interface PurchaseOrderItemForm {
   productID: number;
   uomID: number;
   qtyOrdered: string;
-  pricePerOrder: string;
+  pricePerUom: string;
 }
 
 interface Props {
@@ -62,12 +64,19 @@ export default function PurchaseOrderForm({ mode, purchaseOrder }: Props) {
   const [types, setTypes] = useState<PurchaseOrderType[]>([]);
   const [items, setItems] = useState<PurchaseOrderItemForm[]>([]);
   const [openSuccess, setOpenSuccess] = useState(false);
+  const [createdId, setCreatedId] = useState<number | null>(null);
+  const [reasons, setReason] = useState<Reason[]>([]);
+  const [voidConfirmation, setVoidConfirmation] = useState(false);
+  const [voidForm, setVoidForm] = useState({
+    reasonID: 0,
+    description: "",
+  });
 
   const [form, setForm] = useState({
     supplierID: 0,
     purchaseOrderTypeID: 0,
     orderDate: new Date().toISOString().split("T")[0],
-    status: "Approved",
+    status: "Approve",
   });
 
   /* ================= LOAD DATA ================= */
@@ -90,9 +99,10 @@ export default function PurchaseOrderForm({ mode, purchaseOrder }: Props) {
             productID: d.productID,
             uomID: d.uomOrderID,
             qtyOrdered: d.qtyOrdered?.toString() || "0",
-            pricePerOrder: d.pricePerOrder?.toString() || "0",
+            pricePerUom: d.pricePerUom?.toString() || "0",
           };
         }) || [];
+      reasonAPI.getAll().then(setReason);
 
       setItems(mappedItems);
     }
@@ -105,32 +115,125 @@ export default function PurchaseOrderForm({ mode, purchaseOrder }: Props) {
     const workbook = new ExcelJS.Workbook();
     await workbook.xlsx.load(buffer);
 
-    const sheet = workbook.getWorksheet("PO");
-    if (!sheet) throw new Error("Sheet 'PO' not found");
+    const sheet = workbook.getWorksheet("Products");
+    if (!sheet) {
+      showNotification({
+        title: "Import Error",
+        message: "Please ensure the Excel file is using the provided template.",
+        type: "error",
+        allowDismiss: false,
+      });
+      return;
+    }
 
-    const result: PurchaseOrderItemForm[] = [];
+    const headerRow = sheet.getRow(1);
+
+    const headers = [
+      String(headerRow.getCell(1).value ?? "")
+        .trim()
+        .toLowerCase(),
+      String(headerRow.getCell(3).value ?? "")
+        .trim()
+        .toLowerCase(),
+      String(headerRow.getCell(4).value ?? "")
+        .trim()
+        .toLowerCase(),
+      String(headerRow.getCell(5).value ?? "")
+        .trim()
+        .toLowerCase(),
+      String(headerRow.getCell(6).value ?? "")
+        .trim()
+        .toLowerCase(),
+    ];
+
+    for (const header of [
+      "product code",
+      "uomname",
+      "qty",
+      "purchase price",
+      "selling price",
+    ]) {
+      if (!headers.includes(header)) {
+        showNotification({
+          title: "Import Error",
+          message: `Please ensure the Excel file is using the provided template.`,
+          type: "error",
+          allowDismiss: false,
+        });
+        return;
+      }
+    }
+
+    const result: {
+      productID: number;
+      uomID: number;
+      uomName: string;
+      qtyOrdered: string;
+      pricePerUom: string;
+    }[] = [];
+
+    const productIDImport: number[] = [];
 
     sheet.eachRow((row, rowNumber) => {
       if (rowNumber === 1) return;
 
       const productCode = String(row.getCell(1).value ?? "").trim();
-      const qty = String(row.getCell(3).value ?? "0").trim();
-      const uomID = Number(row.getCell(4).value ?? 0);
-      const price = String(row.getCell(5).value ?? "0").trim();
+      const uomName = String(row.getCell(3).value ?? "").trim();
+      const qty = String(row.getCell(4).value ?? "0").trim();
+      const purchasePrice = String(row.getCell(5).value ?? "0").trim();
 
       const product = products.find((p) => p.productCode === productCode);
 
       if (!product || Number(qty) <= 0) return;
+      productIDImport.push(product.productID);
 
       result.push({
         productID: product.productID,
-        uomID: uomID,
+        uomID: 0,
+        uomName: uomName,
         qtyOrdered: qty,
-        pricePerOrder: price,
+        pricePerUom: purchasePrice,
       });
     });
 
-    setItems(result);
+    const productDetails = await Promise.all(
+      [...new Set(productIDImport)].map((id) => productAPI.getById(id)),
+    );
+
+    setProducts((prev) =>
+      prev.map((p) => {
+        const found = productDetails.find((d) => d.productID === p.productID);
+        return found ? { ...p, productUoMs: found.productUoMs } : p;
+      }),
+    );
+
+    result.forEach((item) => {
+      const product = productDetails.find(
+        (p) => p.productID === item.productID,
+      );
+
+      item.uomID =
+        product?.productUoMs.find((u) => u.uomName === item.uomName)?.uomID ||
+        0;
+    });
+
+    setItems((prev) => {
+      const merged = [...prev];
+
+      result.forEach((newItem) => {
+        const index = merged.findIndex(
+          (i) => i.productID === newItem.productID,
+        );
+
+        if (index !== -1) {
+          merged[index] = newItem;
+        } else {
+          merged.push(newItem);
+        }
+      });
+
+      return merged;
+    });
   };
 
   const downloadTemplate = async () => {
@@ -161,7 +264,7 @@ export default function PurchaseOrderForm({ mode, purchaseOrder }: Props) {
     return items.reduce(
       (sum, i) =>
         sum +
-        (parseFloat(i.qtyOrdered) || 0) * (parseFloat(i.pricePerOrder) || 0),
+        (parseFloat(i.qtyOrdered) || 0) * (parseFloat(i.pricePerUom) || 0),
       0,
     );
   }, [items]);
@@ -190,7 +293,7 @@ export default function PurchaseOrderForm({ mode, purchaseOrder }: Props) {
       .map((u) => ({
         ...u,
         qtyOrdered: Number(u.qtyOrdered) || 0,
-        pricePerOrder: Number(u.pricePerOrder) || 0,
+        pricePerUom: Number(u.pricePerUom) || 0,
       }))
       .filter((u) => u.qtyOrdered > 0);
 
@@ -200,14 +303,52 @@ export default function PurchaseOrderForm({ mode, purchaseOrder }: Props) {
     };
 
     try {
+      let response;
       if (mode === "create") {
-        await purchaseOrderAPI.create(payload);
+        response = await purchaseOrderAPI.create(payload);
       } else {
-        await purchaseOrderAPI.update(purchaseOrder!.purchaseOrderID!, payload);
+        response = await purchaseOrderAPI.update(
+          purchaseOrder!.purchaseOrderID!,
+          payload,
+        );
       }
-
+      setCreatedId(response?.purchaseOrderID || null);
       setOpenSuccess(true);
     } catch (err: any) {
+      showNotification({
+        title: "Error",
+        message: err.response?.data?.message || "Failed",
+        type: "error",
+        allowDismiss: false,
+      });
+    }
+  };
+
+  const handleVoid = async () => {
+    if (!purchaseOrder) return;
+
+    if (purchaseOrder.status !== "Approve")
+      return showNotification({
+        title: "Validation",
+        message: "This transaction has being processed, cannot be voided",
+        type: "error",
+        allowDismiss: false,
+      });
+
+    if (!voidForm.reasonID || voidForm.reasonID <= 0)
+      return showNotification({
+        title: "Validation",
+        message: "Reason is required",
+        type: "error",
+        allowDismiss: false,
+      });
+
+    try {
+      await purchaseOrderAPI.void(purchaseOrder!.purchaseOrderID!, voidForm);
+      setVoidConfirmation(false);
+      window.location.reload();
+    } catch (err: any) {
+      setVoidConfirmation(false);
       showNotification({
         title: "Error",
         message: err.response?.data?.message || "Failed",
@@ -224,7 +365,7 @@ export default function PurchaseOrderForm({ mode, purchaseOrder }: Props) {
         productID: 0,
         uomID: 0,
         qtyOrdered: "1",
-        pricePerOrder: "0",
+        pricePerUom: "0",
       },
     ]);
 
@@ -338,7 +479,7 @@ export default function PurchaseOrderForm({ mode, purchaseOrder }: Props) {
                       <Tooltip title="Import from Excel">
                         <IconButton
                           color="primary"
-                          disabled={true}
+                          disabled={isView}
                           component="label"
                         >
                           <UploadFile />
@@ -370,7 +511,7 @@ export default function PurchaseOrderForm({ mode, purchaseOrder }: Props) {
                       <Button
                         component="label"
                         variant="outlined"
-                        disabled={true}
+                        disabled={isView}
                       >
                         Import Excel
                         <input
@@ -416,7 +557,7 @@ export default function PurchaseOrderForm({ mode, purchaseOrder }: Props) {
                                 ...x,
                                 productID: v?.productID || 0,
                                 uomID: v?.baseUomID || 0,
-                                pricePerOrder: "0",
+                                pricePerUom: "0",
                               }
                             : x,
                         ),
@@ -434,7 +575,7 @@ export default function PurchaseOrderForm({ mode, purchaseOrder }: Props) {
                             x.productID === v.productID
                               ? {
                                   ...x,
-                                  pricePerOrder:
+                                  pricePerUom:
                                     data.productUoMs
                                       .find((u) => u.uomID === v.baseUomID)
                                       ?.purchase_price?.toString() || "0",
@@ -479,7 +620,7 @@ export default function PurchaseOrderForm({ mode, purchaseOrder }: Props) {
                               ? {
                                   ...x,
                                   uomID: v?.uomID || 0,
-                                  pricePerOrder:
+                                  pricePerUom:
                                     v?.purchase_price?.toString() || "0",
                                 }
                               : x,
@@ -541,7 +682,7 @@ export default function PurchaseOrderForm({ mode, purchaseOrder }: Props) {
                         },
                       }}
                       fullWidth
-                      value={item.pricePerOrder}
+                      value={item.pricePerUom}
                       disabled={isView}
                       onKeyDown={(e) => {
                         if (["e", "E", "+", "-", ","].includes(e.key)) {
@@ -555,7 +696,7 @@ export default function PurchaseOrderForm({ mode, purchaseOrder }: Props) {
                             idx === i
                               ? {
                                   ...x,
-                                  pricePerOrder: value,
+                                  pricePerUom: value,
                                 }
                               : x,
                           ),
@@ -598,10 +739,38 @@ export default function PurchaseOrderForm({ mode, purchaseOrder }: Props) {
           </Stack>
         </Paper>
 
-        {!isView && (
+        {!isView ? (
           <Button variant="contained" size="large" onClick={handleSubmit}>
             Save Purchase Order
           </Button>
+        ) : (
+          <>
+            <Button
+              fullWidth={isMobile}
+              variant="contained"
+              size="large"
+              color="error"
+              disabled={purchaseOrder?.status !== "Approve"}
+              onClick={() => {
+                setVoidForm({
+                  ...voidForm,
+                  reasonID: 0,
+                  description: "",
+                });
+                setVoidConfirmation(true);
+              }}
+            >
+              Void Transaction
+            </Button>
+            <Button
+              fullWidth={isMobile}
+              variant="contained"
+              size="large"
+              onClick={() => navigate("/purchase-order/create")}
+            >
+              Create New Purchase Order
+            </Button>
+          </>
         )}
 
         <Button
@@ -622,13 +791,67 @@ export default function PurchaseOrderForm({ mode, purchaseOrder }: Props) {
           </DialogContentText>
         </DialogContent>
         <DialogActions>
-          <Button onClick={() => setOpenSuccess(false)}>Stay</Button>
+          <Button
+            onClick={() => {
+              setOpenSuccess(false);
+              navigate(`/purchase-orders/${createdId}`);
+            }}
+          >
+            Stay
+          </Button>
           <Button
             variant="contained"
             onClick={() => navigate("/purchase-orders")}
           >
             Go to List
           </Button>
+        </DialogActions>
+      </Dialog>
+
+      <Dialog
+        open={voidConfirmation}
+        onClose={() => setVoidConfirmation(false)}
+      >
+        <DialogTitle>Void Transaction</DialogTitle>
+        <DialogContent>
+          <Stack spacing={2} mt={2}>
+            <Autocomplete
+              options={reasons}
+              getOptionLabel={(o: Reason) => o.reasonName}
+              value={
+                reasons.find((r) => r.reasonID === voidForm?.reasonID) || null
+              }
+              onChange={(_, v) => {
+                if (!v) return;
+                setVoidForm({
+                  ...voidForm,
+                  reasonID: v.reasonID!,
+                });
+              }}
+              renderInput={(p) => <TextField {...p} label="Reason" />}
+            />
+            <TextField
+              label="Description"
+              value={voidForm.description}
+              onChange={(e) =>
+                setVoidForm({
+                  ...voidForm,
+                  description: e.target.value,
+                })
+              }
+            />
+          </Stack>
+        </DialogContent>
+        <DialogActions>
+          <Button
+            variant="contained"
+            color="error"
+            disabled={!voidForm.reasonID}
+            onClick={handleVoid}
+          >
+            Void
+          </Button>
+          <Button onClick={() => setVoidConfirmation(false)}>Cancel</Button>
         </DialogActions>
       </Dialog>
     </Container>

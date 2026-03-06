@@ -84,7 +84,7 @@ public partial class SalesReturn
 
     [ForeignKey("CustomerID")]
     [InverseProperty("SalesReturns")]
-    public virtual Customer? Customer { get; set; }
+    public virtual Customer Customer { get; set; } = null!;
 
     [ForeignKey("LocationID")]
     [InverseProperty("SalesReturns")]

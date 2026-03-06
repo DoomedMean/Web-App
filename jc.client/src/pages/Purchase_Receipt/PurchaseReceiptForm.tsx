@@ -17,13 +17,13 @@ import {
   useMediaQuery,
 } from "@mui/material";
 
-import { locationAPI } from "../../services/master/api";
+import { locationAPI, reasonAPI } from "../../services/master/api";
 import {
   purchaseOrderAPI,
   purchaseReceiptAPI,
 } from "../../services/purchase/api";
 
-import type { Location } from "../../types/master";
+import type { Location, Reason } from "../../types/master";
 import type {
   PurchaseOrder,
   PurchaseReceipt,
@@ -46,8 +46,13 @@ export default function PurchaseReceiptForm({ mode, purchaseReceipt }: Props) {
 
   const [purchaseOrders, setPurchaseOrders] = useState<PurchaseOrder[]>([]);
   const [locations, setLocations] = useState<Location[]>([]);
+  const [reasons, setReason] = useState<Reason[]>([]);
   const [openSuccess, setOpenSuccess] = useState(false);
-
+  const [voidConfirmation, setVoidConfirmation] = useState(false);
+  const [voidForm, setVoidForm] = useState({
+    reasonID: 0,
+    description: "",
+  });
   const [form, setForm] = useState<PurchaseReceiptForm>({
     purchaseReceiptID: undefined,
     purchaseReceiptNo: undefined,
@@ -56,7 +61,7 @@ export default function PurchaseReceiptForm({ mode, purchaseReceipt }: Props) {
     locationID: 1,
     receiptDate: new Date().toISOString().split("T")[0],
     deliveryOrderNo: "",
-    status: "Approved",
+    status: "Approve",
     details: [],
   });
 
@@ -71,6 +76,7 @@ export default function PurchaseReceiptForm({ mode, purchaseReceipt }: Props) {
 
   useEffect(() => {
     if ((mode === "edit" || mode === "view") && purchaseReceipt) {
+      reasonAPI.getAll().then(setReason);
       setForm({
         purchaseReceiptID: purchaseReceipt.purchaseReceiptID,
         purchaseReceiptNo: purchaseReceipt.purchaseReceiptNo,
@@ -103,10 +109,8 @@ export default function PurchaseReceiptForm({ mode, purchaseReceipt }: Props) {
   const productLookup = useMemo(() => {
     const map = new Map<number, any>();
 
-    purchaseOrders.forEach((po) => {
-      po.details?.forEach((d) => {
-        map.set(d.productID, d);
-      });
+    selectedPO?.details?.forEach((d) => {
+      map.set(d.productID, d);
     });
 
     purchaseReceipt?.details?.forEach((d) => {
@@ -114,7 +118,7 @@ export default function PurchaseReceiptForm({ mode, purchaseReceipt }: Props) {
     });
 
     return map;
-  }, [purchaseOrders, purchaseReceipt]);
+  }, [purchaseOrders, purchaseReceipt, form.details]);
 
   /* ================= CALCULATION ================= */
 
@@ -180,6 +184,32 @@ export default function PurchaseReceiptForm({ mode, purchaseReceipt }: Props) {
 
       setOpenSuccess(true);
     } catch (err: any) {
+      showNotification({
+        title: "Error",
+        message: err.response?.data?.message || "Failed",
+        type: "error",
+        allowDismiss: false,
+      });
+    }
+  };
+
+  const handleVoid = async () => {
+    if (!voidForm.reasonID || voidForm.reasonID <= 0)
+      return showNotification({
+        title: "Validation",
+        message: "Reason is required",
+        type: "error",
+        allowDismiss: false,
+      });
+
+    try {
+      await purchaseReceiptAPI.void(
+        purchaseReceipt!.purchaseReceiptID!,
+        voidForm,
+      );
+      setVoidConfirmation(false);
+    } catch (err: any) {
+      setVoidConfirmation(false);
       showNotification({
         title: "Error",
         message: err.response?.data?.message || "Failed",
@@ -261,7 +291,7 @@ export default function PurchaseReceiptForm({ mode, purchaseReceipt }: Props) {
                           uomReceiptID: d.uomOrderID,
                           qtyReceipt: 0,
                           qtyRejected: 0,
-                          pricePerUom: d.pricePerOrder,
+                          pricePerUom: d.pricePerUom,
                         })) || [],
                     });
                   }}
@@ -475,7 +505,8 @@ export default function PurchaseReceiptForm({ mode, purchaseReceipt }: Props) {
                         });
                       }}
                       sx={{
-                        display: detail.productID ? "block" : "none",
+                        // display: detail.productID ? "block" : "none",
+                        display: "none",
                         flex: 1,
                       }}
                     />
@@ -499,6 +530,37 @@ export default function PurchaseReceiptForm({ mode, purchaseReceipt }: Props) {
           >
             Save Purchase Receipt
           </Button>
+        )}
+
+        {isView && (
+          <>
+            <Button
+              fullWidth={isMobile}
+              variant="contained"
+              size="large"
+              color="error"
+              disabled={purchaseReceipt?.status === "Void"}
+              onClick={() => {
+                setVoidForm({
+                  ...voidForm,
+                  reasonID: 0,
+                  description: "",
+                });
+                setVoidConfirmation(true);
+              }}
+            >
+              Void Transaction
+            </Button>
+
+            <Button
+              fullWidth={isMobile}
+              variant="contained"
+              size="large"
+              onClick={() => navigate("/purchase-receipts/create")}
+            >
+              Create New Purchase Receipt
+            </Button>
+          </>
         )}
 
         <Button
@@ -527,6 +589,53 @@ export default function PurchaseReceiptForm({ mode, purchaseReceipt }: Props) {
           >
             Go to List
           </Button>
+        </DialogActions>
+      </Dialog>
+
+      <Dialog
+        open={voidConfirmation}
+        onClose={() => setVoidConfirmation(false)}
+      >
+        <DialogTitle>Void Transaction</DialogTitle>
+        <DialogContent>
+          <Stack spacing={2} mt={2}>
+            <Autocomplete
+              options={reasons}
+              getOptionLabel={(o: Reason) => o.reasonName}
+              value={
+                reasons.find((r) => r.reasonID === voidForm?.reasonID) || null
+              }
+              onChange={(_, v) => {
+                if (!v) return;
+                setVoidForm({
+                  ...voidForm,
+                  reasonID: v.reasonID!,
+                });
+              }}
+              renderInput={(p) => <TextField {...p} label="Reason" />}
+            />
+            <TextField
+              label="Description"
+              value={voidForm.description}
+              onChange={(e) =>
+                setVoidForm({
+                  ...voidForm,
+                  description: e.target.value,
+                })
+              }
+            />
+          </Stack>
+        </DialogContent>
+        <DialogActions>
+          <Button
+            variant="contained"
+            color="error"
+            disabled={!voidForm.reasonID}
+            onClick={handleVoid}
+          >
+            Void
+          </Button>
+          <Button onClick={() => setVoidConfirmation(false)}>Cancel</Button>
         </DialogActions>
       </Dialog>
     </Container>

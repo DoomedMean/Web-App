@@ -1,4 +1,5 @@
-using JC.Server.Modules.PurchaseOrders;
+using JC.Server.Modules.Purchase.PurchaseOrders;
+using JC.Server.Shared.DTOs;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
@@ -58,24 +59,20 @@ namespace JC.Server.Controllers.Purchase
             return NoContent();
         }
 
-        // DELETE: api/PurchaseOrder/{id}
-        [HttpDelete("{id}")]
-        public async Task<IActionResult> Delete(int id)
+        // POST: api/PurchaseOrder/{id}/void
+        [HttpPost("{id}/void")]
+        public async Task<IActionResult> Void(int id, [FromBody] VoidRequest dto)
         {
-            await _service.DeleteAsync(id);
+            await _service.VoidAsync(id, dto);
             return NoContent();
         }
 
         [HttpGet("excel-template")]
         public async Task<IActionResult> DownloadItemsTemplate()
         {
-            var filePath = Path.Combine(Directory.GetCurrentDirectory(), "Templates", "Items_Template.xlsx");
-
-            if (!System.IO.File.Exists(filePath))
-                return NotFound();
-
-            var fileBytes = System.IO.File.ReadAllBytes(filePath);
-            return File(fileBytes, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", "Items_Template.xlsx");
+            var fileBytes = await _service.GenerateProductTemplateAsync();
+            var fileName = $"Items_Template_{DateTime.Now:yyyyMMddHHmmss}.xlsx";
+            return File(fileBytes, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", fileName);
         }
 
         // GET: api/PurchaseOrder/available-pos

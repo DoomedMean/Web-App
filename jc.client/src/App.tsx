@@ -29,7 +29,6 @@ import LocationMaster from "./pages/Master/LocationMaster";
 import CategoryMaster from "./pages/Master/CategoryMaster";
 import RoleMaster from "./pages/Master/RoleMaster";
 import ReasonMaster from "./pages/Master/ReasonMaster";
-import ItemConditionMaster from "./pages/Master/ItemConditionMaster";
 import TransactionTypeMaster from "./pages/Master/TransactionTypeMaster";
 import PurchaseOrderTypeMaster from "./pages/Master/PurchaseOrderTypeMaster";
 import UoMMaster from "./pages/Master/UoMMaster";
@@ -111,7 +110,6 @@ function App() {
             <Route path="/roles" element={<RoleMaster />} />
             <Route path="/reasons" element={<ReasonMaster />} />
             <Route path="/return-types" element={<ReturnTypeMaster />} />
-            <Route path="/item-conditions" element={<ItemConditionMaster />} />
             <Route
               path="/transaction-types"
               element={<TransactionTypeMaster />}

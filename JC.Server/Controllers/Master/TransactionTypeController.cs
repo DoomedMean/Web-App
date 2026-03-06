@@ -1,4 +1,4 @@
-using JC.Server.Modules.TransactionTypes;
+using JC.Server.Modules.Master.TransactionTypes;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 

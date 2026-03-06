@@ -13,8 +13,10 @@ export interface Product {
 
 export type ProductUoM = {
   productID: number;
+  productCode: string;
   productName: string;
   uomID: number;
+  uomCode: string;
   uomName: string;
   conversionFactor: number;
   purchase_price: number;

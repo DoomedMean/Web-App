@@ -39,4 +39,8 @@ export const purchaseReceiptAPI = {
     const response = await api.get<PurchaseReceipt[]>('/api/PurchaseReceipt/available-grns');
     return response.data;
   },
+
+  void: async (id: number, voidForm: { reasonID: number; description?: string }): Promise<void> => {
+    await api.post(`/api/PurchaseReceipt/${id}/void`, voidForm);
+  }
 };

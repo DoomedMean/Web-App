@@ -60,7 +60,7 @@ export default function SalesOrderForm({ mode, salesOrder }: Props) {
     customerID: 0,
     locationID: 1,
     orderDate: new Date().toISOString().split("T")[0],
-    status: "Approved",
+    status: "Approve",
     details: [],
   });
 

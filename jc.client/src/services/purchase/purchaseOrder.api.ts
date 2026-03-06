@@ -39,6 +39,10 @@ export const purchaseOrderAPI = {
     const response = await api.get<PurchaseOrder[]>('/api/PurchaseOrder/available-pos');
     return response.data;
   },
+
+  void: async (id: number, voidForm: { reasonID: number; description?: string }): Promise<void> => {
+    await api.post(`/api/PurchaseOrder/${id}/void`, voidForm);
+  }
 };
 
 // Purchase Order Detail API

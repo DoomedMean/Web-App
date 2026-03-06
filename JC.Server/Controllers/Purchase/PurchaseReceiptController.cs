@@ -1,4 +1,5 @@
-using JC.Server.Modules.PurchaseReceipts;
+using JC.Server.Modules.Purchase.PurchaseReceipts;
+using JC.Server.Shared.DTOs;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
@@ -50,19 +51,11 @@ namespace JC.Server.Controllers.Purchase
             return CreatedAtAction(nameof(GetById), new { id = created.PurchaseReceiptID }, created);
         }
 
-        // PUT: api/PurchaseReceipt/{id}
-        [HttpPut("{id}")]
-        public async Task<IActionResult> Update(int id, [FromBody] UpdatePurchaseReceiptDto dto)
+        // POST: api/PurchaseReceipt/{id}/void
+        [HttpPost("{id}/void")]
+        public async Task<IActionResult> Void(int id, [FromBody] VoidRequest dto)
         {
-            await _service.UpdateAsync(id, dto);
-            return NoContent();
-        }
-
-        // DELETE: api/PurchaseReceipt/{id}
-        [HttpDelete("{id}")]
-        public async Task<IActionResult> Delete(int id)
-        {
-            await _service.DeleteAsync(id);
+            await _service.VoidAsync(id, dto);
             return NoContent();
         }
 

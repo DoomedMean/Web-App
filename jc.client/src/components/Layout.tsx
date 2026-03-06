@@ -36,7 +36,6 @@ function Layout({ children }: LayoutProps) {
       "/categories",
       "/roles",
       "/reasons",
-      "/item-conditions",
       "/transaction-types",
       "/purchase-order-types",
       "/uoms",
@@ -183,13 +182,6 @@ function Layout({ children }: LayoutProps) {
                   onClick={closeMobileMenu}
                 >
                   Reasons
-                </Link>
-                <Link
-                  to="/item-conditions"
-                  className="dropdown-item"
-                  onClick={closeMobileMenu}
-                >
-                  Item Conditions
                 </Link>
                 <Link
                   to="/transaction-types"

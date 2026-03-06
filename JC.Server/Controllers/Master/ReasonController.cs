@@ -1,4 +1,4 @@
-using JC.Server.Modules.Reasons;
+using JC.Server.Modules.Master.Reasons;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 

@@ -1,4 +1,4 @@
-using JC.Server.Modules.StockInformations;
+using JC.Server.Modules.Stock.StockInformation;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 

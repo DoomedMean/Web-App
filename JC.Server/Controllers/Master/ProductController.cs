@@ -1,6 +1,6 @@
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Authorization;
-using JC.Server.Modules.Products;
+using JC.Server.Modules.Master.Products;
 
 namespace JC.Server.Controllers.Master
 {

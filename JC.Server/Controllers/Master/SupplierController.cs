@@ -1,4 +1,4 @@
-using JC.Server.Modules.Suppliers;
+using JC.Server.Modules.Master.Suppliers;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 

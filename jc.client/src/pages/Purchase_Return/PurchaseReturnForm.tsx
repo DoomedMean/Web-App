@@ -55,7 +55,11 @@ export default function PurchaseReturnForm({ mode, purchaseReturn }: Props) {
   const [reasons, setReasons] = useState<Reason[]>([]);
   const [returnTypes, setReturnTypes] = useState<ReturnType[]>([]);
   const [openSuccess, setOpenSuccess] = useState(false);
-
+  const [voidConfirmation, setVoidConfirmation] = useState(false);
+  const [voidForm, setVoidForm] = useState({
+    reasonID: 0,
+    description: "",
+  });
   const [form, setForm] = useState<PurchaseReturnForm>({
     purchaseReturnID: undefined,
     purchaseReturnNo: undefined,
@@ -63,7 +67,7 @@ export default function PurchaseReturnForm({ mode, purchaseReturn }: Props) {
     supplierID: 0,
     locationID: 1,
     returnDate: new Date().toISOString().split("T")[0],
-    status: "Approved",
+    status: "Approve",
     details: [],
     taxAmount: 0,
     taxAmountInPercent: 0,
@@ -74,11 +78,11 @@ export default function PurchaseReturnForm({ mode, purchaseReturn }: Props) {
   /* ================= LOAD DATA ================= */
 
   useEffect(() => {
+    reasonAPI.getAll().then(setReasons);
     if (isNew) {
       purchaseReceiptAPI.getAvailablesGRNs().then(setPurchaseReceipts);
       locationAPI.getAll().then(setLocations);
       returnTypeAPI.getAll().then(setReturnTypes);
-      reasonAPI.getAll().then(setReasons);
     }
   }, []);
 
@@ -218,6 +222,29 @@ export default function PurchaseReturnForm({ mode, purchaseReturn }: Props) {
 
       setOpenSuccess(true);
     } catch (err: any) {
+      showNotification({
+        title: "Error",
+        message: err.response?.data?.message || "Failed",
+        type: "error",
+        allowDismiss: false,
+      });
+    }
+  };
+
+  const handleVoid = async () => {
+    if (!voidForm.reasonID || voidForm.reasonID <= 0)
+      return showNotification({
+        title: "Validation",
+        message: "Reason is required",
+        type: "error",
+        allowDismiss: false,
+      });
+
+    try {
+      await purchaseReturnAPI.void(purchaseReturn!.purchaseReturnID!, voidForm);
+      setVoidConfirmation(false);
+    } catch (err: any) {
+      setVoidConfirmation(false);
       showNotification({
         title: "Error",
         message: err.response?.data?.message || "Failed",
@@ -609,6 +636,36 @@ export default function PurchaseReturnForm({ mode, purchaseReturn }: Props) {
           </Button>
         )}
 
+        {isView && (
+          <>
+            <Button
+              fullWidth={isMobile}
+              variant="contained"
+              size="large"
+              color="error"
+              disabled={purchaseReturn?.status === "Void"}
+              onClick={() => {
+                setVoidForm({
+                  reasonID: 0,
+                  description: "",
+                });
+                setVoidConfirmation(true);
+              }}
+            >
+              Void Transaction
+            </Button>
+
+            <Button
+              fullWidth={isMobile}
+              variant="contained"
+              size="large"
+              onClick={() => navigate("/purchase-returns/create")}
+            >
+              Create New Purchase Return
+            </Button>
+          </>
+        )}
+
         <Button
           variant="contained"
           size="large"
@@ -635,6 +692,53 @@ export default function PurchaseReturnForm({ mode, purchaseReturn }: Props) {
           >
             Go to List
           </Button>
+        </DialogActions>
+      </Dialog>
+
+      <Dialog
+        open={voidConfirmation}
+        onClose={() => setVoidConfirmation(false)}
+      >
+        <DialogTitle>Void Transaction</DialogTitle>
+        <DialogContent>
+          <Stack spacing={2} mt={2}>
+            <Autocomplete
+              options={reasons}
+              getOptionLabel={(o: Reason) => o.reasonName}
+              value={
+                reasons.find((r) => r.reasonID === voidForm?.reasonID) || null
+              }
+              onChange={(_, v) => {
+                if (!v) return;
+                setVoidForm({
+                  ...voidForm,
+                  reasonID: v.reasonID!,
+                });
+              }}
+              renderInput={(p) => <TextField {...p} label="Reason" />}
+            />
+            <TextField
+              label="Description"
+              value={voidForm.description}
+              onChange={(e) =>
+                setVoidForm({
+                  ...voidForm,
+                  description: e.target.value,
+                })
+              }
+            />
+          </Stack>
+        </DialogContent>
+        <DialogActions>
+          <Button
+            variant="contained"
+            color="error"
+            disabled={!voidForm.reasonID}
+            onClick={handleVoid}
+          >
+            Void
+          </Button>
+          <Button onClick={() => setVoidConfirmation(false)}>Cancel</Button>
         </DialogActions>
       </Dialog>
     </Container>

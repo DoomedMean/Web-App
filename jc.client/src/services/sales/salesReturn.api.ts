@@ -34,4 +34,8 @@ export const salesReturnAPI = {
   delete: async (id: number): Promise<void> => {
     await api.delete(`/api/SalesReturn/${id}`);
   },
+
+  void: async (id: number, voidForm: { reasonID: number; description?: string }): Promise<void> => {
+    await api.post(`/api/SalesReturn/${id}/void`, voidForm);
+  }
 };

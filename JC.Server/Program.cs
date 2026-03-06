@@ -2,6 +2,7 @@ using JC.Server.Data;
 using JC.Server.Handlers;
 using JC.Server.Middlewares;
 using JC.Server.Services;
+using JC.Server.Shared.Classes;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.Mvc;
@@ -292,6 +293,7 @@ try
     //builder.Services.AddScoped<JC.Server.Modules.Roles.IRoleService, JC.Server.Modules.Roles.RoleService>();
 
     builder.Services.AddModuleServices();
+    builder.Services.AddScoped<SqlAction>();
 
     builder.Services.AddCors(options =>
     {

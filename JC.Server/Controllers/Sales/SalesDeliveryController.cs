@@ -1,4 +1,5 @@
-using JC.Server.Modules.SalesDeliveries;
+using JC.Server.Modules.Sales.SalesDelivered;
+using JC.Server.Shared.DTOs;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
@@ -50,19 +51,11 @@ namespace JC.Server.Controllers.Sales
             return CreatedAtAction(nameof(GetById), new { id = created.SalesDeliveryID }, created);
         }
 
-        // PUT: api/SalesDelivery/{id}
-        [HttpPut("{id}")]
-        public async Task<IActionResult> Update(int id, [FromBody] UpdateSalesDeliveryDto dto)
+        // POST: api/SalesDelivery/{id}/void
+        [HttpPost("{id}/void")]
+        public async Task<IActionResult> Void(int id, [FromBody] VoidRequest dto)
         {
-            await _service.UpdateAsync(id, dto);
-            return NoContent();
-        }
-
-        // DELETE: api/SalesDelivery/{id}
-        [HttpDelete("{id}")]
-        public async Task<IActionResult> Delete(int id)
-        {
-            await _service.DeleteAsync(id);
+            await _service.VoidAsync(id, dto);
             return NoContent();
         }
 

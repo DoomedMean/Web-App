@@ -38,9 +38,6 @@ public partial class SalesReturnDetail
     [Column(TypeName = "decimal(18, 2)")]
     public decimal PricePerUoM { get; set; }
 
-    [Column(TypeName = "decimal(18, 2)")]
-    public decimal? PriceReturn { get; set; }
-
     [Key]
     public int SalesReturnDetailID { get; set; }
 

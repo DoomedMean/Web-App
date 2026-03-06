@@ -1,4 +1,4 @@
-using JC.Server.Modules.Categories;
+using JC.Server.Modules.Master.Categories;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 

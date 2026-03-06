@@ -167,7 +167,7 @@ function PurchaseReturnPage() {
     switch (status) {
       case "Draft":
         return "default";
-      case "Approved":
+      case "Approve":
         return "secondary";
       case "Partial":
         return "warning";
@@ -175,7 +175,7 @@ function PurchaseReturnPage() {
         return "primary";
       case "Close":
         return "success";
-      case "Cancelled":
+      case "Void":
         return "error";
       default:
         return "default";

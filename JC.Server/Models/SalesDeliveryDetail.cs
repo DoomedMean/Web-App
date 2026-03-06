@@ -28,6 +28,10 @@ public partial class SalesDeliveryDetail
 
     public int QtyDeliveredBase { get; set; }
 
+    public int QtyReturned { get; set; }
+
+    public int QtyReturnedBase { get; set; }
+
     [Column(TypeName = "decimal(18, 2)")]
     public decimal PricePerUoM { get; set; }
 

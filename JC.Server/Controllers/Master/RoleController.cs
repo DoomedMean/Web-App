@@ -1,4 +1,4 @@
-using JC.Server.Modules.Roles;
+using JC.Server.Modules.Master.Roles;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 

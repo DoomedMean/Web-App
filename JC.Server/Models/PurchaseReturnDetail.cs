@@ -30,7 +30,7 @@ public partial class PurchaseReturnDetail
     public string ReasonName { get; set; } = null!;
 
     [Column(TypeName = "decimal(18, 6)")]
-    public decimal ConversionFactor { get; set; }
+    public decimal? ConversionFactor { get; set; }
 
     public int QtyReturn { get; set; }
 
@@ -38,9 +38,6 @@ public partial class PurchaseReturnDetail
 
     [Column(TypeName = "decimal(18, 2)")]
     public decimal PricePerUoM { get; set; }
-
-    [Column(TypeName = "decimal(18, 2)")]
-    public decimal? PriceReturn { get; set; }
 
     [Key]
     public int PurchaseReturnDetailID { get; set; }

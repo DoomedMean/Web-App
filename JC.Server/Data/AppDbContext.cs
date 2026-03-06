@@ -1,6 +1,4 @@
-﻿using System;
-using System.Collections.Generic;
-using JC.Server.Models;
+﻿using JC.Server.Models;
 using Microsoft.EntityFrameworkCore;
 
 namespace JC.Server.Data;
@@ -82,7 +80,7 @@ public partial class AppDbContext : DbContext
 
     public virtual DbSet<Supplier> Suppliers { get; set; }
 
-    public virtual DbSet<TransactionLine> TransactionLines { get; set; }
+    public virtual DbSet<TransactionReversal> TransactionReversals { get; set; }
 
     public virtual DbSet<TransactionType> TransactionTypes { get; set; }
 
@@ -330,7 +328,6 @@ public partial class AppDbContext : DbContext
         modelBuilder.Entity<PurchaseReturnDetail>(entity =>
         {
             entity.Property(e => e.PurchaseReturnDetailID).ValueGeneratedOnAdd();
-            entity.Property(e => e.PriceReturn).HasDefaultValue(0m, "DF_PurchaseReturnDetail_PriceReturn");
 
             entity.HasOne(d => d.Product).WithMany(p => p.PurchaseReturnDetails)
                 .OnDelete(DeleteBehavior.ClientSetNull)
@@ -452,7 +449,9 @@ public partial class AppDbContext : DbContext
             entity.Property(e => e.SalesDeliveryNo).IsFixedLength();
             entity.Property(e => e.UpdatedAt).HasDefaultValueSql("(sysdatetime())", "DF_SalesReturn_UpdatedAt");
 
-            entity.HasOne(d => d.Customer).WithMany(p => p.SalesReturns).HasConstraintName("FK_SalesReturn_Customer");
+            entity.HasOne(d => d.Customer).WithMany(p => p.SalesReturns)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("FK_SalesReturn_Customer");
 
             entity.HasOne(d => d.Location).WithMany(p => p.SalesReturns)
                 .OnDelete(DeleteBehavior.ClientSetNull)
@@ -543,10 +542,17 @@ public partial class AppDbContext : DbContext
             entity.Property(e => e.isActive).HasDefaultValue(true, "DF_Supplier_isActive");
         });
 
-        modelBuilder.Entity<TransactionLine>(entity =>
+        modelBuilder.Entity<TransactionReversal>(entity =>
         {
-            entity.Property(e => e.Amount).HasComputedColumnSql("([QtyInput]*[UnitPrice])", true);
-            entity.Property(e => e.CreatedAt).HasDefaultValueSql("(sysdatetime())", "DF_TransactionLine_CreatedAt");
+            entity.Property(e => e.CreatedAt).HasDefaultValueSql("(sysdatetime())", "DF_TransactionReversal_CreatedAt");
+
+            entity.HasOne(d => d.Reason).WithMany(p => p.TransactionReversals)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("FK_TransactionReversal_Reason");
+
+            entity.HasOne(d => d.ReferenceTransactionType).WithMany(p => p.TransactionReversals)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("FK_TransactionReversal_TransactionType");
         });
 
         modelBuilder.Entity<TransactionType>(entity =>

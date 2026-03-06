@@ -1,4 +1,4 @@
-using JC.Server.Modules.ReturnTypes;
+using JC.Server.Modules.Master.ReturnTypes;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 

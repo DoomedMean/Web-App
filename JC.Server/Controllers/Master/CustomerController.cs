@@ -1,4 +1,4 @@
-using JC.Server.Modules.Customers;
+using JC.Server.Modules.Master.Customers;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 

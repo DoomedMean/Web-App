@@ -32,6 +32,10 @@ public partial class PurchaseReceiptDetail
 
     public int QtyRejectedBase { get; set; }
 
+    public int QtyReturned { get; set; }
+
+    public int QtyReturnedBase { get; set; }
+
     [Column(TypeName = "decimal(18, 2)")]
     public decimal PricePerUoM { get; set; }
 

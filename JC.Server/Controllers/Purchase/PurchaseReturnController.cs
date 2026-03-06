@@ -1,4 +1,5 @@
-using JC.Server.Modules.PurchaseReturns;
+using JC.Server.Modules.Purchase.PurchaseReturns;
+using JC.Server.Shared.DTOs;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
@@ -50,19 +51,11 @@ namespace JC.Server.Controllers.Purchase
             return CreatedAtAction(nameof(GetById), new { id = created.PurchaseReturnID }, created);
         }
 
-        // PUT: api/PurchaseReturn/{id}
-        [HttpPut("{id}")]
-        public async Task<IActionResult> Update(int id, [FromBody] UpdatePurchaseReturnDto dto)
+        // POST: api/PurchaseReturn/{id}/void
+        [HttpPost("{id}/void")]
+        public async Task<IActionResult> Void(int id, [FromBody] VoidRequest dto)
         {
-            await _service.UpdateAsync(id, dto);
-            return NoContent();
-        }
-
-        // DELETE: api/PurchaseReturn/{id}
-        [HttpDelete("{id}")]
-        public async Task<IActionResult> Delete(int id)
-        {
-            await _service.DeleteAsync(id);
+            await _service.VoidAsync(id, dto);
             return NoContent();
         }
     }

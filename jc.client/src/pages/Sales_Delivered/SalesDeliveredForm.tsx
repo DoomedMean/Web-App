@@ -24,6 +24,7 @@ import {
   locationAPI,
   customerAPI,
   productAPI,
+  reasonAPI,
 } from "../../services/master/api";
 import { salesOrderAPI, salesDeliveredAPI } from "../../services/sales/api";
 
@@ -32,6 +33,7 @@ import type {
   Customer,
   Product,
   ProductUoM,
+  Reason,
 } from "../../types/master";
 import type {
   SalesOrder,
@@ -57,8 +59,13 @@ export default function SalesDeliveredForm({ mode, salesDelivered }: Props) {
   const [customers, setCustomers] = useState<Customer[]>([]);
   const [locations, setLocations] = useState<Location[]>([]);
   const [products, setProducts] = useState<Product[]>([]);
+  const [reasons, setReasons] = useState<Reason[]>([]);
   const [openSuccess, setOpenSuccess] = useState(false);
-
+  const [voidConfirmation, setVoidConfirmation] = useState(false);
+  const [voidForm, setVoidForm] = useState({
+    reasonID: 0,
+    description: "",
+  });
   const [form, setForm] = useState<SalesDeliveredForm>({
     salesDeliveredID: undefined,
     salesDeliveredNo: undefined,
@@ -66,7 +73,7 @@ export default function SalesDeliveredForm({ mode, salesDelivered }: Props) {
     customerID: 0,
     locationID: 1,
     deliveredDate: new Date().toISOString().split("T")[0],
-    status: "Approved",
+    status: "Approve",
     details: [],
   });
 
@@ -83,6 +90,7 @@ export default function SalesDeliveredForm({ mode, salesDelivered }: Props) {
 
   useEffect(() => {
     if ((mode === "edit" || mode === "view") && salesDelivered) {
+      reasonAPI.getAll().then(setReasons);
       setForm({
         salesDeliveredID: salesDelivered.salesDeliveredID,
         salesDeliveredNo: salesDelivered.salesDeliveredNo,
@@ -222,6 +230,29 @@ export default function SalesDeliveredForm({ mode, salesDelivered }: Props) {
       ...p,
       details: p.details.filter((_, idx) => idx !== i),
     }));
+
+  const handleVoid = async () => {
+    if (!voidForm.reasonID || voidForm.reasonID <= 0)
+      return showNotification({
+        title: "Validation",
+        message: "Reason required",
+        type: "error",
+        allowDismiss: false,
+      });
+
+    try {
+      await salesDeliveredAPI.void(salesDelivered!.salesDeliveredID!, voidForm);
+      setVoidConfirmation(false);
+    } catch (err: any) {
+      setVoidConfirmation(false);
+      showNotification({
+        title: "Error",
+        message: err.response?.data?.message || "Failed",
+        type: "error",
+        allowDismiss: false,
+      });
+    }
+  };
 
   /* ================= UI ================= */
 
@@ -713,6 +744,36 @@ export default function SalesDeliveredForm({ mode, salesDelivered }: Props) {
           </Button>
         )}
 
+        {isView && (
+          <>
+            <Button
+              fullWidth={isMobile}
+              variant="contained"
+              size="large"
+              color="error"
+              disabled={salesDelivered?.status === "Void"}
+              onClick={() => {
+                setVoidForm({
+                  reasonID: 0,
+                  description: "",
+                });
+                setVoidConfirmation(true);
+              }}
+            >
+              Void Transaction
+            </Button>
+
+            <Button
+              fullWidth={isMobile}
+              variant="contained"
+              size="large"
+              onClick={() => navigate("/sales-delivered/create")}
+            >
+              Create New Sales Delivered
+            </Button>
+          </>
+        )}
+
         <Button
           variant="contained"
           size="large"
@@ -739,6 +800,53 @@ export default function SalesDeliveredForm({ mode, salesDelivered }: Props) {
           >
             Go to List
           </Button>
+        </DialogActions>
+      </Dialog>
+
+      <Dialog
+        open={voidConfirmation}
+        onClose={() => setVoidConfirmation(false)}
+      >
+        <DialogTitle>Void Transaction</DialogTitle>
+        <DialogContent>
+          <Stack spacing={2} mt={2}>
+            <Autocomplete
+              options={reasons}
+              getOptionLabel={(o: Reason) => o.reasonName}
+              value={
+                reasons.find((r) => r.reasonID === voidForm?.reasonID) || null
+              }
+              onChange={(_, v) => {
+                if (!v) return;
+                setVoidForm({
+                  ...voidForm,
+                  reasonID: v.reasonID!,
+                });
+              }}
+              renderInput={(p) => <TextField {...p} label="Reason" />}
+            />
+            <TextField
+              label="Description"
+              value={voidForm.description}
+              onChange={(e) =>
+                setVoidForm({
+                  ...voidForm,
+                  description: e.target.value,
+                })
+              }
+            />
+          </Stack>
+        </DialogContent>
+        <DialogActions>
+          <Button
+            variant="contained"
+            color="error"
+            disabled={!voidForm.reasonID}
+            onClick={handleVoid}
+          >
+            Void
+          </Button>
+          <Button onClick={() => setVoidConfirmation(false)}>Cancel</Button>
         </DialogActions>
       </Dialog>
     </Container>

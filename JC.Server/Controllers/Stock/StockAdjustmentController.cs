@@ -1,5 +1,5 @@
-using JC.Server.Modules.PurchaseReceipts;
-using JC.Server.Modules.StockAdjustments;
+using JC.Server.Modules.Stock.StockAdjustments;
+using JC.Server.Shared.DTOs;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
@@ -52,19 +52,11 @@ namespace JC.Server.Controllers.Stock
             return CreatedAtAction(nameof(GetById), new { id = created.StockAdjustmentID }, created);
         }
 
-        // PUT: api/StockAdjustment/{id}
-        [HttpPut("{id}")]
-        public async Task<IActionResult> Update(int id, [FromBody] UpdateStockAdjustmentDto dto)
+        // POST: api/StockAdjustment/{id}/void
+        [HttpPost("{id}/void")]
+        public async Task<IActionResult> Void(int id, [FromBody] VoidRequest dto)
         {
-            await _service.UpdateAsync(id, dto);
-            return NoContent();
-        }
-
-        // DELETE: api/StockAdjustment/{id}
-        [HttpDelete("{id}")]
-        public async Task<IActionResult> Delete(int id)
-        {
-            await _service.DeleteAsync(id);
+            await _service.VoidAsync(id, dto);
             return NoContent();
         }
     }
