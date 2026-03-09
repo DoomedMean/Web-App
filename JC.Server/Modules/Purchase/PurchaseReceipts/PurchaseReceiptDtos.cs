@@ -33,6 +33,7 @@ namespace JC.Server.Modules.Purchase.PurchaseReceipts
         public int QtyRejected { get; set; }
         public decimal PricePerUom { get; set; }
         public decimal SubTotal { get; set; }
+        public int QtyReturned { get; set; }
     }
 
     public class CreatePurchaseReceiptDto

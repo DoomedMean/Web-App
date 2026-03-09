@@ -93,6 +93,8 @@ namespace JC.Server.Modules.Purchase.PurchaseReturns
             if (supplier == null)
                 throw new KeyNotFoundException($"Supplier {dto.SupplierID} not found");
 
+
+
             var details = new List<PurchaseReturnDetail>();
 
             foreach (var d in dto.Details)
@@ -115,6 +117,8 @@ namespace JC.Server.Modules.Purchase.PurchaseReturns
                 if (returnType == null)
                     throw new KeyNotFoundException($"Return Type {d.ReturnTypeID} not found");
 
+                if (d.QtyReturn <= 0)
+                    continue;
 
                 details.Add(new PurchaseReturnDetail
                 {
@@ -122,8 +126,8 @@ namespace JC.Server.Modules.Purchase.PurchaseReturns
                     ProductCode = product.ProductCode,
                     ProductName = product.ProductName,
                     UoMReturnID = d.UomReturnID,
-                    UoMReturnCode = product.BaseUom.UomCode,
-                    UoMReturnName = product.BaseUom.UomName,
+                    UoMReturnCode = productuom.Uom.UomCode,
+                    UoMReturnName = productuom.Uom.UomName,
                     ConversionFactor = productuom.ConversionFactor,
                     QtyReturn = d.QtyReturn,
                     QtyReturnBase = (int)(d.QtyReturn * productuom.ConversionFactor),
@@ -137,6 +141,10 @@ namespace JC.Server.Modules.Purchase.PurchaseReturns
                 });
             }
 
+            if (details.Count <= 0)
+                throw new InvalidOperationException("No product provided or product qty is 0");
+
+            string? description = string.IsNullOrWhiteSpace(dto.Description?.Trim()) ? null : dto.Description.Trim();
             // Note: We don't calculate total amount here either
             // The SP will calculate it from the details JSON
             var entity = new PurchaseReturn
@@ -161,7 +169,8 @@ namespace JC.Server.Modules.Purchase.PurchaseReturns
                 TaxAmount = dto.TaxAmount,
                 TaxAmountInPercent = dto.TaxAmountInPercent,
                 ShippingCost = dto.ShippingCost,
-                OtherCost = dto.OtherCost
+                OtherCost = dto.OtherCost,
+                Description = description
             };
 
             // SP will:

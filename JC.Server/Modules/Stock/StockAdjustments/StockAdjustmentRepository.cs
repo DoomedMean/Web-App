@@ -186,7 +186,7 @@ namespace JC.Server.Modules.Stock.StockAdjustments
                 // - Application log: Technical debugging (developers)
                 // - Audit table: Business compliance (auditors)
 
-                throw new InvalidOperationException(ex.Message);
+                throw new InvalidOperationException("Failed to save Stock Adjustment. Please contact administrator.");
             }
         }
 

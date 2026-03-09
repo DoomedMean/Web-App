@@ -30,6 +30,7 @@ namespace JC.Server.Modules.Sales.SalesDelivered
         public string UomName { get; set; } = null!;
         public int Qty { get; set; }
         public decimal PricePerUom { get; set; }
+        public int QtyReturned { get; set; }
     }
 
     public class CreateSalesDeliveryDto

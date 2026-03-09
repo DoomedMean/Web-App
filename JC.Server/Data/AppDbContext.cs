@@ -1,4 +1,6 @@
-﻿using JC.Server.Models;
+﻿using System;
+using System.Collections.Generic;
+using JC.Server.Models;
 using Microsoft.EntityFrameworkCore;
 
 namespace JC.Server.Data;
@@ -80,13 +82,13 @@ public partial class AppDbContext : DbContext
 
     public virtual DbSet<Supplier> Suppliers { get; set; }
 
-    public virtual DbSet<TransactionReversal> TransactionReversals { get; set; }
-
     public virtual DbSet<TransactionType> TransactionTypes { get; set; }
 
     public virtual DbSet<UoM> UoMs { get; set; }
 
     public virtual DbSet<User> Users { get; set; }
+
+    public virtual DbSet<VoidTransaction> VoidTransactions { get; set; }
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -388,9 +390,7 @@ public partial class AppDbContext : DbContext
                 .OnDelete(DeleteBehavior.ClientSetNull)
                 .HasConstraintName("FK_SalesDelivery_Customer");
 
-            entity.HasOne(d => d.InvoiceCustomer).WithMany(p => p.SalesDeliveries)
-                .OnDelete(DeleteBehavior.ClientSetNull)
-                .HasConstraintName("FK_SalesDelivery_InvoiceCustomer");
+            entity.HasOne(d => d.InvoiceCustomer).WithMany(p => p.SalesDeliveries).HasConstraintName("FK_SalesDelivery_InvoiceCustomer");
 
             entity.HasOne(d => d.Location).WithMany(p => p.SalesDeliveries)
                 .OnDelete(DeleteBehavior.ClientSetNull)
@@ -542,19 +542,6 @@ public partial class AppDbContext : DbContext
             entity.Property(e => e.isActive).HasDefaultValue(true, "DF_Supplier_isActive");
         });
 
-        modelBuilder.Entity<TransactionReversal>(entity =>
-        {
-            entity.Property(e => e.CreatedAt).HasDefaultValueSql("(sysdatetime())", "DF_TransactionReversal_CreatedAt");
-
-            entity.HasOne(d => d.Reason).WithMany(p => p.TransactionReversals)
-                .OnDelete(DeleteBehavior.ClientSetNull)
-                .HasConstraintName("FK_TransactionReversal_Reason");
-
-            entity.HasOne(d => d.ReferenceTransactionType).WithMany(p => p.TransactionReversals)
-                .OnDelete(DeleteBehavior.ClientSetNull)
-                .HasConstraintName("FK_TransactionReversal_TransactionType");
-        });
-
         modelBuilder.Entity<TransactionType>(entity =>
         {
             entity.Property(e => e.CreatedAt).HasDefaultValueSql("(sysdatetime())", "DF_TransactionType_CreatedAt");
@@ -577,6 +564,19 @@ public partial class AppDbContext : DbContext
             entity.HasOne(d => d.Role).WithMany(p => p.Users)
                 .OnDelete(DeleteBehavior.ClientSetNull)
                 .HasConstraintName("FK_User_Role");
+        });
+
+        modelBuilder.Entity<VoidTransaction>(entity =>
+        {
+            entity.Property(e => e.CreatedAt).HasDefaultValueSql("(sysdatetime())", "DF_VoidTransaction_CreatedAt");
+
+            entity.HasOne(d => d.Reason).WithMany(p => p.VoidTransactions)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("FK_VoidTransaction_Reason");
+
+            entity.HasOne(d => d.ReferenceTransactionType).WithMany(p => p.VoidTransactions)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("FK_VoidTransaction_TransactionType");
         });
 
         OnModelCreatingPartial(modelBuilder);

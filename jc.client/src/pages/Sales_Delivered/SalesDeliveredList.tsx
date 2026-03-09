@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import type {
   SalesDelivered,
@@ -146,14 +146,6 @@ function SalesDeliveredList() {
       setLoading(false);
     }
   };
-
-  const filteredSalesDelivered = useMemo(() => {
-    if (!searchTerm) return salesDelivered;
-
-    return salesDelivered.filter((sd) =>
-      sd.salesDeliveredNo?.toLowerCase().includes(searchTerm.toLowerCase()),
-    );
-  }, [salesDelivered, searchTerm]);
 
   const getStatusColor = (
     status: string,
@@ -380,6 +372,9 @@ function SalesDeliveredList() {
             fullWidth
             placeholder="Search transaction number..."
             value={searchTerm}
+            onKeyDown={(e) => {
+              if (e.key === "Enter") handleSearch();
+            }}
             onChange={(e) => setSearchTerm(e.target.value)}
             sx={{ mb: 3 }}
             slotProps={{
@@ -433,6 +428,7 @@ function SalesDeliveredList() {
                   <TableHead>
                     <TableRow>
                       <TableCell>DO Number</TableCell>
+                      <TableCell>SO Number</TableCell>
                       <TableCell>Customer</TableCell>
                       <TableCell>Delivery Date</TableCell>
                       <TableCell align="right">Total</TableCell>
@@ -442,16 +438,17 @@ function SalesDeliveredList() {
                   </TableHead>
 
                   <TableBody>
-                    {filteredSalesDelivered.length === 0 ? (
+                    {salesDelivered.length === 0 ? (
                       <TableRow>
                         <TableCell colSpan={7} align="center">
                           No sales deliveries found
                         </TableCell>
                       </TableRow>
                     ) : (
-                      filteredSalesDelivered.map((pr) => (
-                        <TableRow key={pr.salesDeliveredID} hover>
-                          <TableCell>{pr.salesDeliveredNo}</TableCell>
+                      salesDelivered.map((pr) => (
+                        <TableRow key={pr.salesDeliveryID} hover>
+                          <TableCell>{pr.salesDeliveryNo}</TableCell>
+                          <TableCell>{pr.salesOrderNo}</TableCell>
                           <TableCell>{pr.customerName}</TableCell>
                           <TableCell>
                             {new Date(pr.deliveredDate).toLocaleDateString(
@@ -478,7 +475,7 @@ function SalesDeliveredList() {
                               color="primary"
                               onClick={() =>
                                 navigate(
-                                  `/sales-delivered/${pr.salesDeliveredID}`,
+                                  `/sales-delivered/${pr.salesDeliveryID}`,
                                 )
                               }
                             >
@@ -513,7 +510,7 @@ function SalesDeliveredList() {
             {/* MOBILE CARDS */}
             {isMobile && (
               <>
-                {filteredSalesDelivered.length === 0 ? (
+                {salesDelivered.length === 0 ? (
                   <Typography
                     variant="body2"
                     color="text.secondary"
@@ -526,9 +523,9 @@ function SalesDeliveredList() {
                   </Typography>
                 ) : (
                   <Stack spacing={2} sx={{ mt: 2 }}>
-                    {filteredSalesDelivered.map((pr) => (
+                    {salesDelivered.map((pr) => (
                       <Card
-                        key={pr.salesDeliveredID}
+                        key={pr.salesDeliveryID}
                         sx={{
                           borderRadius: 3,
                           boxShadow: 2,
@@ -543,7 +540,7 @@ function SalesDeliveredList() {
                             }}
                           >
                             <Typography fontWeight={600}>
-                              {pr.salesDeliveredNo}
+                              {pr.salesDeliveryNo}
                             </Typography>
                             <Chip
                               size="small"
@@ -551,6 +548,10 @@ function SalesDeliveredList() {
                               color={getStatusColor(pr.status)}
                             />
                           </Box>
+
+                          <Typography variant="body2" color="text.secondary">
+                            {pr.salesOrderNo}
+                          </Typography>
 
                           <Typography variant="body2" color="text.secondary">
                             {pr.customerName}
@@ -583,7 +584,7 @@ function SalesDeliveredList() {
                               startIcon={<Visibility />}
                               onClick={() =>
                                 navigate(
-                                  `/sales-delivered/${pr.salesDeliveredID}`,
+                                  `/sales-delivered/${pr.salesDeliveryID}`,
                                 )
                               }
                             >

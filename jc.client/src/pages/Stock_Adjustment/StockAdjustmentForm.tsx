@@ -108,26 +108,38 @@ export default function StockAdjustmentForm({ mode, stockAdjustment }: Props) {
       }))
       .filter((u) => u.productID > 0 && Number(u.qtyBase) > 0);
 
+    if (cleandetail.length === 0) {
+      return showNotification({
+        title: "Validation",
+        message:
+          "At least one product with quantity greater than 0 is required",
+        type: "error",
+        allowDismiss: false,
+      });
+    }
+
     const payload = {
       ...form,
       details: cleandetail,
     };
 
     try {
+      let response;
       if (mode === "create") {
-        await stockAdjustmentAPI.create(payload);
+        response = await stockAdjustmentAPI.create(payload);
+        navigate(`/stock-adjustments/${response!.stockAdjustmentID!}`);
       } else {
         await stockAdjustmentAPI.update(
           stockAdjustment!.stockAdjustmentID!,
           payload,
         );
+        navigate(`/stock-adjustments/${stockAdjustment!.stockAdjustmentID!}`);
       }
-
       setOpenSuccess(true);
     } catch (err: any) {
       showNotification({
         title: "Error",
-        message: err.response?.data?.message || "Failed",
+        message: `Error ${err.response?.data?.traceId || ""}: ${err.response?.data?.message || "Failed to save stock adjustment"}`,
         type: "error",
         allowDismiss: false,
       });

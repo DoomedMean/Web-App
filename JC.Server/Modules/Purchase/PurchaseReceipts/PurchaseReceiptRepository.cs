@@ -200,7 +200,7 @@ namespace JC.Server.Modules.Purchase.PurchaseReceipts
                 // - Application log: Technical debugging (developers)
                 // - Audit table: Business compliance (auditors)
 
-                throw new InvalidOperationException(ex.Message);
+                throw new InvalidOperationException("Failed to save Purchase Receipt. Please contact administrator.");
             }
         }
 

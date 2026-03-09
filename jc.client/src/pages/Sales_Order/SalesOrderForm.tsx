@@ -24,6 +24,7 @@ import {
   locationAPI,
   customerAPI,
   productAPI,
+  reasonAPI,
 } from "../../services/master/api";
 import { salesOrderAPI } from "../../services/sales/api";
 
@@ -32,6 +33,7 @@ import type {
   Customer,
   Product,
   ProductUoM,
+  Reason,
 } from "../../types/master";
 import type { SalesOrderForm, SalesOrder } from "../../types/sales";
 
@@ -53,6 +55,13 @@ export default function SalesOrderForm({ mode, salesOrder }: Props) {
   const [locations, setLocations] = useState<Location[]>([]);
   const [products, setProducts] = useState<Product[]>([]);
   const [openSuccess, setOpenSuccess] = useState(false);
+  const [id, setId] = useState<number | null>(null);
+  const [reasons, setReason] = useState<Reason[]>([]);
+  const [voidConfirmation, setVoidConfirmation] = useState(false);
+  const [voidForm, setVoidForm] = useState({
+    reasonID: 0,
+    description: "",
+  });
 
   const [form, setForm] = useState<SalesOrderForm>({
     salesOrderID: undefined,
@@ -91,6 +100,7 @@ export default function SalesOrderForm({ mode, salesOrder }: Props) {
             pricePerUom: d.pricePerUom,
           })) || [],
       });
+      reasonAPI.getAll().then(setReason);
     }
   }, [mode, salesOrder]);
 
@@ -106,7 +116,7 @@ export default function SalesOrderForm({ mode, salesOrder }: Props) {
   /* ================= CRUD ================= */
 
   const handleSubmit = async () => {
-    if (form.locationID < 0)
+    if (form.locationID <= 0)
       return showNotification({
         title: "Validation",
         message: "Location required",
@@ -114,7 +124,7 @@ export default function SalesOrderForm({ mode, salesOrder }: Props) {
         allowDismiss: false,
       });
 
-    if (form.customerID < 0)
+    if (form.customerID <= 0)
       return showNotification({
         title: "Validation",
         message: "Customer required",
@@ -124,23 +134,75 @@ export default function SalesOrderForm({ mode, salesOrder }: Props) {
 
     let cleandetail = form.details.filter((u) => u.productID > 0 && u.qty > 0);
 
+    if (cleandetail.length === 0)
+      return showNotification({
+        title: "Validation",
+        message: "At least one product is required",
+        type: "error",
+        allowDismiss: false,
+      });
+
     const payload = {
       ...form,
       details: cleandetail,
     };
 
     try {
+      let response;
       if (mode === "create") {
-        await salesOrderAPI.create(payload);
+        response = await salesOrderAPI.create(payload);
+        setId(response!.salesOrderID!);
       } else {
-        await salesOrderAPI.update(salesOrder!.salesOrderID!, payload);
+        response = await salesOrderAPI.update(
+          salesOrder!.salesOrderID!,
+          payload,
+        );
+        setId(salesOrder!.salesOrderID!);
       }
-
       setOpenSuccess(true);
     } catch (err: any) {
       showNotification({
         title: "Error",
-        message: err.response?.data?.message || "Failed",
+        message: `Error ${err.response?.data?.traceId || ""}: ${err.response?.data?.message || "Failed to save sales order"}`,
+        type: "error",
+        allowDismiss: false,
+      });
+    }
+  };
+
+  const handleVoid = async () => {
+    if (!salesOrder) return;
+
+    if (salesOrder.status !== "Approve")
+      return showNotification({
+        title: "Validation",
+        message: "This transaction has being processed, cannot be voided",
+        type: "error",
+        allowDismiss: false,
+      });
+
+    if (!voidForm.reasonID || voidForm.reasonID <= 0)
+      return showNotification({
+        title: "Validation",
+        message: "Reason is required",
+        type: "error",
+        allowDismiss: false,
+      });
+
+    try {
+      await salesOrderAPI.void(salesOrder!.salesOrderID!, voidForm);
+      setVoidConfirmation(false);
+      showNotification({
+        title: "Success",
+        message: "Transaction voided",
+        type: "success",
+      });
+      navigate(0);
+    } catch (err: any) {
+      setVoidConfirmation(false);
+      showNotification({
+        title: "Error",
+        message: `Error ${err.response?.data?.traceId || ""}: ${err.response?.data?.message || "Failed to void sales order"}`,
         type: "error",
         allowDismiss: false,
       });
@@ -309,11 +371,13 @@ export default function SalesOrderForm({ mode, salesOrder }: Props) {
                       <>
                         <TextField
                           label="Product"
+                          fullWidth={isMobile}
                           value={salesOrder?.details?.[i]?.productName || "-"}
                           disabled
                         />
                         <TextField
                           label="UoM"
+                          fullWidth={isMobile}
                           value={salesOrder?.details?.[i]?.uomName || "-"}
                           disabled
                         />
@@ -338,6 +402,9 @@ export default function SalesOrderForm({ mode, salesOrder }: Props) {
                                   ? {
                                       ...d,
                                       productID: v.productID!,
+                                      pricePerUom: 0,
+                                      uomID: 0,
+                                      qty: 0,
                                     }
                                   : d,
                               ),
@@ -376,8 +443,7 @@ export default function SalesOrderForm({ mode, salesOrder }: Props) {
                                   ? {
                                       ...d,
                                       uomID: v?.uomID || 0,
-                                      pricePerOrder:
-                                        v?.purchase_price?.toString() || "0",
+                                      pricePerUom: v?.selling_price || 0,
                                     }
                                   : d,
                               ),
@@ -403,14 +469,7 @@ export default function SalesOrderForm({ mode, salesOrder }: Props) {
                         },
                       }}
                       fullWidth
-                      value={
-                        products
-                          .find((p) => p.productID === detail.productID)
-                          ?.productUoMs.find((u) => u.uomID === detail.uomID)
-                          ?.selling_price ||
-                        detail.pricePerUom ||
-                        ""
-                      }
+                      value={detail.pricePerUom}
                       disabled={isView}
                       onKeyDown={(e) => {
                         if (["e", "E", "+", "-", ","].includes(e.key)) {
@@ -498,17 +557,39 @@ export default function SalesOrderForm({ mode, salesOrder }: Props) {
           </Stack>
         </Paper>
 
-        {isNew && (
-          <Button
-            fullWidth={isMobile}
-            variant="contained"
-            size="large"
-            onClick={handleSubmit}
-          >
+        {!isView ? (
+          <Button variant="contained" size="large" onClick={handleSubmit}>
             Save Sales Order
           </Button>
+        ) : (
+          <>
+            <Button
+              fullWidth={isMobile}
+              variant="contained"
+              size="large"
+              color="error"
+              disabled={salesOrder?.status !== "Approve"}
+              onClick={() => {
+                setVoidForm({
+                  ...voidForm,
+                  reasonID: 0,
+                  description: "",
+                });
+                setVoidConfirmation(true);
+              }}
+            >
+              Void Transaction
+            </Button>
+            <Button
+              fullWidth={isMobile}
+              variant="contained"
+              size="large"
+              onClick={() => navigate("/sales-order/create")}
+            >
+              Create New Sales Order
+            </Button>
+          </>
         )}
-
         <Button
           variant="contained"
           size="large"
@@ -526,10 +607,63 @@ export default function SalesOrderForm({ mode, salesOrder }: Props) {
           <DialogContentText>Sales Order saved successfully.</DialogContentText>
         </DialogContent>
         <DialogActions>
-          <Button onClick={() => setOpenSuccess(false)}>Stay</Button>
+          <Button
+            onClick={() => {
+              setOpenSuccess(false);
+              navigate(`/sales-orders/${id}`);
+            }}
+          >
+            Stay
+          </Button>
           <Button variant="contained" onClick={() => navigate("/sales-orders")}>
             Go to List
           </Button>
+        </DialogActions>
+      </Dialog>
+      <Dialog
+        open={voidConfirmation}
+        onClose={() => setVoidConfirmation(false)}
+      >
+        <DialogTitle>Void Transaction</DialogTitle>
+        <DialogContent>
+          <Stack spacing={2} mt={2}>
+            <Autocomplete
+              options={reasons}
+              getOptionLabel={(o: Reason) => o.reasonName}
+              value={
+                reasons.find((r) => r.reasonID === voidForm?.reasonID) || null
+              }
+              onChange={(_, v) => {
+                if (!v) return;
+                setVoidForm({
+                  ...voidForm,
+                  reasonID: v.reasonID!,
+                });
+              }}
+              renderInput={(p) => <TextField {...p} label="Reason" />}
+            />
+            <TextField
+              label="Description"
+              value={voidForm.description}
+              onChange={(e) =>
+                setVoidForm({
+                  ...voidForm,
+                  description: e.target.value,
+                })
+              }
+            />
+          </Stack>
+        </DialogContent>
+        <DialogActions>
+          <Button
+            variant="contained"
+            color="error"
+            disabled={!voidForm.reasonID}
+            onClick={handleVoid}
+          >
+            Void
+          </Button>
+          <Button onClick={() => setVoidConfirmation(false)}>Cancel</Button>
         </DialogActions>
       </Dialog>
     </Container>

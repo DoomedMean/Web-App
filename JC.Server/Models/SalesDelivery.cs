@@ -33,7 +33,7 @@ public partial class SalesDelivery
 
     [StringLength(50)]
     [Unicode(false)]
-    public string InvoiceCustomerNo { get; set; } = null!;
+    public string? InvoiceCustomerNo { get; set; }
 
     [StringLength(20)]
     [Unicode(false)]
@@ -70,7 +70,7 @@ public partial class SalesDelivery
     [Unicode(false)]
     public string CustomerCode { get; set; } = null!;
 
-    public int InvoiceCustomerID { get; set; }
+    public int? InvoiceCustomerID { get; set; }
 
     [ForeignKey("CustomerID")]
     [InverseProperty("SalesDeliveries")]
@@ -78,7 +78,7 @@ public partial class SalesDelivery
 
     [ForeignKey("InvoiceCustomerID")]
     [InverseProperty("SalesDeliveries")]
-    public virtual InvoiceCustomer InvoiceCustomer { get; set; } = null!;
+    public virtual InvoiceCustomer? InvoiceCustomer { get; set; }
 
     [InverseProperty("SalesDelivery")]
     public virtual ICollection<InvoiceCustomer> InvoiceCustomers { get; set; } = new List<InvoiceCustomer>();

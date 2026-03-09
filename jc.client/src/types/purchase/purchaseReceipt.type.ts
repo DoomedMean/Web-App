@@ -27,6 +27,7 @@ export interface PurchaseReceiptDetail {
   uomReceiptName: string;
   qtyReceipt: number;
   qtyRejected: number;
+  qtyReturned: number;
   pricePerUom: number;
   totalPrice: number;
 }

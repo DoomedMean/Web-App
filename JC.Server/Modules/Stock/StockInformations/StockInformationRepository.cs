@@ -1,6 +1,7 @@
 using JC.Server.Data;
 using JC.Server.Models;
 using Microsoft.EntityFrameworkCore;
+using System.Globalization;
 using static JC.Server.Shared.DTOs.Pagination;
 
 namespace JC.Server.Modules.Stock.StockInformation
@@ -50,6 +51,13 @@ namespace JC.Server.Modules.Stock.StockInformation
                 TotalCount = countfinalquery,
                 Items = finalquery
             };
+        }
+
+        public async Task<ProductStock?> GetAvailableStockAsync(int locationID, int productID)
+        {
+            var query = await _context.ProductStocks.AsNoTracking()
+                                .FirstOrDefaultAsync(a => a.LocationID == locationID && a.ProductID == productID);
+            return query;
         }
     }
 }

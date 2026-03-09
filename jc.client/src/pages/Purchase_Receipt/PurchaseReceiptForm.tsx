@@ -48,6 +48,7 @@ export default function PurchaseReceiptForm({ mode, purchaseReceipt }: Props) {
   const [locations, setLocations] = useState<Location[]>([]);
   const [reasons, setReason] = useState<Reason[]>([]);
   const [openSuccess, setOpenSuccess] = useState(false);
+  const [id, setId] = useState<number | null>(null);
   const [voidConfirmation, setVoidConfirmation] = useState(false);
   const [voidForm, setVoidForm] = useState({
     reasonID: 0,
@@ -133,7 +134,7 @@ export default function PurchaseReceiptForm({ mode, purchaseReceipt }: Props) {
   /* ================= CRUD ================= */
 
   const handleSubmit = async () => {
-    if (form.purchaseOrderID < 0)
+    if (form.purchaseOrderID <= 0)
       return showNotification({
         title: "Validation",
         message: "Purchase Order required",
@@ -141,7 +142,7 @@ export default function PurchaseReceiptForm({ mode, purchaseReceipt }: Props) {
         allowDismiss: false,
       });
 
-    if (form.locationID < 0)
+    if (form.locationID <= 0)
       return showNotification({
         title: "Validation",
         message: "Location required",
@@ -152,6 +153,14 @@ export default function PurchaseReceiptForm({ mode, purchaseReceipt }: Props) {
     let cleandetail = form.details.filter(
       (u) => u.productID > 0 && (u.qtyReceipt > 0 || u.qtyRejected > 0),
     );
+
+    if (cleandetail.length === 0)
+      return showNotification({
+        title: "Validation",
+        message: "At least one product with Qty Receipt is required",
+        type: "error",
+        allowDismiss: false,
+      });
 
     for (const d of cleandetail) {
       const lookup = productLookup.get(d.productID);
@@ -173,20 +182,22 @@ export default function PurchaseReceiptForm({ mode, purchaseReceipt }: Props) {
     };
 
     try {
+      let response;
       if (mode === "create") {
-        await purchaseReceiptAPI.create(payload);
+        response = await purchaseReceiptAPI.create(payload);
+        setId(response!.purchaseReceiptID!);
       } else {
-        await purchaseReceiptAPI.update(
+        response = await purchaseReceiptAPI.update(
           purchaseReceipt!.purchaseReceiptID!,
           payload,
         );
+        setId(purchaseReceipt!.purchaseReceiptID!);
       }
-
       setOpenSuccess(true);
     } catch (err: any) {
       showNotification({
         title: "Error",
-        message: err.response?.data?.message || "Failed",
+        message: `Error ${err.response?.data?.traceId || ""}: ${err.response?.data?.message || "Failed to save purchase receipt"}`,
         type: "error",
         allowDismiss: false,
       });
@@ -202,17 +213,34 @@ export default function PurchaseReceiptForm({ mode, purchaseReceipt }: Props) {
         allowDismiss: false,
       });
 
+    for (const d of purchaseReceipt!.details || []) {
+      if (d.qtyReturned > 0) {
+        return showNotification({
+          title: "Validation",
+          message: "Cannot void a purchase receipt with returned quantities",
+          type: "error",
+          allowDismiss: false,
+        });
+      }
+    }
+
     try {
       await purchaseReceiptAPI.void(
         purchaseReceipt!.purchaseReceiptID!,
         voidForm,
       );
       setVoidConfirmation(false);
+      showNotification({
+        title: "Success",
+        message: "Transaction voided",
+        type: "success",
+      });
+      navigate(0);
     } catch (err: any) {
       setVoidConfirmation(false);
       showNotification({
         title: "Error",
-        message: err.response?.data?.message || "Failed",
+        message: `Error ${err.response?.data?.traceId || ""}: ${err.response?.data?.message || "Failed to void purchase receipt"}`,
         type: "error",
         allowDismiss: false,
       });
@@ -417,7 +445,8 @@ export default function PurchaseReceiptForm({ mode, purchaseReceipt }: Props) {
                         });
                       }}
                       sx={{
-                        display: detail.productID ? "block" : "none",
+                        // display: detail.productID ? "block" : "none",
+                        display: "none",
                         flex: 1,
                       }}
                     />
@@ -582,7 +611,14 @@ export default function PurchaseReceiptForm({ mode, purchaseReceipt }: Props) {
           </DialogContentText>
         </DialogContent>
         <DialogActions>
-          <Button onClick={() => setOpenSuccess(false)}>Stay</Button>
+          <Button
+            onClick={() => {
+              setOpenSuccess(false);
+              navigate(`/purchase-receipts/${id}`);
+            }}
+          >
+            Stay
+          </Button>
           <Button
             variant="contained"
             onClick={() => navigate("/purchase-receipts")}

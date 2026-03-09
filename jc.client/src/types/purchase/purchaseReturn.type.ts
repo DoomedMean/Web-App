@@ -4,6 +4,7 @@ export interface PurchaseReturn {
   purchaseReturnID?: number;
   purchaseReturnNo: string;
   purchaseReceiptID: number;
+  purchaseReceiptNo?: string;
   locationID: number;
   locationCode?: string;
   locationName?: string;

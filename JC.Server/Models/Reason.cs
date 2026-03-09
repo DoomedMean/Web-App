@@ -44,5 +44,5 @@ public partial class Reason
     public virtual ICollection<StockAdjustment> StockAdjustments { get; set; } = new List<StockAdjustment>();
 
     [InverseProperty("Reason")]
-    public virtual ICollection<TransactionReversal> TransactionReversals { get; set; } = new List<TransactionReversal>();
+    public virtual ICollection<VoidTransaction> VoidTransactions { get; set; } = new List<VoidTransaction>();
 }

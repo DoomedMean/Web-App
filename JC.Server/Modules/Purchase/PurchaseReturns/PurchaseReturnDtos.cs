@@ -53,7 +53,7 @@ namespace JC.Server.Modules.Purchase.PurchaseReturns
         public decimal? TaxAmountInPercent { get; set; }
         public decimal? ShippingCost { get; set; }
         public decimal? OtherCost { get; set; }
-
+        public string? Description { get; set; }
     }
 
     public class CreatePurchaseReturnDetailDto

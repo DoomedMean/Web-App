@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import type {
   PurchaseReceipt,
@@ -115,6 +115,7 @@ function PurchaseReceiptPage() {
     if (receiptDateFrom) params.receiptDateFrom = receiptDateFrom.toISOString();
     if (receiptDateTo) params.receiptDateTo = receiptDateTo.toISOString();
 
+    setSearchTerm(searchTerm);
     setAppliedPageSize(pageSize);
     setPage(1);
     setSearchParams(params);
@@ -150,20 +151,6 @@ function PurchaseReceiptPage() {
       setLoading(false);
     }
   };
-
-  const filteredReceipts = useMemo(() => {
-    if (!searchTerm) return purchaseReceipts;
-
-    return purchaseReceipts.filter(
-      (pr) =>
-        pr.purchaseReceiptNo
-          ?.toLowerCase()
-          .includes(searchTerm.toLowerCase()) ||
-        (pr.supplierName || "")
-          .toLowerCase()
-          .includes(searchTerm.toLowerCase()),
-    );
-  }, [purchaseReceipts, searchTerm]);
 
   const getStatusColor = (
     status: string,
@@ -388,9 +375,12 @@ function PurchaseReceiptPage() {
           {/* Search */}
           <TextField
             fullWidth
-            placeholder="Search transaction number..."
+            placeholder="Search transaction or reference number..."
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === "Enter") handleSearch();
+            }}
             sx={{ mb: 3 }}
             slotProps={{
               input: {
@@ -443,6 +433,7 @@ function PurchaseReceiptPage() {
                   <TableHead>
                     <TableRow>
                       <TableCell>GRN Number</TableCell>
+                      <TableCell>PO Number</TableCell>
                       <TableCell>Supplier</TableCell>
                       <TableCell>Receipt Date</TableCell>
                       <TableCell align="right">Total</TableCell>
@@ -452,16 +443,17 @@ function PurchaseReceiptPage() {
                   </TableHead>
 
                   <TableBody>
-                    {filteredReceipts.length === 0 ? (
+                    {purchaseReceipts.length === 0 ? (
                       <TableRow>
                         <TableCell colSpan={7} align="center">
                           No purchase receipts found
                         </TableCell>
                       </TableRow>
                     ) : (
-                      filteredReceipts.map((pr) => (
+                      purchaseReceipts.map((pr) => (
                         <TableRow key={pr.purchaseReceiptID} hover>
                           <TableCell>{pr.purchaseReceiptNo}</TableCell>
+                          <TableCell>{pr.purchaseOrderNo}</TableCell>
                           <TableCell>{pr.supplierName}</TableCell>
                           <TableCell>
                             {new Date(pr.receiptDate).toLocaleDateString(
@@ -535,7 +527,7 @@ function PurchaseReceiptPage() {
             {/* MOBILE CARDS */}
             {isMobile && (
               <>
-                {filteredReceipts.length === 0 ? (
+                {purchaseReceipts.length === 0 ? (
                   <Typography
                     variant="body2"
                     color="text.secondary"
@@ -548,7 +540,7 @@ function PurchaseReceiptPage() {
                   </Typography>
                 ) : (
                   <Stack spacing={2} sx={{ mt: 2 }}>
-                    {filteredReceipts.map((pr) => (
+                    {purchaseReceipts.map((pr) => (
                       <Card
                         key={pr.purchaseReceiptID}
                         sx={{
@@ -573,6 +565,10 @@ function PurchaseReceiptPage() {
                               color={getStatusColor(pr.status)}
                             />
                           </Box>
+
+                          <Typography variant="body2" color="text.secondary">
+                            {pr.purchaseOrderNo}
+                          </Typography>
 
                           <Typography variant="body2" color="text.secondary">
                             {pr.supplierName}

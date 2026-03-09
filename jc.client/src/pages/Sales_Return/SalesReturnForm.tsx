@@ -50,6 +50,7 @@ export default function SalesReturnForm({ mode, salesReturn }: Props) {
   const [reasons, setReasons] = useState<Reason[]>([]);
   const [returnTypes, setReturnTypes] = useState<ReturnType[]>([]);
   const [openSuccess, setOpenSuccess] = useState(false);
+  const [id, setId] = useState<number | null>(null);
   const [voidConfirmation, setVoidConfirmation] = useState(false);
   const [voidForm, setVoidForm] = useState({
     reasonID: 0,
@@ -68,6 +69,7 @@ export default function SalesReturnForm({ mode, salesReturn }: Props) {
     taxAmountInPercent: 0,
     shippingCost: 0,
     otherCost: 0,
+    description: "",
   });
 
   /* ================= LOAD DATA ================= */
@@ -112,7 +114,7 @@ export default function SalesReturnForm({ mode, salesReturn }: Props) {
 
   const selectedSD = useMemo(
     () =>
-      salesDelivered.find((p) => p.salesDeliveredID === form.salesDeliveredID),
+      salesDelivered.find((p) => p.salesDeliveryID === form.salesDeliveredID),
     [salesDelivered, form.salesDeliveredID],
   );
 
@@ -204,17 +206,23 @@ export default function SalesReturnForm({ mode, salesReturn }: Props) {
     };
 
     try {
+      let response;
       if (mode === "create") {
-        await salesReturnAPI.create(payload);
+        response = await salesReturnAPI.create(payload);
+        setId(response!.salesReturnID!);
       } else {
-        await salesReturnAPI.update(salesReturn!.salesReturnID!, payload);
+        response = await salesReturnAPI.update(
+          salesReturn!.salesReturnID!,
+          payload,
+        );
+        setId(salesReturn!.salesReturnID!);
       }
 
       setOpenSuccess(true);
     } catch (err: any) {
       showNotification({
         title: "Error",
-        message: err.response?.data?.message || "Failed",
+        message: `Error ${err.response?.data?.traceId || ""}: ${err.response?.data?.message || "Failed to save sales return"}`,
         type: "error",
         allowDismiss: false,
       });
@@ -233,11 +241,17 @@ export default function SalesReturnForm({ mode, salesReturn }: Props) {
     try {
       await salesReturnAPI.void(salesReturn!.salesReturnID!, voidForm);
       setVoidConfirmation(false);
+      showNotification({
+        title: "Success",
+        message: "Transaction voided",
+        type: "success",
+      });
+      navigate(0);
     } catch (err: any) {
       setVoidConfirmation(false);
       showNotification({
         title: "Error",
-        message: err.response?.data?.message || "Failed",
+        message: `Error ${err.response?.data?.traceId || ""}: ${err.response?.data?.message || "Failed to void sales return"}`,
         type: "error",
         allowDismiss: false,
       });
@@ -298,14 +312,14 @@ export default function SalesReturnForm({ mode, salesReturn }: Props) {
                 <Autocomplete
                   options={salesDelivered}
                   getOptionLabel={(o: SalesDelivered) =>
-                    o.salesDeliveredNo || ""
+                    o.salesDeliveryNo || ""
                   }
                   value={selectedSD || null}
                   onChange={(_, v) => {
                     if (!v) return;
                     setForm({
                       ...form,
-                      salesDeliveredID: v.salesDeliveredID!,
+                      salesDeliveredID: v.salesDeliveryID!,
                       customerID: v.customerID,
                       details:
                         v.details!.map((d) => ({
@@ -441,6 +455,21 @@ export default function SalesReturnForm({ mode, salesReturn }: Props) {
                       otherCost: value === "" ? 0 : Number(value),
                     });
                   }}
+                />
+
+                <TextField
+                  type="text"
+                  label="Description"
+                  value={form.description}
+                  onChange={(e) =>
+                    setForm({ ...form, description: e.target.value })
+                  }
+                  slotProps={{
+                    inputLabel: {
+                      shrink: true,
+                    },
+                  }}
+                  disabled={!isNew}
                 />
               </>
             )}
@@ -675,7 +704,14 @@ export default function SalesReturnForm({ mode, salesReturn }: Props) {
           </DialogContentText>
         </DialogContent>
         <DialogActions>
-          <Button onClick={() => setOpenSuccess(false)}>Stay</Button>
+          <Button
+            onClick={() => {
+              setOpenSuccess(false);
+              navigate(`/sales-return/${id}`);
+            }}
+          >
+            Stay
+          </Button>
           <Button
             variant="contained"
             onClick={() => navigate("/sales-returns")}

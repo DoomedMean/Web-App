@@ -64,7 +64,7 @@ export default function PurchaseOrderForm({ mode, purchaseOrder }: Props) {
   const [types, setTypes] = useState<PurchaseOrderType[]>([]);
   const [items, setItems] = useState<PurchaseOrderItemForm[]>([]);
   const [openSuccess, setOpenSuccess] = useState(false);
-  const [createdId, setCreatedId] = useState<number | null>(null);
+  const [id, setId] = useState<number | null>(null);
   const [reasons, setReason] = useState<Reason[]>([]);
   const [voidConfirmation, setVoidConfirmation] = useState(false);
   const [voidForm, setVoidForm] = useState({
@@ -251,7 +251,7 @@ export default function PurchaseOrderForm({ mode, purchaseOrder }: Props) {
     } catch (err: any) {
       showNotification({
         title: "Template Error",
-        message: err.message,
+        message: `Error ${err.response?.data?.traceId || ""}: ${err.response?.data?.message || "Failed to download template"}`,
         type: "error",
         allowDismiss: false,
       });
@@ -272,7 +272,7 @@ export default function PurchaseOrderForm({ mode, purchaseOrder }: Props) {
   /* ================= CRUD ================= */
 
   const handleSubmit = async () => {
-    if (form.supplierID === 0)
+    if (form.supplierID <= 0)
       return showNotification({
         title: "Validation",
         message: "Supplier required",
@@ -280,7 +280,7 @@ export default function PurchaseOrderForm({ mode, purchaseOrder }: Props) {
         allowDismiss: false,
       });
 
-    if (form.purchaseOrderTypeID === 0)
+    if (form.purchaseOrderTypeID <= 0)
       return showNotification({
         title: "Validation",
         message: "PO Type required",
@@ -306,18 +306,19 @@ export default function PurchaseOrderForm({ mode, purchaseOrder }: Props) {
       let response;
       if (mode === "create") {
         response = await purchaseOrderAPI.create(payload);
+        setId(response!.purchaseOrderID!);
       } else {
         response = await purchaseOrderAPI.update(
           purchaseOrder!.purchaseOrderID!,
           payload,
         );
+        setId(purchaseOrder!.purchaseOrderID!);
       }
-      setCreatedId(response?.purchaseOrderID || null);
       setOpenSuccess(true);
     } catch (err: any) {
       showNotification({
         title: "Error",
-        message: err.response?.data?.message || "Failed",
+        message: `Error ${err.response?.data?.traceId || ""}: ${err.response?.data?.message || "Failed to save purchase order"}`,
         type: "error",
         allowDismiss: false,
       });
@@ -346,12 +347,17 @@ export default function PurchaseOrderForm({ mode, purchaseOrder }: Props) {
     try {
       await purchaseOrderAPI.void(purchaseOrder!.purchaseOrderID!, voidForm);
       setVoidConfirmation(false);
-      window.location.reload();
+      showNotification({
+        title: "Success",
+        message: "Transaction voided",
+        type: "success",
+      });
+      navigate(0);
     } catch (err: any) {
       setVoidConfirmation(false);
       showNotification({
         title: "Error",
-        message: err.response?.data?.message || "Failed",
+        message: `Error ${err.response?.data?.traceId || ""}: ${err.response?.data?.message || "Failed to void purchase order"}`,
         type: "error",
         allowDismiss: false,
       });
@@ -794,7 +800,7 @@ export default function PurchaseOrderForm({ mode, purchaseOrder }: Props) {
           <Button
             onClick={() => {
               setOpenSuccess(false);
-              navigate(`/purchase-orders/${createdId}`);
+              navigate(`/purchase-orders/${id}`);
             }}
           >
             Stay

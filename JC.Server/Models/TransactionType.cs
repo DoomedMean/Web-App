@@ -48,5 +48,5 @@ public partial class TransactionType
     public virtual ICollection<StockMovement> StockMovements { get; set; } = new List<StockMovement>();
 
     [InverseProperty("ReferenceTransactionType")]
-    public virtual ICollection<TransactionReversal> TransactionReversals { get; set; } = new List<TransactionReversal>();
+    public virtual ICollection<VoidTransaction> VoidTransactions { get; set; } = new List<VoidTransaction>();
 }

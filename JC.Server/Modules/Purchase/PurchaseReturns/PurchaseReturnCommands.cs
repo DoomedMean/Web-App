@@ -58,7 +58,7 @@ namespace JC.Server.Modules.Purchase.PurchaseReturns
                  new SqlParameter("@TaxAmountInPercent", TaxAmountInPercent),
                  new SqlParameter("@ShippingCost", ShippingCost),
                  new SqlParameter("@OtherCost", OtherCost),
-                 new SqlParameter("@Description", Description),
+                 new SqlParameter("@Description", (object?)Description ?? DBNull.Value),
                  new SqlParameter("@PurchaseReceiptID", PurchaseReceiptID),
                  new SqlParameter("@PurchaseReceiptNo", PurchaseReceiptNo),
                  new SqlParameter("@LocationID", LocationID),

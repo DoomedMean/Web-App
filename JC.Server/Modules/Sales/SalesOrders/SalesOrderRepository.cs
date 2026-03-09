@@ -191,7 +191,7 @@ namespace JC.Server.Modules.Sales.SalesOrders
                 // - Application log: Technical debugging (developers)
                 // - Audit table: Business compliance (auditors)
 
-                throw new InvalidOperationException(ex.Message);
+                throw new InvalidOperationException("Failed to save Sales Order. Please contact administrator.");
             }
         }
 

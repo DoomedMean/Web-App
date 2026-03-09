@@ -74,7 +74,7 @@ namespace JC.Server.Modules.Sales.SalesOrders
 
             var customer = await _customerRepo.GetByIdAsync(dto.CustomerID);
             if (customer == null)
-                throw new KeyNotFoundException($"Customer {dto.CustomerID} not found");
+                    throw new KeyNotFoundException($"Customer {dto.CustomerID} not found");
 
             var details = new List<SalesOrderDetail>();
 
@@ -90,20 +90,26 @@ namespace JC.Server.Modules.Sales.SalesOrders
                 if (productuom == null)
                     throw new KeyNotFoundException($"Product {d.ProductID} with UomID: {d.UomID} not found");
 
+                if (d.Qty <= 0)
+                    continue;
+
                 details.Add(new SalesOrderDetail
                 {
                     ProductID = d.ProductID,
                     ProductCode = product.ProductCode,
                     ProductName = product.ProductName,
                     UoMOrderID = d.UomID,
-                    UoMOrderCode = product.BaseUom.UomCode,
-                    UoMOrderName = product.BaseUom.UomName,
+                    UoMOrderCode = productuom.Uom.UomCode,
+                    UoMOrderName = productuom.Uom.UomName,
                     ConversionFactor = productuom.ConversionFactor,
                     QtyOrder = d.Qty,
                     QtyOrderBase = (int)(d.Qty * productuom.ConversionFactor),
                     PricePerUoM = d.PricePerUoM
                 });
             }
+
+            if (details.Count <= 0)
+                throw new InvalidOperationException("No product provided or product qty is 0");
 
             // Note: We don't calculate total amount here either
             // The SP will calculate it from the details JSON

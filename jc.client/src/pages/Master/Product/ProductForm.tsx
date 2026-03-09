@@ -166,7 +166,7 @@ export default function ProductForm({ mode, product }: Props) {
     } catch (err: any) {
       showNotification({
         title: "Error",
-        message: err.response?.data?.message || "Failed",
+        message: `Error ${err.response?.data?.traceId || ""}: ${err.message || "Failed to save product"}`,
         type: "error",
         allowDismiss: false,
       });

@@ -113,7 +113,7 @@ namespace JC.Server.Modules.Purchase.PurchaseOrders
             // - Request data for debugging
 
             // Serialize details to JSON
-            var detailsJson = System.Text.Json.JsonSerializer.Serialize(
+            var detailsJson = JsonSerializer.Serialize(
                 entity.PurchaseOrderDetails.Select(d => new
                 {
                     productID = d.ProductID,
@@ -207,7 +207,7 @@ namespace JC.Server.Modules.Purchase.PurchaseOrders
                 // - Application log: Technical debugging (developers)
                 // - Audit table: Business compliance (auditors)
 
-                throw new InvalidOperationException(ex.Message);
+                throw new InvalidOperationException("Failed to save Purchase Order. Please contact administrator.");
             }
         }
 

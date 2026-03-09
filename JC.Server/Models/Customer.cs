@@ -7,7 +7,7 @@ using Microsoft.EntityFrameworkCore;
 namespace JC.Server.Models;
 
 [Table("Customer", Schema = "master")]
-[Index("CustomerName", Name = "IX_Customer", IsUnique = true)]
+[Index("CustomerCode", Name = "IX_Customer", IsUnique = true)]
 public partial class Customer
 {
     [Key]

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import type {
   PurchaseReturn,
@@ -148,18 +148,6 @@ function PurchaseReturnPage() {
       setLoading(false);
     }
   };
-
-  const filteredReturns = useMemo(() => {
-    if (!searchTerm) return purchaseReturns;
-
-    return purchaseReturns.filter(
-      (pr) =>
-        pr.purchaseReturnNo?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        (pr.supplierName || "")
-          .toLowerCase()
-          .includes(searchTerm.toLowerCase()),
-    );
-  }, [purchaseReturns, searchTerm]);
 
   const getStatusColor = (
     status: string,
@@ -380,8 +368,11 @@ function PurchaseReturnPage() {
           {/* Search */}
           <TextField
             fullWidth
-            placeholder="Search transaction number..."
+            placeholder="Search transaction or reference number..."
             value={searchTerm}
+            onKeyDown={(e) => {
+              if (e.key === "Enter") handleSearch();
+            }}
             onChange={(e) => setSearchTerm(e.target.value)}
             sx={{ mb: 3 }}
             slotProps={{
@@ -435,6 +426,7 @@ function PurchaseReturnPage() {
                   <TableHead>
                     <TableRow>
                       <TableCell>PR Number</TableCell>
+                      <TableCell>GRN Number</TableCell>
                       <TableCell>Supplier</TableCell>
                       <TableCell>Return Date</TableCell>
                       <TableCell align="right">Total</TableCell>
@@ -444,16 +436,17 @@ function PurchaseReturnPage() {
                   </TableHead>
 
                   <TableBody>
-                    {filteredReturns.length === 0 ? (
+                    {purchaseReturns.length === 0 ? (
                       <TableRow>
                         <TableCell colSpan={7} align="center">
                           No purchase returns found
                         </TableCell>
                       </TableRow>
                     ) : (
-                      filteredReturns.map((pr) => (
+                      purchaseReturns.map((pr) => (
                         <TableRow key={pr.purchaseReturnID} hover>
                           <TableCell>{pr.purchaseReturnNo}</TableCell>
+                          <TableCell>{pr.purchaseReceiptNo}</TableCell>
                           <TableCell>{pr.supplierName}</TableCell>
                           <TableCell>
                             {new Date(pr.returnDate).toLocaleDateString(
@@ -527,7 +520,7 @@ function PurchaseReturnPage() {
             {/* MOBILE CARDS */}
             {isMobile && (
               <>
-                {filteredReturns.length === 0 ? (
+                {purchaseReturns.length === 0 ? (
                   <Typography
                     variant="body2"
                     color="text.secondary"
@@ -540,7 +533,7 @@ function PurchaseReturnPage() {
                   </Typography>
                 ) : (
                   <Stack spacing={2} sx={{ mt: 2 }}>
-                    {filteredReturns.map((pr) => (
+                    {purchaseReturns.map((pr) => (
                       <Card
                         key={pr.purchaseReturnID}
                         sx={{
@@ -565,6 +558,10 @@ function PurchaseReturnPage() {
                               color={getStatusColor(pr.status)}
                             />
                           </Box>
+
+                          <Typography variant="body2" color="text.secondary">
+                            {pr.purchaseReceiptNo}
+                          </Typography>
 
                           <Typography variant="body2" color="text.secondary">
                             {pr.supplierName}

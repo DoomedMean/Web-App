@@ -121,14 +121,17 @@ namespace JC.Server.Modules.Sales.SalesReturns
                 if (returnType == null)
                     throw new KeyNotFoundException($"Return Type {d.ReturnTypeID} not found");
 
+                if (d.QtyReturn <= 0)
+                    continue;
+
                 details.Add(new SalesReturnDetail
                 {
                     ProductID = d.ProductID,
                     ProductCode = product.ProductCode,
                     ProductName = product.ProductName,
                     UoMReturnID = d.UomReturnID,
-                    UoMReturnCode = product.BaseUom.UomCode,
-                    UoMReturnName = product.BaseUom.UomName,
+                    UoMReturnCode = productuom.Uom.UomCode,
+                    UoMReturnName = productuom.Uom.UomName,
                     ConversionFactor = productuom.ConversionFactor,
                     QtyReturn = d.QtyReturn,
                     QtyReturnBase = (int)(d.QtyReturn * productuom.ConversionFactor),
@@ -142,6 +145,11 @@ namespace JC.Server.Modules.Sales.SalesReturns
                 });
             }
 
+            if (details.Count <= 0)
+                throw new InvalidOperationException("No product provided or product qty is 0");
+
+            string? description = string.IsNullOrWhiteSpace(dto.Description?.Trim()) ? null : dto.Description.Trim();
+            
             // Note: We don't calculate total amount here either
             // The SP will calculate it from the details JSON
             var entity = new SalesReturn
@@ -165,7 +173,8 @@ namespace JC.Server.Modules.Sales.SalesReturns
                 SalesReturnDetails = details,
                 TaxAmount = dto.TaxAmount,
                 TaxAmountInPercent = dto.TaxAmountInPercent,
-                ShippingCost = dto.ShippingCost
+                ShippingCost = dto.ShippingCost,
+                Description = description
             };
 
             // SP will:

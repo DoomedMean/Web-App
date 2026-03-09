@@ -98,14 +98,17 @@ namespace JC.Server.Modules.Purchase.PurchaseReceipts
                 if (productuom == null)
                     throw new KeyNotFoundException($"Product {d.ProductID} with UomID: {d.UomReceiptID} not found");
 
+                if (d.QtyReceipt <= 0)
+                    continue;
+
                 details.Add(new PurchaseReceiptDetail
                 {
                     ProductID = d.ProductID,
                     ProductCode = product.ProductCode,
                     ProductName = product.ProductName,
                     UoMReceiptID = d.UomReceiptID,
-                    UoMReceiptCode = product.BaseUom.UomCode,
-                    UoMReceiptName = product.BaseUom.UomName,
+                    UoMReceiptCode = productuom.Uom.UomCode,
+                    UoMReceiptName = productuom.Uom.UomName,
                     ConversionFactor = productuom.ConversionFactor,
                     QtyReceipt = d.QtyReceipt,
                     QtyReceiptBase = (int)(d.QtyReceipt * productuom.ConversionFactor),
@@ -114,6 +117,9 @@ namespace JC.Server.Modules.Purchase.PurchaseReceipts
                     PricePerUoM = d.PricePerUoM
                 });
             }
+
+            if (details.Count <= 0)
+                throw new InvalidOperationException("No product provided or product qty is 0");
 
             // Note: We don't calculate total amount here either
             // The SP will calculate it from the details JSON
@@ -162,6 +168,9 @@ namespace JC.Server.Modules.Purchase.PurchaseReceipts
             if (existing.Status == AppEnum.StatusDocument.Close.ToString())
                 throw new InvalidOperationException($"Purchase Receipt {id} is closed and cannot be voided");
 
+            if (existing.PurchaseReceiptDetails.Any(d => d.QtyReturnedBase > 0))
+                throw new InvalidOperationException($"Purchase Receipt {id} has returned items and cannot be voided, please void Purchase Return first");
+
             await _repo.VoidAsync(id, dto);
         }
 
@@ -196,7 +205,8 @@ namespace JC.Server.Modules.Purchase.PurchaseReceipts
                     QtyReceipt = d.QtyReceipt,
                     QtyRejected = d.QtyRejected,
                     PricePerUom = d.PricePerUoM,
-                    SubTotal = d.QtyReceipt * d.PricePerUoM
+                    SubTotal = d.QtyReceipt * d.PricePerUoM,
+                    QtyReturned = d.QtyReturned
                 }).ToList() ?? new List<PurchaseReceiptDetailDto>()
             };
         }

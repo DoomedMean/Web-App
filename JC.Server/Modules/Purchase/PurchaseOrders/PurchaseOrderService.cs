@@ -98,20 +98,26 @@ namespace JC.Server.Modules.Purchase.PurchaseOrders
                 if(productuom == null)
                     throw new KeyNotFoundException($"Product {d.ProductID} with UomID: {d.UomID} not found");
 
+                if (d.QtyOrdered <= 0)
+                    continue;
+
                 details.Add(new PurchaseOrderDetail
                 {
                     ProductID = d.ProductID,
                     ProductCode = product.ProductName,
                     ProductName = product.ProductName,
                     UoMOrderID = d.UomID,
-                    UoMOrderCode = product.BaseUom.UomCode,
-                    UoMOrderName = product.BaseUom.UomName,
+                    UoMOrderCode = productuom.Uom.UomCode,
+                    UoMOrderName = productuom.Uom.UomName,
                     ConversionFactor = productuom.ConversionFactor,
                     QtyOrder = d.QtyOrdered,
                     QtyOrderBase = (int)(d.QtyOrdered * productuom.ConversionFactor),
                     PricePerUoM = d.PricePerUom
                 });
             }
+
+            if (details.Count <= 0)
+                throw new InvalidOperationException("No product provided or product qty is 0");
 
             // Note: We don't calculate total amount here either
             // The SP will calculate it from the details JSON

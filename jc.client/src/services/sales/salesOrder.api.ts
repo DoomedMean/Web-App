@@ -39,4 +39,8 @@ export const salesOrderAPI = {
     const response = await api.get<SalesOrder[]>('/api/SalesOrder/available-sos');
     return response.data;
   },
+
+  void: async (id: number, voidForm: { reasonID: number; description?: string }): Promise<void> => {
+    await api.post(`/api/SalesOrder/${id}/void`, voidForm);
+  }
 };

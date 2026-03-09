@@ -198,7 +198,7 @@ namespace JC.Server.Modules.Sales.SalesDelivered
                 // - Application log: Technical debugging (developers)
                 // - Audit table: Business compliance (auditors)
 
-                throw new InvalidOperationException(ex.Message);
+                throw new InvalidOperationException("Failed to save Sales Delivery. Please contact administrator.");
             }
         }
 

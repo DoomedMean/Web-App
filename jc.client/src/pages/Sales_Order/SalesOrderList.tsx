@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import type { SalesOrder, SalesOrderRequest } from "../../types/sales/index";
 import { customerAPI } from "../../services/master/api";
@@ -143,14 +143,6 @@ function SalesOrderList() {
       setLoading(false);
     }
   };
-
-  const filteredSalesOrders = useMemo(() => {
-    if (!searchTerm) return salesOrders;
-
-    return salesOrders.filter((so) =>
-      so.salesOrderNo?.toLowerCase().includes(searchTerm.toLowerCase()),
-    );
-  }, [salesOrders, searchTerm]);
 
   const getStatusColor = (
     status: string,
@@ -369,6 +361,9 @@ function SalesOrderList() {
             fullWidth
             placeholder="Search transaction number..."
             value={searchTerm}
+            onKeyDown={(e) => {
+              if (e.key === "Enter") handleSearch();
+            }}
             onChange={(e) => setSearchTerm(e.target.value)}
             sx={{ mb: 3 }}
             slotProps={{
@@ -431,14 +426,14 @@ function SalesOrderList() {
                   </TableHead>
 
                   <TableBody>
-                    {filteredSalesOrders.length === 0 ? (
+                    {salesOrders.length === 0 ? (
                       <TableRow>
                         <TableCell colSpan={7} align="center">
                           No sales orders found
                         </TableCell>
                       </TableRow>
                     ) : (
-                      filteredSalesOrders.map((so) => (
+                      salesOrders.map((so) => (
                         <TableRow key={so.salesOrderID} hover>
                           <TableCell>{so.salesOrderNo}</TableCell>
                           <TableCell>{so.customerName}</TableCell>
@@ -512,7 +507,7 @@ function SalesOrderList() {
             {/* MOBILE CARDS */}
             {isMobile && (
               <>
-                {filteredSalesOrders.length === 0 ? (
+                {salesOrders.length === 0 ? (
                   <Typography
                     variant="body2"
                     color="text.secondary"
@@ -525,7 +520,7 @@ function SalesOrderList() {
                   </Typography>
                 ) : (
                   <Stack spacing={2} sx={{ mt: 2 }}>
-                    {filteredSalesOrders.map((so) => (
+                    {salesOrders.map((so) => (
                       <Card
                         key={so.salesOrderID}
                         sx={{

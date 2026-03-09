@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import type {
   PurchaseOrder,
@@ -162,18 +162,6 @@ function PurchaseOrderPage() {
       setLoading(false);
     }
   };
-
-  const filteredOrders = useMemo(() => {
-    if (!searchTerm) return purchaseOrders;
-
-    return purchaseOrders.filter(
-      (po) =>
-        po.purchaseOrderNo.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        (po.supplier?.supplierName || po.supplierName || "")
-          .toLowerCase()
-          .includes(searchTerm.toLowerCase()),
-    );
-  }, [purchaseOrders, searchTerm]);
 
   const getStatusColor = (
     status: string,
@@ -409,6 +397,9 @@ function PurchaseOrderPage() {
             fullWidth
             placeholder="Search transaction number..."
             value={searchTerm}
+            onKeyDown={(e) => {
+              if (e.key === "Enter") handleSearch();
+            }}
             onChange={(e) => setSearchTerm(e.target.value)}
             sx={{ mb: 3 }}
             slotProps={{
@@ -473,14 +464,14 @@ function PurchaseOrderPage() {
                   </TableHead>
 
                   <TableBody>
-                    {filteredOrders.length === 0 ? (
+                    {purchaseOrders.length === 0 ? (
                       <TableRow>
                         <TableCell colSpan={7} align="center">
                           No purchase orders found
                         </TableCell>
                       </TableRow>
                     ) : (
-                      filteredOrders.map((po) => (
+                      purchaseOrders.map((po) => (
                         <TableRow key={po.purchaseOrderID} hover>
                           <TableCell>{po.purchaseOrderNo}</TableCell>
                           <TableCell>
@@ -561,7 +552,7 @@ function PurchaseOrderPage() {
             {/* MOBILE CARDS */}
             {isMobile && (
               <>
-                {filteredOrders.length === 0 ? (
+                {purchaseOrders.length === 0 ? (
                   <Typography
                     variant="body2"
                     color="text.secondary"
@@ -574,7 +565,7 @@ function PurchaseOrderPage() {
                   </Typography>
                 ) : (
                   <Stack spacing={2} sx={{ mt: 2 }}>
-                    {filteredOrders.map((po) => (
+                    {purchaseOrders.map((po) => (
                       <Card
                         key={po.purchaseOrderID}
                         sx={{

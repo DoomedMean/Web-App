@@ -155,10 +155,11 @@ namespace JC.Server.Modules.Sales.SalesReturns
                 // 3. Insert Master Table and details
                 // 4. Update audit log with success/failure
                 await _context.Database.ExecuteSqlRawAsync(
-                    @"EXEC sp_PurchaseReturn
-                         @TaxAmount, @TaxAmountInPercent, @ShippingCost, @OtherCost, @Description,
+                    @"EXEC sp_SalesReturn
                          @SalesDeliveryID, @SalesDeliveryNo, @LocationID, @LocationCode, @LocationName,
-                         @SupplierID, @SupplierCode, @SupplierName, @ReturnDate, @Status, @CreatedBy, @DetailsJSON, 
+                         @CustomerID, @CustomerCode, @CustomerName, @ReturnDate, @Description, 
+                         @TaxAmountInPercent, @TaxAmount, @ShippingCost, @OtherCost,                          
+                         @Status, @CreatedBy, @DetailsJSON, 
                          @PurchaseReturnID OUTPUT, @PurchaseReturnNo OUTPUT",
                     parameters
                 );
@@ -208,7 +209,7 @@ namespace JC.Server.Modules.Sales.SalesReturns
                 // - Application log: Technical debugging (developers)
                 // - Audit table: Business compliance (auditors)
 
-                throw new InvalidOperationException(ex.Message);
+                throw new InvalidOperationException("Failed to save Sales Return. Please contact administrator.");
             }
         }
 

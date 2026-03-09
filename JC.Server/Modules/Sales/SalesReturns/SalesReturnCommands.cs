@@ -58,7 +58,7 @@ namespace JC.Server.Modules.Sales.SalesReturns
                  new SqlParameter("@TaxAmountInPercent", TaxAmountInPercent),
                  new SqlParameter("@ShippingCost", ShippingCost),
                  new SqlParameter("@OtherCost", OtherCost),
-                 new SqlParameter("@Description", Description),
+                 new SqlParameter("@Description", (object?)Description ?? DBNull.Value),
                  new SqlParameter("@SalesDeliveryID", SalesDeliveryID),
                  new SqlParameter("@SalesDeliveryNo", SalesDeliveryNo),
                  new SqlParameter("@LocationID", LocationID),

@@ -1,6 +1,6 @@
 export interface SalesDelivered {
-  salesDeliveredID?: number;
-  salesDeliveredNo?: string;
+  salesDeliveryID?: number;
+  salesDeliveryNo?: string;
   salesOrderID?: number;
   salesOrderNo?: number;
   deliveredDate: string;
@@ -18,7 +18,7 @@ export interface SalesDelivered {
 
 export interface SalesDeliveredDetail {
   salesDeliveredDetailID?: number;
-  salesDeliveredID?: number;
+  salesDeliveryID?: number;
   productID: number;
   productCode: string;
   productName: string;
@@ -28,13 +28,14 @@ export interface SalesDeliveredDetail {
   conversionFactor: number;
   qty: number;
   pricePerUom: number;
+  qtyReturned: number;
 }
 
 export interface SalesDeliveredForm {
-  salesDeliveredID?: number,
-  salesDeliveredNo?: string,
+  salesDeliveryID?: number,
+  salesDeliveryNo?: string,
   salesOrderID?: number,
-  deliveredDate: string,
+  deliveryDate: string,
   locationID: number,
   customerID: number,
   invoiceCustomerNo?: string,

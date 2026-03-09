@@ -3,6 +3,7 @@ using JC.Server.Modules.Master.Customers;
 using JC.Server.Modules.Master.Locations;
 using JC.Server.Modules.Master.Products;
 using JC.Server.Modules.Sales.SalesOrders;
+using JC.Server.Modules.Stock.StockInformation;
 using JC.Server.Services;
 using JC.Server.Shared.Classes;
 using JC.Server.Shared.DTOs;
@@ -14,6 +15,7 @@ namespace JC.Server.Modules.Sales.SalesDelivered
     {
         private readonly ISalesDeliveryRepository _repo;
         private readonly ISalesOrderRepository _salesOrderRepo;
+        private readonly IStockInformationRepository _stockInformationRepo;
         private readonly IProductRepository _productRepo;
         private readonly ICustomerRepository _customerRepo;
         private readonly ILocationRepository _locationRepo;
@@ -22,6 +24,7 @@ namespace JC.Server.Modules.Sales.SalesDelivered
         public SalesDeliveryService(
             ISalesDeliveryRepository repo,
             ISalesOrderRepository salesOrderRepo,
+            IStockInformationRepository stockInformationRepository,
             IProductRepository productRepo,
             ICustomerRepository customerRepo,
             ILocationRepository locationRepo,
@@ -29,6 +32,7 @@ namespace JC.Server.Modules.Sales.SalesDelivered
         {
             _repo = repo;
             _salesOrderRepo = salesOrderRepo;
+            _stockInformationRepo = stockInformationRepository;
             _productRepo = productRepo;
             _customerRepo = customerRepo;
             _locationRepo = locationRepo;
@@ -103,14 +107,22 @@ namespace JC.Server.Modules.Sales.SalesDelivered
                 if (productuom == null)
                     throw new KeyNotFoundException($"Product {d.ProductID} with UomID: {d.UomID} not found");
 
+                if (d.Qty <= 0)
+                    continue;
+
+                var stock = await _stockInformationRepo.GetAvailableStockAsync(dto.LocationID, d.ProductID);
+
+                if ((d.Qty * productuom.ConversionFactor) > stock?.Stock)
+                    throw new InvalidOperationException($"Insufficient stock for {product.ProductName}");
+
                 details.Add(new SalesDeliveryDetail
                 {
                     ProductID = d.ProductID,
                     ProductCode = product.ProductCode,
                     ProductName = product.ProductName,
                     UoMDeliveryID = d.UomID,
-                    UoMDeliveryCode = product.BaseUom.UomCode,
-                    UoMDeliveryName = product.BaseUom.UomName,
+                    UoMDeliveryCode = productuom.Uom.UomCode,
+                    UoMDeliveryName = productuom.Uom.UomName,
                     ConversionFactor = productuom.ConversionFactor,
                     QtyDelivered = -Math.Abs(d.Qty),
                     QtyDeliveredBase = (int) -Math.Abs(d.Qty * productuom.ConversionFactor),
@@ -164,6 +176,9 @@ namespace JC.Server.Modules.Sales.SalesDelivered
             if (existing.Status == AppEnum.StatusDocument.Close.ToString())
                 throw new InvalidOperationException($"Sales Delivery {id} is closed and cannot be voided");
 
+            if (existing.SalesDeliveryDetails.Any(d => d.QtyReturnedBase > 0))
+                throw new InvalidOperationException($"Sales Delivery {id} has returned items and cannot be voided, please void Sales Return first");
+
             await _repo.VoidAsync(id, dto);
         }
 
@@ -196,6 +211,7 @@ namespace JC.Server.Modules.Sales.SalesDelivered
                     UomName = d.UoMDeliveryName,
                     Qty = d.QtyDelivered,
                     PricePerUom = d.PricePerUoM,
+                    QtyReturned = d.QtyReturned
                 }).ToList() ?? new List<SalesDeliveryDetailDto>()
             };
         }

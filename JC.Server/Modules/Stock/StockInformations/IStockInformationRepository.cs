@@ -10,5 +10,6 @@ namespace JC.Server.Modules.Stock.StockInformation
         Task<PaginationResult<ProductStock>> GetByPageAsync(
             int page, int pageSize, string? searchTerm, int locationID
             );
+        Task<ProductStock?> GetAvailableStockAsync(int locationID, int productID);
     }
 }

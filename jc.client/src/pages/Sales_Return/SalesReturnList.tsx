@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import type { SalesReturn, SalesReturnRequest } from "../../types/sales/index";
 import { salesReturnAPI } from "../../services/sales/api";
@@ -145,18 +145,6 @@ function SalesReturnPage() {
       setLoading(false);
     }
   };
-
-  const filteredReturns = useMemo(() => {
-    if (!searchTerm) return salesReturns;
-
-    return salesReturns.filter(
-      (sr) =>
-        sr.salesReturnNo?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        (sr.customerName || "")
-          .toLowerCase()
-          .includes(searchTerm.toLowerCase()),
-    );
-  }, [salesReturns, searchTerm]);
 
   const getStatusColor = (
     status: string,
@@ -377,8 +365,11 @@ function SalesReturnPage() {
           {/* Search */}
           <TextField
             fullWidth
-            placeholder="Search transaction number..."
+            placeholder="Search transaction or reference number..."
             value={searchTerm}
+            onKeyDown={(e) => {
+              if (e.key === "Enter") handleSearch();
+            }}
             onChange={(e) => setSearchTerm(e.target.value)}
             sx={{ mb: 3 }}
             slotProps={{
@@ -432,6 +423,7 @@ function SalesReturnPage() {
                   <TableHead>
                     <TableRow>
                       <TableCell>SR Number</TableCell>
+                      <TableCell>SO Number</TableCell>
                       <TableCell>Customer</TableCell>
                       <TableCell>Return Date</TableCell>
                       <TableCell align="right">Total</TableCell>
@@ -441,16 +433,17 @@ function SalesReturnPage() {
                   </TableHead>
 
                   <TableBody>
-                    {filteredReturns.length === 0 ? (
+                    {salesReturns.length === 0 ? (
                       <TableRow>
                         <TableCell colSpan={7} align="center">
                           No sales returns found
                         </TableCell>
                       </TableRow>
                     ) : (
-                      filteredReturns.map((sr) => (
+                      salesReturns.map((sr) => (
                         <TableRow key={sr.salesReturnID} hover>
                           <TableCell>{sr.salesReturnNo}</TableCell>
+                          <TableCell>{sr.salesDeliveredNo}</TableCell>
                           <TableCell>{sr.customerName}</TableCell>
                           <TableCell>
                             {new Date(sr.returnDate).toLocaleDateString(
@@ -522,7 +515,7 @@ function SalesReturnPage() {
             {/* MOBILE CARDS */}
             {isMobile && (
               <>
-                {filteredReturns.length === 0 ? (
+                {salesReturns.length === 0 ? (
                   <Typography
                     variant="body2"
                     color="text.secondary"
@@ -535,7 +528,7 @@ function SalesReturnPage() {
                   </Typography>
                 ) : (
                   <Stack spacing={2} sx={{ mt: 2 }}>
-                    {filteredReturns.map((sr) => (
+                    {salesReturns.map((sr) => (
                       <Card
                         key={sr.salesReturnID}
                         sx={{
@@ -560,6 +553,10 @@ function SalesReturnPage() {
                               color={getStatusColor(sr.status)}
                             />
                           </Box>
+
+                          <Typography variant="body2" color="text.secondary">
+                            {sr.salesDeliveredNo}
+                          </Typography>
 
                           <Typography variant="body2" color="text.secondary">
                             {sr.customerName}

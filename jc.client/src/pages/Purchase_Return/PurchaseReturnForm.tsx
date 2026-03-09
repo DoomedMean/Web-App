@@ -55,6 +55,7 @@ export default function PurchaseReturnForm({ mode, purchaseReturn }: Props) {
   const [reasons, setReasons] = useState<Reason[]>([]);
   const [returnTypes, setReturnTypes] = useState<ReturnType[]>([]);
   const [openSuccess, setOpenSuccess] = useState(false);
+  const [id, setId] = useState<number | null>(null);
   const [voidConfirmation, setVoidConfirmation] = useState(false);
   const [voidForm, setVoidForm] = useState({
     reasonID: 0,
@@ -73,6 +74,7 @@ export default function PurchaseReturnForm({ mode, purchaseReturn }: Props) {
     taxAmountInPercent: 0,
     shippingCost: 0,
     otherCost: 0,
+    description: "",
   });
 
   /* ================= LOAD DATA ================= */
@@ -155,7 +157,7 @@ export default function PurchaseReturnForm({ mode, purchaseReturn }: Props) {
   /* ================= CRUD ================= */
 
   const handleSubmit = async () => {
-    if (form.purchaseReceiptID < 0)
+    if (form.purchaseReceiptID <= 0)
       return showNotification({
         title: "Validation",
         message: "Purchase Receipt required",
@@ -163,7 +165,7 @@ export default function PurchaseReturnForm({ mode, purchaseReturn }: Props) {
         allowDismiss: false,
       });
 
-    if (form.locationID < 0)
+    if (form.locationID <= 0)
       return showNotification({
         title: "Validation",
         message: "Location required",
@@ -211,20 +213,23 @@ export default function PurchaseReturnForm({ mode, purchaseReturn }: Props) {
     };
 
     try {
+      let response;
       if (mode === "create") {
-        await purchaseReturnAPI.create(payload);
+        response = await purchaseReturnAPI.create(payload);
+        setId(response!.purchaseReturnID!);
       } else {
-        await purchaseReturnAPI.update(
+        response = await purchaseReturnAPI.update(
           purchaseReturn!.purchaseReturnID!,
           payload,
         );
+        setId(response!.purchaseReturnID!);
       }
 
       setOpenSuccess(true);
     } catch (err: any) {
       showNotification({
         title: "Error",
-        message: err.response?.data?.message || "Failed",
+        message: `Error ${err.response?.data?.traceId || ""}: ${err.response?.data?.message || "Failed to save purchase return"}`,
         type: "error",
         allowDismiss: false,
       });
@@ -243,11 +248,17 @@ export default function PurchaseReturnForm({ mode, purchaseReturn }: Props) {
     try {
       await purchaseReturnAPI.void(purchaseReturn!.purchaseReturnID!, voidForm);
       setVoidConfirmation(false);
+      showNotification({
+        title: "Success",
+        message: "Transaction voided",
+        type: "success",
+      });
+      navigate(0);
     } catch (err: any) {
       setVoidConfirmation(false);
       showNotification({
         title: "Error",
-        message: err.response?.data?.message || "Failed",
+        message: `Error ${err.response?.data?.traceId || ""}: ${err.response?.data?.message || "Failed to void purchase return"}`,
         type: "error",
         allowDismiss: false,
       });
@@ -451,6 +462,20 @@ export default function PurchaseReturnForm({ mode, purchaseReturn }: Props) {
                       otherCost: value === "" ? 0 : Number(value),
                     });
                   }}
+                />
+                <TextField
+                  type="text"
+                  label="Description"
+                  value={form.description}
+                  onChange={(e) =>
+                    setForm({ ...form, description: e.target.value })
+                  }
+                  slotProps={{
+                    inputLabel: {
+                      shrink: true,
+                    },
+                  }}
+                  disabled={!isNew}
                 />
               </>
             )}
@@ -685,7 +710,14 @@ export default function PurchaseReturnForm({ mode, purchaseReturn }: Props) {
           </DialogContentText>
         </DialogContent>
         <DialogActions>
-          <Button onClick={() => setOpenSuccess(false)}>Stay</Button>
+          <Button
+            onClick={() => {
+              setOpenSuccess(false);
+              navigate(`/purchase-returns/${id}`);
+            }}
+          >
+            Stay
+          </Button>
           <Button
             variant="contained"
             onClick={() => navigate("/purchase-returns")}
