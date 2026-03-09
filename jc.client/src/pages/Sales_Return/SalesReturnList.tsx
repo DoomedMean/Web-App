@@ -443,7 +443,7 @@ function SalesReturnPage() {
                       salesReturns.map((sr) => (
                         <TableRow key={sr.salesReturnID} hover>
                           <TableCell>{sr.salesReturnNo}</TableCell>
-                          <TableCell>{sr.salesDeliveredNo}</TableCell>
+                          <TableCell>{sr.salesDeliveryNo}</TableCell>
                           <TableCell>{sr.customerName}</TableCell>
                           <TableCell>
                             {new Date(sr.returnDate).toLocaleDateString(
@@ -555,7 +555,7 @@ function SalesReturnPage() {
                           </Box>
 
                           <Typography variant="body2" color="text.secondary">
-                            {sr.salesDeliveredNo}
+                            {sr.salesDeliveryNo}
                           </Typography>
 
                           <Typography variant="body2" color="text.secondary">

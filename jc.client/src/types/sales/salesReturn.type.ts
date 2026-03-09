@@ -1,8 +1,8 @@
 export interface SalesReturn {
   salesReturnID?: number;
   salesReturnNo: string;
-  salesDeliveredID?: number;
-  salesDeliveredNo?: string;
+  salesDeliveryID?: number;
+  salesDeliveryNo?: string;
   customerID: number;
   customerCode?: string;
   customerName?: string;

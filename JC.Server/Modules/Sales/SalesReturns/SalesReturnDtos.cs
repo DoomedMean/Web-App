@@ -34,7 +34,7 @@ namespace JC.Server.Modules.Sales.SalesReturns
         public string UomReturnCode { get; set; } = null!;
         public string UomReturnName { get; set; } = null!;
         public int QtyReturn { get; set; }
-        public decimal PricePerUoM { get; set; }
+        public decimal PricePerUom { get; set; }
         public decimal SubTotal { get; set; }
         public int ReasonID { get; set; }
         public string ReasonCode { get; set; } = null!;
@@ -46,7 +46,7 @@ namespace JC.Server.Modules.Sales.SalesReturns
 
     public class CreateSalesReturnDto
     {
-        public int? SalesDeliveryID { get; set; }
+        public int? SalesDeliveredID { get; set; }
         public int CustomerID { get; set; }
         public int LocationID { get; set; }
         public DateTime ReturnDate { get; set; }

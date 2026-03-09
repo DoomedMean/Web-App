@@ -79,8 +79,8 @@ export default function SalesReturnForm({ mode, salesReturn }: Props) {
       salesDeliveredAPI.getAvailablesSDs().then(setSalesDelivered);
       locationAPI.getAll().then(setLocations);
       returnTypeAPI.getAll().then(setReturnTypes);
-      reasonAPI.getAll().then(setReasons);
     }
+    reasonAPI.getAll().then(setReasons);
   }, []);
 
   useEffect(() => {
@@ -88,7 +88,7 @@ export default function SalesReturnForm({ mode, salesReturn }: Props) {
       setForm({
         salesReturnID: salesReturn.salesReturnID,
         salesReturnNo: salesReturn.salesReturnNo,
-        salesDeliveredID: salesReturn.salesDeliveredID,
+        salesDeliveredID: salesReturn.salesDeliveryID,
         customerID: salesReturn.customerID,
         locationID: salesReturn.locationID,
         returnDate: salesReturn.returnDate,
@@ -121,10 +121,8 @@ export default function SalesReturnForm({ mode, salesReturn }: Props) {
   const productLookup = useMemo(() => {
     const map = new Map<number, any>();
 
-    salesDelivered.forEach((po) => {
-      po.details?.forEach((d) => {
-        map.set(d.productID, d);
-      });
+    selectedSD?.details?.forEach((d) => {
+      map.set(d.productID, d);
     });
 
     salesReturn?.details?.forEach((d) => {
@@ -132,7 +130,7 @@ export default function SalesReturnForm({ mode, salesReturn }: Props) {
     });
 
     return map;
-  }, [salesDelivered, salesReturn]);
+  }, [selectedSD, salesReturn]);
 
   /* ================= CALCULATION ================= */
 
@@ -158,7 +156,7 @@ export default function SalesReturnForm({ mode, salesReturn }: Props) {
         allowDismiss: false,
       });
 
-    if (form.locationID < 0)
+    if (form.locationID <= 0)
       return showNotification({
         title: "Validation",
         message: "Location required",
@@ -168,7 +166,11 @@ export default function SalesReturnForm({ mode, salesReturn }: Props) {
 
     for (const detail of form.details) {
       if (detail.productID > 0 && detail.qtyReturn > 0) {
-        if (detail.reasonID === undefined || detail.reasonID === null) {
+        if (
+          detail.reasonID === undefined ||
+          detail.reasonID === null ||
+          detail.reasonID === 0
+        ) {
           return showNotification({
             title: "Validation",
             message: "Reason required",
@@ -176,7 +178,11 @@ export default function SalesReturnForm({ mode, salesReturn }: Props) {
             allowDismiss: false,
           });
         }
-        if (detail.returnTypeID === undefined || detail.returnTypeID === null) {
+        if (
+          detail.returnTypeID === undefined ||
+          detail.returnTypeID === null ||
+          detail.returnTypeID === 0
+        ) {
           return showNotification({
             title: "Validation",
             message: "Return Type required",
@@ -280,20 +286,16 @@ export default function SalesReturnForm({ mode, salesReturn }: Props) {
         {/* HEADER */}
         <Paper variant="outlined" sx={{ p: 3 }}>
           <Stack spacing={2}>
-            {!isNew && (
-              <TextField
-                type="text"
-                label="Sales Return No."
-                value={salesReturn?.salesReturnNo}
-                disabled={true}
-              />
-            )}
-
             {isView ? (
               <>
                 <TextField
                   label="Sales Return No."
                   value={salesReturn?.salesReturnNo}
+                  disabled
+                />
+                <TextField
+                  label="Sales Delivery No."
+                  value={salesReturn?.salesDeliveryNo}
                   disabled
                 />
                 <TextField
@@ -304,6 +306,36 @@ export default function SalesReturnForm({ mode, salesReturn }: Props) {
                 <TextField
                   label="Location"
                   value={salesReturn?.locationName}
+                  disabled
+                />
+                <TextField
+                  label="Return Date"
+                  value={salesReturn?.returnDate.split("T")[0]}
+                  disabled
+                />
+                <TextField
+                  label="Tax Amount"
+                  value={salesReturn?.taxAmount}
+                  disabled
+                />
+                <TextField
+                  label="Shipping Cost"
+                  value={salesReturn?.shippingCost}
+                  disabled
+                />
+                <TextField
+                  label="Other Cost"
+                  value={salesReturn?.otherCost}
+                  disabled
+                />
+                <TextField
+                  label="Description"
+                  value={salesReturn?.description || ""}
+                  slotProps={{
+                    inputLabel: {
+                      shrink: true,
+                    },
+                  }}
                   disabled
                 />
               </>
@@ -485,7 +517,7 @@ export default function SalesReturnForm({ mode, salesReturn }: Props) {
 
             {form.details.map((detail, i) => {
               const lookup = productLookup.get(detail.productID);
-              const QtyReceipt = lookup?.qtyReceipt ?? 0;
+              const qtyDelivered = lookup?.qtyDelivered ?? 0;
               return (
                 <Paper key={i} variant="outlined" sx={{ p: 2 }}>
                   <Stack direction={{ xs: "column", sm: "row" }} spacing={2}>
@@ -496,60 +528,83 @@ export default function SalesReturnForm({ mode, salesReturn }: Props) {
                       sx={{ flex: 3 }}
                     />
 
-                    <Autocomplete
-                      options={reasons}
-                      getOptionLabel={(o: Reason) => o.reasonName || ""}
-                      value={
-                        reasons.find((r) => r.reasonID === detail.reasonID) ||
-                        null
-                      }
-                      onChange={(_, v) => {
-                        if (!v) return;
-                        setForm({
-                          ...form,
-                          details: form.details.map((d, idx) =>
-                            idx === i ? { ...d, reasonID: v.reasonID! } : d,
-                          ),
-                        });
-                      }}
-                      renderInput={(p) => <TextField {...p} label="Reason" />}
-                      disabled={!isNew}
-                      sx={{ flex: 2 }}
-                    />
+                    {isView ? (
+                      <>
+                        <TextField
+                          label="Reason"
+                          value={salesReturn?.details[i]?.reasonName || ""}
+                          disabled
+                          sx={{ flex: 2 }}
+                        />
 
-                    <Autocomplete
-                      options={returnTypes}
-                      getOptionLabel={(o: ReturnType) => o.returnTypeName || ""}
-                      value={
-                        returnTypes.find(
-                          (r) => r.returnTypeID === detail.returnTypeID,
-                        ) || null
-                      }
-                      onChange={(_, v) => {
-                        if (!v) return;
-                        setForm({
-                          ...form,
-                          details: form.details.map((d, idx) =>
-                            idx === i
-                              ? { ...d, returnTypeID: v.returnTypeID! }
-                              : d,
-                          ),
-                        });
-                      }}
-                      renderInput={(p) => (
-                        <TextField {...p} label="Return Type" />
-                      )}
-                      disabled={!isNew}
-                      sx={{ flex: 2 }}
-                    />
+                        <TextField
+                          label="Return Type"
+                          value={salesReturn?.details[i]?.returnTypeName || ""}
+                          disabled
+                          sx={{ flex: 2 }}
+                        />
+                      </>
+                    ) : (
+                      <>
+                        <Autocomplete
+                          options={reasons}
+                          getOptionLabel={(o: Reason) => o.reasonName || ""}
+                          value={
+                            reasons.find(
+                              (r) => r.reasonID === detail.reasonID,
+                            ) || null
+                          }
+                          onChange={(_, v) => {
+                            if (!v) return;
+                            setForm({
+                              ...form,
+                              details: form.details.map((d, idx) =>
+                                idx === i ? { ...d, reasonID: v.reasonID! } : d,
+                              ),
+                            });
+                          }}
+                          renderInput={(p) => (
+                            <TextField {...p} label="Reason" />
+                          )}
+                          disabled={!isNew}
+                          sx={{ flex: 2 }}
+                        />
 
-                    {!isView && (
-                      <TextField
-                        label="Receipt Qty"
-                        value={`${QtyReceipt} ${lookup?.uomReceiptName || ""}`}
-                        disabled
-                        sx={{ flex: 1 }}
-                      />
+                        <Autocomplete
+                          options={returnTypes}
+                          getOptionLabel={(o: ReturnType) =>
+                            o.returnTypeName || ""
+                          }
+                          value={
+                            returnTypes.find(
+                              (r) => r.returnTypeID === detail.returnTypeID,
+                            ) || null
+                          }
+                          onChange={(_, v) => {
+                            if (!v) return;
+                            setForm({
+                              ...form,
+                              details: form.details.map((d, idx) =>
+                                idx === i
+                                  ? { ...d, returnTypeID: v.returnTypeID! }
+                                  : d,
+                              ),
+                            });
+                          }}
+                          renderInput={(p) => (
+                            <TextField {...p} label="Return Type" />
+                          )}
+                          disabled={!isNew}
+                          sx={{ flex: 2 }}
+                        />
+
+                        <TextField
+                          label="Delivered Qty"
+                          value={`${qtyDelivered} ${lookup?.uomName || ""}`}
+                          disabled
+                          sx={{ flex: 1 }}
+                        />
+                      </>
                     )}
 
                     <TextField
@@ -614,7 +669,7 @@ export default function SalesReturnForm({ mode, salesReturn }: Props) {
                         const value = raw === "" ? 0 : Number(raw);
 
                         const finalValue =
-                          value > QtyReceipt ? QtyReceipt : value;
+                          value > qtyDelivered ? qtyDelivered : value;
 
                         setForm({
                           ...form,
@@ -707,7 +762,7 @@ export default function SalesReturnForm({ mode, salesReturn }: Props) {
           <Button
             onClick={() => {
               setOpenSuccess(false);
-              navigate(`/sales-return/${id}`);
+              navigate(`/sales-returns/${id}`);
             }}
           >
             Stay

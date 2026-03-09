@@ -160,7 +160,7 @@ namespace JC.Server.Modules.Sales.SalesReturns
                          @CustomerID, @CustomerCode, @CustomerName, @ReturnDate, @Description, 
                          @TaxAmountInPercent, @TaxAmount, @ShippingCost, @OtherCost,                          
                          @Status, @CreatedBy, @DetailsJSON, 
-                         @PurchaseReturnID OUTPUT, @PurchaseReturnNo OUTPUT",
+                         @SalesReturnID OUTPUT, @SalesReturnNo OUTPUT",
                     parameters
                 );
 

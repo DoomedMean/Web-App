@@ -59,11 +59,11 @@ namespace JC.Server.Controllers.Sales
             return NoContent();
         }
 
-        // GET: api/SalesDelivery/available-sos
-        [HttpGet("available-grns")]
-        public async Task<IActionResult> GetAvailablePOs()
+        // GET: api/SalesDelivery/available-sds
+        [HttpGet("available-sds")]
+        public async Task<IActionResult> GetAvailableSDs()
         {
-            var result = await _service.GetAvailableDOsAsync();
+            var result = await _service.GetAvailableSDsAsync();
             return Ok(result);
         }
     }

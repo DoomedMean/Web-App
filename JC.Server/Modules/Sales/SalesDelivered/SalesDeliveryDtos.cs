@@ -28,7 +28,7 @@ namespace JC.Server.Modules.Sales.SalesDelivered
         public int UomID { get; set; }
         public string UomCode { get; set; } = null!;
         public string UomName { get; set; } = null!;
-        public int Qty { get; set; }
+        public int QtyDelivered { get; set; }
         public decimal PricePerUom { get; set; }
         public int QtyReturned { get; set; }
     }

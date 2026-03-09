@@ -445,13 +445,13 @@ function SalesDeliveredList() {
                         </TableCell>
                       </TableRow>
                     ) : (
-                      salesDelivered.map((pr) => (
-                        <TableRow key={pr.salesDeliveryID} hover>
-                          <TableCell>{pr.salesDeliveryNo}</TableCell>
-                          <TableCell>{pr.salesOrderNo}</TableCell>
-                          <TableCell>{pr.customerName}</TableCell>
+                      salesDelivered.map((sd) => (
+                        <TableRow key={sd.salesDeliveryID} hover>
+                          <TableCell>{sd.salesDeliveryNo}</TableCell>
+                          <TableCell>{sd.salesOrderNo}</TableCell>
+                          <TableCell>{sd.customerName}</TableCell>
                           <TableCell>
-                            {new Date(pr.deliveredDate).toLocaleDateString(
+                            {new Date(sd.deliveryDate).toLocaleDateString(
                               "id-ID",
                               {
                                 year: "numeric",
@@ -461,13 +461,13 @@ function SalesDeliveredList() {
                             )}
                           </TableCell>
                           <TableCell align="right">
-                            Rp {pr.totalAmount.toLocaleString("id-ID")}
+                            Rp {sd.totalAmount.toLocaleString("id-ID")}
                           </TableCell>
                           <TableCell>
                             <Chip
                               size="small"
-                              label={pr.status}
-                              color={getStatusColor(pr.status)}
+                              label={sd.status}
+                              color={getStatusColor(sd.status)}
                             />
                           </TableCell>
                           <TableCell align="right">
@@ -475,7 +475,7 @@ function SalesDeliveredList() {
                               color="primary"
                               onClick={() =>
                                 navigate(
-                                  `/sales-delivered/${pr.salesDeliveryID}`,
+                                  `/sales-delivered/${sd.salesDeliveryID}`,
                                 )
                               }
                             >
@@ -523,9 +523,9 @@ function SalesDeliveredList() {
                   </Typography>
                 ) : (
                   <Stack spacing={2} sx={{ mt: 2 }}>
-                    {salesDelivered.map((pr) => (
+                    {salesDelivered.map((sd) => (
                       <Card
-                        key={pr.salesDeliveryID}
+                        key={sd.salesDeliveryID}
                         sx={{
                           borderRadius: 3,
                           boxShadow: 2,
@@ -540,25 +540,25 @@ function SalesDeliveredList() {
                             }}
                           >
                             <Typography fontWeight={600}>
-                              {pr.salesDeliveryNo}
+                              {sd.salesDeliveryNo}
                             </Typography>
                             <Chip
                               size="small"
-                              label={pr.status}
-                              color={getStatusColor(pr.status)}
+                              label={sd.status}
+                              color={getStatusColor(sd.status)}
                             />
                           </Box>
 
                           <Typography variant="body2" color="text.secondary">
-                            {pr.salesOrderNo}
+                            {sd.salesOrderNo}
                           </Typography>
 
                           <Typography variant="body2" color="text.secondary">
-                            {pr.customerName}
+                            {sd.customerName}
                           </Typography>
 
                           <Typography variant="body2" color="text.secondary">
-                            {new Date(pr.deliveredDate).toLocaleDateString(
+                            {new Date(sd.deliveryDate).toLocaleDateString(
                               "id-ID",
                               {
                                 year: "numeric",
@@ -573,7 +573,7 @@ function SalesDeliveredList() {
                             color="primary"
                             sx={{ my: 1 }}
                           >
-                            Rp {pr.totalAmount.toLocaleString("id-ID")}
+                            Rp {sd.totalAmount.toLocaleString("id-ID")}
                           </Typography>
 
                           <Stack direction="row" spacing={1}>
@@ -584,7 +584,7 @@ function SalesDeliveredList() {
                               startIcon={<Visibility />}
                               onClick={() =>
                                 navigate(
-                                  `/sales-delivered/${pr.salesDeliveryID}`,
+                                  `/sales-delivered/${sd.salesDeliveryID}`,
                                 )
                               }
                             >

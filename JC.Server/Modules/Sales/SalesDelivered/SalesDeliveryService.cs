@@ -209,7 +209,7 @@ namespace JC.Server.Modules.Sales.SalesDelivered
                     UomID = d.UoMDeliveryID,
                     UomCode = d.UoMDeliveryCode,
                     UomName = d.UoMDeliveryName,
-                    Qty = d.QtyDelivered,
+                    QtyDelivered = d.QtyDelivered,
                     PricePerUom = d.PricePerUoM,
                     QtyReturned = d.QtyReturned
                 }).ToList() ?? new List<SalesDeliveryDetailDto>()
@@ -217,9 +217,9 @@ namespace JC.Server.Modules.Sales.SalesDelivered
         }
 
         // Sales Return
-        public async Task<IEnumerable<SalesDeliveryDto>> GetAvailableDOsAsync()
+        public async Task<IEnumerable<SalesDeliveryDto>> GetAvailableSDsAsync()
         {
-            var entity = await _repo.GetAvailableDOsAsync();
+            var entity = await _repo.GetAvailableSDsAsync();
             return entity.Select(MapToDto);
         }
     }

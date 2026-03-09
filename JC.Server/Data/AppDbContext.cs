@@ -446,7 +446,6 @@ public partial class AppDbContext : DbContext
         {
             entity.Property(e => e.CreatedAt).HasDefaultValueSql("(sysdatetime())", "DF_SalesReturn_CreatedAt");
             entity.Property(e => e.ReturnDate).HasDefaultValueSql("(sysdatetime())", "DF_SalesReturn_ReturnDate");
-            entity.Property(e => e.SalesDeliveryNo).IsFixedLength();
             entity.Property(e => e.UpdatedAt).HasDefaultValueSql("(sysdatetime())", "DF_SalesReturn_UpdatedAt");
 
             entity.HasOne(d => d.Customer).WithMany(p => p.SalesReturns)
@@ -463,7 +462,6 @@ public partial class AppDbContext : DbContext
         modelBuilder.Entity<SalesReturnDetail>(entity =>
         {
             entity.Property(e => e.ProductCode).IsFixedLength();
-            entity.Property(e => e.ProductName).IsFixedLength();
 
             entity.HasOne(d => d.Movement).WithMany(p => p.SalesReturnDetails).HasConstraintName("FK_SalesReturnDetail_StockMovement");
 

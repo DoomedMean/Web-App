@@ -9,6 +9,6 @@ namespace JC.Server.Modules.Sales.SalesDelivered
         Task<PaginationResult<SalesDelivery>> GetByPageAsync(int page, int pageSize, string? searchTerm,
             int? locationID, int? customerID, string? status, DateTime? deliveryDateFrom, DateTime? deliveryDateTo);
         Task<bool> ExistsByNoAsync(string salesDeliveryNo, int? excludeId = null);
-        Task<IEnumerable<SalesDelivery>> GetAvailableDOsAsync();
+        Task<IEnumerable<SalesDelivery>> GetAvailableSDsAsync();
     }
 }

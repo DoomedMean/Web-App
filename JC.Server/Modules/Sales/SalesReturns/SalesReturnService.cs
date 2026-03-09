@@ -84,11 +84,11 @@ namespace JC.Server.Modules.Sales.SalesReturns
 
             SalesDelivery? sd = null;
 
-            if (dto.SalesDeliveryID.HasValue)
+            if (dto.SalesDeliveredID.HasValue)
             {
-                sd = await _salesDeliveryRepo.GetByIdAsync(dto.SalesDeliveryID.Value);
+                sd = await _salesDeliveryRepo.GetByIdAsync(dto.SalesDeliveredID.Value);
                 if (sd == null)
-                    throw new KeyNotFoundException($"Sales Delivery {dto.SalesDeliveryID} not found");
+                    throw new KeyNotFoundException($"Sales Delivery {dto.SalesDeliveredID} not found");
             }
 
             var location = await _locationRepo.GetByIdAsync(dto.LocationID);
@@ -155,7 +155,7 @@ namespace JC.Server.Modules.Sales.SalesReturns
             var entity = new SalesReturn
             {
                 // TransactionNo will be set by SP
-                SalesDeliveryID = dto.SalesDeliveryID,
+                SalesDeliveryID = dto.SalesDeliveredID,
                 SalesDeliveryNo = sd?.SalesDeliveryNo,
                 LocationID = dto.LocationID,
                 LocationCode = location.LocationCode,
@@ -174,6 +174,7 @@ namespace JC.Server.Modules.Sales.SalesReturns
                 TaxAmount = dto.TaxAmount,
                 TaxAmountInPercent = dto.TaxAmountInPercent,
                 ShippingCost = dto.ShippingCost,
+                OtherCost = dto.OtherCost,
                 Description = description
             };
 
@@ -232,7 +233,7 @@ namespace JC.Server.Modules.Sales.SalesReturns
                     UomReturnCode = d.UoMReturnCode,
                     UomReturnName = d.UoMReturnName,
                     QtyReturn = d.QtyReturn,
-                    PricePerUoM = d.PricePerUoM,
+                    PricePerUom = d.PricePerUoM,
                     SubTotal = d.QtyReturn * d.PricePerUoM,
                     ReasonID = d.ReasonID,
                     ReasonCode = d.ReasonCode,

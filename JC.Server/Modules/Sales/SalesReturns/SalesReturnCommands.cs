@@ -54,11 +54,6 @@ namespace JC.Server.Modules.Sales.SalesReturns
 
             return new[]
             {
-                 new SqlParameter("@TaxAmount", TaxAmount),
-                 new SqlParameter("@TaxAmountInPercent", TaxAmountInPercent),
-                 new SqlParameter("@ShippingCost", ShippingCost),
-                 new SqlParameter("@OtherCost", OtherCost),
-                 new SqlParameter("@Description", (object?)Description ?? DBNull.Value),
                  new SqlParameter("@SalesDeliveryID", SalesDeliveryID),
                  new SqlParameter("@SalesDeliveryNo", SalesDeliveryNo),
                  new SqlParameter("@LocationID", LocationID),
@@ -68,6 +63,11 @@ namespace JC.Server.Modules.Sales.SalesReturns
                  new SqlParameter("@CustomerCode", CustomerCode),
                  new SqlParameter("@CustomerName", CustomerName),
                  new SqlParameter("@ReturnDate", ReturnDate),
+                 new SqlParameter("@Description", (object?)Description ?? DBNull.Value),
+                 new SqlParameter("@TaxAmountInPercent", TaxAmountInPercent),
+                 new SqlParameter("@TaxAmount", TaxAmount),
+                 new SqlParameter("@ShippingCost", ShippingCost),
+                 new SqlParameter("@OtherCost", OtherCost),
                  new SqlParameter("@Status", Status),
                  new SqlParameter("@CreatedBy", CreatedBy),
                  new SqlParameter("@DetailsJSON", DetailsJSON),

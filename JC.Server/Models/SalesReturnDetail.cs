@@ -13,7 +13,8 @@ public partial class SalesReturnDetail
 
     public int? MovementID { get; set; }
 
-    [StringLength(10)]
+    [StringLength(150)]
+    [Unicode(false)]
     public string ProductName { get; set; } = null!;
 
     [StringLength(10)]

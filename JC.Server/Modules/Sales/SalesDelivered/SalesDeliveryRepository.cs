@@ -224,7 +224,7 @@ namespace JC.Server.Modules.Sales.SalesDelivered
             return await query.AnyAsync();
         }
 
-        public async Task<IEnumerable<SalesDelivery>> GetAvailableDOsAsync()
+        public async Task<IEnumerable<SalesDelivery>> GetAvailableSDsAsync()
         {
             var query = await _context.SalesDeliveries
                                 .Include(a => a.SalesDeliveryDetails)

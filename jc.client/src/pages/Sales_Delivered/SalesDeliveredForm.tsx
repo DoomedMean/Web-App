@@ -78,13 +78,13 @@ export default function SalesDeliveredForm({ mode, salesDelivered }: Props) {
         salesOrderID: salesDelivered.salesOrderID,
         customerID: salesDelivered.customerID,
         locationID: salesDelivered.locationID,
-        deliveryDate: salesDelivered.deliveredDate,
+        deliveryDate: salesDelivered.deliveryDate,
         status: salesDelivered.status,
         details:
           salesDelivered.details?.map((d) => ({
             productID: d.productID,
             uomID: d.uomID,
-            qty: d.qty,
+            qty: d.qtyDelivered,
             pricePerUom: d.pricePerUom,
           })) || [],
       });

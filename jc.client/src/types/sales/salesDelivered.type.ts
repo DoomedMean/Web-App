@@ -3,7 +3,7 @@ export interface SalesDelivered {
   salesDeliveryNo?: string;
   salesOrderID?: number;
   salesOrderNo?: number;
-  deliveredDate: string;
+  deliveryDate: string;
   locationID: number;
   locationCode: string;
   locationName: string;
@@ -26,7 +26,7 @@ export interface SalesDeliveredDetail {
   uomCode: string;
   uomName: string;
   conversionFactor: number;
-  qty: number;
+  qtyDelivered: number;
   pricePerUom: number;
   qtyReturned: number;
 }

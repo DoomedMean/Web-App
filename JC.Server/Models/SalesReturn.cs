@@ -14,7 +14,8 @@ public partial class SalesReturn
     [Unicode(false)]
     public string SalesReturnNo { get; set; } = null!;
 
-    [StringLength(10)]
+    [StringLength(20)]
+    [Unicode(false)]
     public string? SalesDeliveryNo { get; set; }
 
     [Precision(3)]
