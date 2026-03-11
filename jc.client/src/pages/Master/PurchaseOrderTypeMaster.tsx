@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react";
 import type { PurchaseOrderType } from "../../types/master/index";
 import { purchaseOrderTypeAPI } from "../../services/master/api";
+import { usePermissions } from "../../hooks/usePermissions";
 import {
   Box,
   Container,
@@ -47,6 +48,10 @@ type SortField = "purchaseOrderTypeCode" | "purchaseOrderTypeName" | "status";
 type SortDirection = "asc" | "desc";
 
 function PurchaseOrderTypeMaster() {
+  const { canView, canAdd, canUpdate } = usePermissions();
+  const hasViewPermission = canView("MasterData");
+  const hasAddPermission = canAdd("MasterData");
+  const hasUpdatePermission = canUpdate("MasterData");
   const [purchaseOrderTypes, setPurchaseOrderTypes] = useState<
     PurchaseOrderType[]
   >([]);
@@ -74,8 +79,18 @@ function PurchaseOrderTypeMaster() {
     isActive: true,
   });
 
-  const currentUser = JSON.parse(localStorage.getItem("user") || "{}");
-  const isAdmin = currentUser.roleID === 1;
+  if (!hasViewPermission) {
+    return (
+      <Container maxWidth="lg" sx={{ mt: 4, mb: 4 }}>
+        <Paper sx={{ p: 3 }}>
+          <Alert severity="error">
+            You don't have permission to view. Please contact your
+            administrator.
+          </Alert>
+        </Paper>
+      </Container>
+    );
+  }
 
   useEffect(() => {
     loadPurchaseOrderTypes();
@@ -270,14 +285,17 @@ function PurchaseOrderTypeMaster() {
           <Typography variant="h4" component="h1" sx={{ flex: { sm: 1 } }}>
             Purchase Order Type Master
           </Typography>
-          <Button
-            variant="contained"
-            startIcon={<AddIcon />}
-            onClick={handleCreate}
-            sx={{ width: { xs: "100%", sm: "auto" } }}
-          >
-            Create Purchase Order Type
-          </Button>
+
+          {hasAddPermission && (
+            <Button
+              variant="contained"
+              startIcon={<AddIcon />}
+              onClick={handleCreate}
+              sx={{ width: { xs: "100%", sm: "auto" } }}
+            >
+              Create Purchase Order Type
+            </Button>
+          )}
         </Toolbar>
         {pageError && (
           <Alert severity="error" sx={{ mt: 2, mb: 2 }}>
@@ -382,13 +400,18 @@ function PurchaseOrderTypeMaster() {
                         Status
                       </TableSortLabel>
                     </TableCell>
-                    {isAdmin && <TableCell align="right">Actions</TableCell>}
+                    {hasUpdatePermission && (
+                      <TableCell align="right">Actions</TableCell>
+                    )}
                   </TableRow>
                 </TableHead>
                 <TableBody>
                   {filteredPurchaseOrderTypes.length === 0 ? (
                     <TableRow>
-                      <TableCell colSpan={isAdmin ? 5 : 4} align="center">
+                      <TableCell
+                        colSpan={hasUpdatePermission ? 5 : 4}
+                        align="center"
+                      >
                         <Typography color="text.secondary" sx={{ py: 3 }}>
                           No purchase order types found
                         </Typography>
@@ -407,7 +430,7 @@ function PurchaseOrderTypeMaster() {
                             size="small"
                           />
                         </TableCell>
-                        {isAdmin && (
+                        {hasUpdatePermission && (
                           <TableCell align="right">
                             <Tooltip title="Edit Purchase Order Type">
                               <IconButton
@@ -484,7 +507,7 @@ function PurchaseOrderTypeMaster() {
                             {pot.description}
                           </Typography>
                         )}
-                        {isAdmin && (
+                        {hasUpdatePermission && (
                           <Box sx={{ display: "flex", gap: 1 }}>
                             <Button
                               variant="outlined"

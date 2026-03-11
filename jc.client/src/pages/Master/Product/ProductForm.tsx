@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { usePermissions } from "../../../hooks/usePermissions";
 import {
   Stack,
   Paper,
@@ -32,6 +33,8 @@ interface Props {
 }
 
 export default function ProductForm({ mode, product }: Props) {
+  const { canUpdate } = usePermissions();
+  const hasUpdatePermission = canUpdate("MasterData");
   const navigate = useNavigate();
   const isView = mode === "view";
   const [categories, setCategories] = useState<Category[]>([]);
@@ -394,7 +397,7 @@ export default function ProductForm({ mode, product }: Props) {
           </Button>
         )}
 
-        {isView && product && (
+        {isView && hasUpdatePermission && product && (
           <Button
             variant="contained"
             size="large"

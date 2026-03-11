@@ -77,6 +77,9 @@ export const authAPI = {
       api.defaults.headers.common['Authorization'] = '';
       // Always clear localStorage
       localStorage.removeItem('user');
+
+      // Trigger custom event for permission context to clear
+      window.dispatchEvent(new Event('userLogout'));
     }
   },
 };

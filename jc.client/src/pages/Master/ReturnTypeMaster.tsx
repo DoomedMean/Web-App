@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react";
 import type { ReturnType } from "../../types/master/index";
 import { returnTypeAPI } from "../../services/master/api";
+import { usePermissions } from "../../hooks/usePermissions";
 import {
   Box,
   Container,
@@ -47,6 +48,10 @@ type SortField = "returnTypeCode" | "returnTypeName" | "status";
 type SortDirection = "asc" | "desc";
 
 function ReturnTypeMaster() {
+  const { canView, canAdd, canUpdate } = usePermissions();
+  const hasViewPermission = canView("MasterData");
+  const hasAddPermission = canAdd("MasterData");
+  const hasUpdatePermission = canUpdate("MasterData");
   const [returnTypes, setReturnTypes] = useState<ReturnType[]>([]);
   const [filteredReturnTypes, setFilteredReturnTypes] = useState<ReturnType[]>(
     [],
@@ -58,7 +63,8 @@ function ReturnTypeMaster() {
   const [sortField, setSortField] = useState<SortField>();
   const [sortDirection, setSortDirection] = useState<SortDirection>("asc");
   const [loading, setLoading] = useState(false);
-  const [error, setError] = useState("");
+  const [pageError, setPageError] = useState("");
+  const [modalError, setModalError] = useState("");
   const [showModal, setShowModal] = useState(false);
   const [editingReturnType, setEditingReturnType] = useState<ReturnType | null>(
     null,
@@ -70,8 +76,18 @@ function ReturnTypeMaster() {
     isActive: true,
   });
 
-  const currentUser = JSON.parse(localStorage.getItem("user") || "{}");
-  const isAdmin = currentUser.roleID === 1;
+  if (!hasViewPermission) {
+    return (
+      <Container maxWidth="lg" sx={{ mt: 4, mb: 4 }}>
+        <Paper sx={{ p: 3 }}>
+          <Alert severity="error">
+            You don't have permission to view. Please contact your
+            administrator.
+          </Alert>
+        </Paper>
+      </Container>
+    );
+  }
 
   useEffect(() => {
     loadReturnTypes();
@@ -119,14 +135,16 @@ function ReturnTypeMaster() {
 
   const loadReturnTypes = async () => {
     setLoading(true);
-    setError("");
+    setPageError("");
     try {
       const data = await returnTypeAPI.getAll(true);
       setReturnTypes(data);
       setFilteredReturnTypes(data);
     } catch (err) {
       const error = err as { response?: { data?: { message?: string } } };
-      setError(error.response?.data?.message || "Failed to load return types");
+      setPageError(
+        error.response?.data?.message || "Failed to load return types",
+      );
     } finally {
       setLoading(false);
     }
@@ -140,6 +158,7 @@ function ReturnTypeMaster() {
       description: "",
       isActive: true,
     });
+    setModalError("");
     setShowModal(true);
   };
 
@@ -151,6 +170,7 @@ function ReturnTypeMaster() {
       description: returnType.description || "",
       isActive: returnType.isActive,
     });
+    setModalError("");
     setShowModal(true);
   };
 
@@ -161,7 +181,7 @@ function ReturnTypeMaster() {
 
     try {
       await returnTypeAPI.toggleStatus(returnType.returnTypeID);
-      setError("");
+      setPageError("");
       await loadReturnTypes();
     } catch (err) {
       const error = err as {
@@ -170,11 +190,11 @@ function ReturnTypeMaster() {
       if (error.response?.status === 409) {
         const errorMessage =
           error.response?.data?.message || "Return type name already exists";
-        setError(errorMessage);
+        setPageError(errorMessage);
       } else if (error.response?.status === 404) {
-        setError("Return type not found");
+        setPageError("Return type not found");
       } else {
-        setError(
+        setPageError(
           error.response?.data?.message || `Failed to ${action} return type`,
         );
       }
@@ -199,16 +219,36 @@ function ReturnTypeMaster() {
       }
       setShowModal(false);
       await loadReturnTypes();
-    } catch (err) {
-      const error = err as {
-        response?: { status?: number; data?: { message?: string } };
-      };
-      if (error.response?.status === 409) {
-        const errorMessage =
-          error.response?.data?.message || "Return type name already exists";
-        setError(errorMessage);
+    } catch (error: any) {
+      if (error.isAxiosError) {
+        if (error.response?.status === 400) {
+          const validationErrors = error.response?.data?.errors as
+            | Record<string, string[]>
+            | undefined;
+          if (validationErrors) {
+            const firstError =
+              validationErrors && Object.values(validationErrors).length > 0
+                ? Object.values(validationErrors)[0][0]
+                : "Invalid input data";
+            setModalError(firstError || "Invalid input data");
+          } else {
+            setModalError(error.response?.data?.message || "Bad request");
+          }
+        } else if (error.response?.status === 409) {
+          const errorMessage =
+            error.response?.data?.message || "Return type code already exists";
+          setModalError(errorMessage);
+        } else if (error.response?.status === 404) {
+          setModalError("Return type not found");
+        } else {
+          setModalError(
+            error.response?.data?.message || "Failed to save return type",
+          );
+        }
       } else {
-        setError("Failed to save return type");
+        setModalError(
+          "Unexpected error occurred. Please contact IT Administrator.",
+        );
       }
     }
   };
@@ -229,18 +269,20 @@ function ReturnTypeMaster() {
           <Typography variant="h4" component="h1" sx={{ flex: { sm: 1 } }}>
             Return Type Master
           </Typography>
-          <Button
-            variant="contained"
-            startIcon={<AddIcon />}
-            onClick={handleCreate}
-            sx={{ width: { xs: "100%", sm: "auto" } }}
-          >
-            Create Return Type
-          </Button>
+          {hasAddPermission && (
+            <Button
+              variant="contained"
+              startIcon={<AddIcon />}
+              onClick={handleCreate}
+              sx={{ width: { xs: "100%", sm: "auto" } }}
+            >
+              Create Return Type
+            </Button>
+          )}
         </Toolbar>
-        {error && (
+        {pageError && (
           <Alert severity="error" sx={{ mt: 2, mb: 2 }}>
-            {error}
+            {pageError}
           </Alert>
         )}
 
@@ -337,13 +379,18 @@ function ReturnTypeMaster() {
                         Status
                       </TableSortLabel>
                     </TableCell>
-                    {isAdmin && <TableCell align="right">Actions</TableCell>}
+                    {hasUpdatePermission && (
+                      <TableCell align="right">Actions</TableCell>
+                    )}
                   </TableRow>
                 </TableHead>
                 <TableBody>
                   {filteredReturnTypes.length === 0 ? (
                     <TableRow>
-                      <TableCell colSpan={isAdmin ? 4 : 3} align="center">
+                      <TableCell
+                        colSpan={hasUpdatePermission ? 5 : 4}
+                        align="center"
+                      >
                         <Typography color="text.secondary" sx={{ py: 3 }}>
                           No return types found
                         </Typography>
@@ -362,7 +409,7 @@ function ReturnTypeMaster() {
                             size="small"
                           />
                         </TableCell>
-                        {isAdmin && (
+                        {hasUpdatePermission && (
                           <TableCell align="right">
                             <Tooltip title="Edit Return Type">
                               <IconButton
@@ -440,7 +487,7 @@ function ReturnTypeMaster() {
                             {returnType.description}
                           </Typography>
                         )}
-                        {isAdmin && (
+                        {hasUpdatePermission && (
                           <Box sx={{ display: "flex", gap: 1 }}>
                             <Button
                               variant="outlined"
@@ -489,6 +536,11 @@ function ReturnTypeMaster() {
           {editingReturnType ? "Edit Return Type" : "Create Return Type"}
         </DialogTitle>
         <form onSubmit={handleSubmit}>
+          {modalError && (
+            <Alert severity="error" sx={{ mt: 2, mb: 2 }}>
+              {modalError}
+            </Alert>
+          )}
           <DialogContent>
             <Stack spacing={3}>
               <TextField

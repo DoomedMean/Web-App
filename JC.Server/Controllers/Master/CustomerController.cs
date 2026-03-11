@@ -1,4 +1,6 @@
+using JC.Server.Attributes;
 using JC.Server.Modules.Master.Customers;
+using JC.Server.Shared.Classes;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
@@ -18,6 +20,7 @@ namespace JC.Server.Controllers.Master
 
         // GET: api/Customer
         [HttpGet]
+        [RequirePermission(AppEnum.Module.MasterData, AppEnum.Permission.View)]
         public async Task<IActionResult> GetAll([FromQuery] bool isMasterPage = false)
         {
             var customers = await _service.GetAllAsync(isMasterPage);
@@ -26,6 +29,7 @@ namespace JC.Server.Controllers.Master
 
         // GET: api/Customer/5
         [HttpGet("{id}")]
+        [RequirePermission(AppEnum.Module.MasterData, AppEnum.Permission.View)]
         public async Task<IActionResult> GetById(int id)
         {
             var customer = await _service.GetByIdAsync(id);
@@ -38,6 +42,7 @@ namespace JC.Server.Controllers.Master
 
         // POST: api/Customer
         [HttpPost]
+        [RequirePermission(AppEnum.Module.MasterData, AppEnum.Permission.Add)]
         public async Task<IActionResult> Create([FromBody] CreateCustomerDto dto)
         {
             var created = await _service.CreateAsync(dto);
@@ -46,6 +51,7 @@ namespace JC.Server.Controllers.Master
 
         // PUT: api/Customer/5
         [HttpPut("{id}")]
+        [RequirePermission(AppEnum.Module.MasterData, AppEnum.Permission.Update)]
         public async Task<IActionResult> Update(int id, [FromBody] UpdateCustomerDto dto)
         {
             await _service.UpdateAsync(id, dto);
@@ -55,6 +61,7 @@ namespace JC.Server.Controllers.Master
 
         // DELETE: api/Customer/5
         [HttpDelete("{id}")]
+        [RequirePermission(AppEnum.Module.MasterData, AppEnum.Permission.Update)]
         public async Task<IActionResult> Delete(int id)
         {
             await _service.DeleteAsync(id);
@@ -63,6 +70,7 @@ namespace JC.Server.Controllers.Master
         }
 
         [HttpPatch("{id}/status")]
+        [RequirePermission(AppEnum.Module.MasterData, AppEnum.Permission.Update)]
         public async Task<IActionResult> ToggleStatus(int id)
         {
             await _service.ToggleStatusAsync(id);

@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react";
 import type { Supplier } from "../../types/master/index";
 import { supplierAPI } from "../../services/master/api";
+import { usePermissions } from "../../hooks/usePermissions";
 import {
   Box,
   Container,
@@ -47,6 +48,12 @@ type SortField = "supplierCode" | "supplierName" | "status";
 type SortDirection = "asc" | "desc";
 
 function SupplierMaster() {
+  // Permission hooks
+  const { canView, canAdd, canUpdate } = usePermissions();
+  const hasViewPermission = canView("MasterData");
+  const hasAddPermission = canAdd("MasterData");
+  const hasUpdatePermission = canUpdate("MasterData");
+
   const [suppliers, setSuppliers] = useState<Supplier[]>([]);
   const [filteredSuppliers, setFilteredSuppliers] = useState<Supplier[]>([]);
   const [searchTerm, setSearchTerm] = useState("");
@@ -56,7 +63,8 @@ function SupplierMaster() {
   const [sortField, setSortField] = useState<SortField>("supplierCode");
   const [sortDirection, setSortDirection] = useState<SortDirection>("asc");
   const [loading, setLoading] = useState(false);
-  const [error, setError] = useState("");
+  const [pageError, setPageError] = useState("");
+  const [modalError, setModalError] = useState("");
   const [showModal, setShowModal] = useState(false);
   const [editingSupplier, setEditingSupplier] = useState<Supplier | null>(null);
   const [formData, setFormData] = useState({
@@ -66,9 +74,19 @@ function SupplierMaster() {
     isActive: true,
   });
 
-  // Get current user to check if admin
-  const currentUser = JSON.parse(localStorage.getItem("user") || "{}");
-  const isAdmin = currentUser.roleID === 1;
+  // Permission check - early return if no view permission
+  if (!hasViewPermission) {
+    return (
+      <Container maxWidth="lg" sx={{ mt: 4, mb: 4 }}>
+        <Paper sx={{ p: 3 }}>
+          <Alert severity="error">
+            You don't have permission to view. Please contact your
+            administrator.
+          </Alert>
+        </Paper>
+      </Container>
+    );
+  }
 
   useEffect(() => {
     loadSuppliers();
@@ -121,13 +139,13 @@ function SupplierMaster() {
 
   const loadSuppliers = async () => {
     setLoading(true);
-    setError("");
+    setPageError("");
     try {
       const data = await supplierAPI.getAll(true);
       setSuppliers(data);
       setFilteredSuppliers(data);
     } catch (err: any) {
-      setError(err.response?.data?.message || "Failed to load suppliers");
+      setPageError(err.response?.data?.message || "Failed to load suppliers");
     } finally {
       setLoading(false);
     }
@@ -141,6 +159,7 @@ function SupplierMaster() {
       description: "",
       isActive: true,
     });
+    setModalError("");
     setShowModal(true);
   };
 
@@ -152,6 +171,7 @@ function SupplierMaster() {
       description: supplier.description || "",
       isActive: supplier.isActive,
     });
+    setModalError("");
     setShowModal(true);
   };
 
@@ -161,18 +181,20 @@ function SupplierMaster() {
 
     try {
       await supplierAPI.toggleStatus(supplier.supplierID);
-      setError("");
+      setPageError("");
       await loadSuppliers();
     } catch (err: any) {
       // Handle specific error status codes
       if (err.response?.status === 409) {
         const errorMessage =
           err.response?.data?.message || "Supplier code or name already exists";
-        setError(errorMessage);
+        setPageError(errorMessage);
       } else if (err.response?.status === 404) {
-        setError("Supplier not found");
+        setPageError("Supplier not found");
       } else {
-        setError(err.response?.data?.message || `Failed to ${action} supplier`);
+        setPageError(
+          err.response?.data?.message || `Failed to ${action} supplier`,
+        );
       }
     }
   };
@@ -192,8 +214,37 @@ function SupplierMaster() {
       }
       setShowModal(false);
       await loadSuppliers();
-    } catch {
-      setError("Failed to save supplier");
+    } catch (error: any) {
+      if (error.isAxiosError) {
+        if (error.response?.status === 400) {
+          const validationErrors = error.response?.data?.errors as
+            | Record<string, string[]>
+            | undefined;
+          if (validationErrors) {
+            const firstError =
+              validationErrors && Object.values(validationErrors).length > 0
+                ? Object.values(validationErrors)[0][0]
+                : "Invalid input data";
+            setModalError(firstError || "Invalid input data");
+          } else {
+            setModalError(error.response?.data?.message || "Bad request");
+          }
+        } else if (error.response?.status === 409) {
+          const errorMessage =
+            error.response?.data?.message || "Supplier code already exists";
+          setModalError(errorMessage);
+        } else if (error.response?.status === 404) {
+          setModalError("Supplier not found");
+        } else {
+          setModalError(
+            error.response?.data?.message || "Failed to save supplier",
+          );
+        }
+      } else {
+        setModalError(
+          "Unexpected error occurred. Please contact IT Administrator.",
+        );
+      }
     }
   };
 
@@ -213,18 +264,20 @@ function SupplierMaster() {
           <Typography variant="h4" component="h1" sx={{ flex: { sm: 1 } }}>
             Supplier Master
           </Typography>
-          <Button
-            variant="contained"
-            startIcon={<AddIcon />}
-            onClick={handleCreate}
-            sx={{ width: { xs: "100%", sm: "auto" } }}
-          >
-            Create Supplier
-          </Button>
+          {hasAddPermission && (
+            <Button
+              variant="contained"
+              startIcon={<AddIcon />}
+              onClick={handleCreate}
+              sx={{ width: { xs: "100%", sm: "auto" } }}
+            >
+              Create Supplier
+            </Button>
+          )}
         </Toolbar>
-        {error && (
+        {pageError && (
           <Alert severity="error" sx={{ mt: 2, mb: 2 }}>
-            {error}
+            {pageError}
           </Alert>
         )}
 
@@ -319,13 +372,18 @@ function SupplierMaster() {
                         Status
                       </TableSortLabel>
                     </TableCell>
-                    {isAdmin && <TableCell align="right">Actions</TableCell>}
+                    {hasUpdatePermission && (
+                      <TableCell align="right">Actions</TableCell>
+                    )}
                   </TableRow>
                 </TableHead>
                 <TableBody>
                   {filteredSuppliers.length === 0 ? (
                     <TableRow>
-                      <TableCell colSpan={isAdmin ? 5 : 4} align="center">
+                      <TableCell
+                        colSpan={hasUpdatePermission ? 5 : 4}
+                        align="center"
+                      >
                         <Typography color="text.secondary" sx={{ py: 3 }}>
                           No suppliers found
                         </Typography>
@@ -344,7 +402,7 @@ function SupplierMaster() {
                             size="small"
                           />
                         </TableCell>
-                        {isAdmin && (
+                        {hasUpdatePermission && (
                           <TableCell
                             align="right"
                             sx={{ whiteSpace: "nowrap" }}
@@ -431,7 +489,7 @@ function SupplierMaster() {
                             {supplier.description}
                           </Typography>
                         )}
-                        {isAdmin && (
+                        {hasUpdatePermission && (
                           <Box sx={{ display: "flex", gap: 1 }}>
                             <Button
                               variant="outlined"
@@ -479,6 +537,11 @@ function SupplierMaster() {
           {editingSupplier ? "Edit Supplier" : "Create Supplier"}
         </DialogTitle>
         <form onSubmit={handleSubmit}>
+          {modalError && (
+            <Alert severity="error" sx={{ mt: 2, mb: 2 }}>
+              {modalError}
+            </Alert>
+          )}
           <DialogContent>
             <Stack spacing={3}>
               <TextField

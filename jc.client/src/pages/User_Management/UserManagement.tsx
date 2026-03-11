@@ -1,7 +1,8 @@
 import { useState, useEffect } from "react";
 import type { User } from "../../types/user/index";
 import type { Role } from "../../types/master/index";
-import { userAPI } from "../../services/user/api";
+import { userAPI, roleAPI } from "../../services/user/api";
+import { usePermissions } from "../../hooks/usePermissions";
 import {
   Box,
   Container,
@@ -47,6 +48,11 @@ import {
 import ResetPasswordModal from "../../components/ResetPasswordModal";
 
 function UserManagement() {
+  const { canView, canAdd, canUpdate } = usePermissions();
+  const hasViewPermission = canView("UserManagement");
+  const hasAddPermission = canAdd("UserManagement");
+  const hasUpdatePermission = canUpdate("UserManagement");
+
   const [users, setUsers] = useState<User[]>([]);
   const [filteredUsers, setFilteredUsers] = useState<User[]>([]);
   const [searchTerm, setSearchTerm] = useState("");
@@ -58,7 +64,8 @@ function UserManagement() {
   );
   const [sortDirection, setSortDirection] = useState<"asc" | "desc">("asc");
   const [loading, setLoading] = useState(false);
-  const [error, setError] = useState("");
+  const [pageError, setPageError] = useState("");
+  const [modalError, setModalError] = useState("");
   const [success, setSuccess] = useState("");
   const [showModal, setShowModal] = useState(false);
   const [showResetPasswordModal, setShowResetPasswordModal] = useState(false);
@@ -69,7 +76,7 @@ function UserManagement() {
   const [formData, setFormData] = useState({
     UserName: "",
     Password: "",
-    RoleID: 1,
+    RoleID: 0,
     isActive: true,
   });
 
@@ -77,9 +84,19 @@ function UserManagement() {
   const [rolesLoading, setRolesLoading] = useState(false);
   const [rolesError, setRolesError] = useState("");
 
-  // Get current user to check if admin
-  const currentUser = JSON.parse(localStorage.getItem("user") || "{}");
-  const isAdmin = currentUser.roleID === 1;
+  // Check view permission before rendering
+  if (!hasViewPermission) {
+    return (
+      <Container maxWidth="lg" sx={{ mt: 4, mb: 4 }}>
+        <Paper sx={{ p: 3 }}>
+          <Alert severity="error">
+            You don't have permission to view user management. Please contact
+            your administrator.
+          </Alert>
+        </Paper>
+      </Container>
+    );
+  }
 
   useEffect(() => {
     loadUsers();
@@ -139,24 +156,24 @@ function UserManagement() {
     users,
   ]);
 
-  useEffect(() => {
-    if (!editingUser && roles.length > 0) {
-      const exists = roles.some((r) => r.roleID === formData.RoleID);
-      if (!exists) {
-        setFormData((prev) => ({ ...prev, RoleID: roles[0].roleID }));
-      }
-    }
-  }, [roles, editingUser, formData.RoleID]);
+  // useEffect(() => {
+  //   if (!editingUser && roles.length > 0) {
+  //     const exists = roles.some((r) => r.roleID === formData.RoleID);
+  //     if (!exists) {
+  //       setFormData((prev) => ({ ...prev, RoleID: roles[0].roleID }));
+  //     }
+  //   }
+  // }, [roles, editingUser, formData.RoleID]);
 
   const loadUsers = async () => {
     setLoading(true);
-    setError("");
+    setPageError("");
     try {
       const data = await userAPI.getAll(true);
       setUsers(data);
       setFilteredUsers(data);
     } catch (err: any) {
-      setError(err.response?.data?.message || "Failed to load users");
+      setPageError(err.response?.data?.message || "Failed to load users");
       if (import.meta.env.DEV) {
         console.error(err);
       }
@@ -169,7 +186,7 @@ function UserManagement() {
     setRolesLoading(true);
     setRolesError("");
     try {
-      const data = await userAPI.getRoles();
+      const data = await roleAPI.getAll();
       setRoles(data);
     } catch (err: unknown) {
       setRolesError("Failed to load roles");
@@ -186,9 +203,10 @@ function UserManagement() {
     setFormData({
       UserName: "",
       Password: "",
-      RoleID: roles.length > 0 ? roles[0].roleID : 1,
+      RoleID: 0,
       isActive: true,
     });
+    setModalError("");
     setShowModal(true);
   };
 
@@ -200,6 +218,7 @@ function UserManagement() {
       RoleID: user.roleID,
       isActive: user.isActive,
     });
+    setModalError("");
     setShowModal(true);
   };
 
@@ -219,11 +238,11 @@ function UserManagement() {
       if (err.response?.status === 409) {
         const errorMessage =
           err.response?.data?.message || "Username already exists";
-        setError(errorMessage);
+        setPageError(errorMessage);
       } else if (err.response?.status === 404) {
-        setError("User not found");
+        setPageError("User not found");
       } else {
-        setError(err.response?.data?.message || `Failed to ${action} user`);
+        setPageError(err.response?.data?.message || `Failed to ${action} user`);
       }
       if (import.meta.env.DEV) {
         console.error(err);
@@ -254,9 +273,22 @@ function UserManagement() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    setError("");
+    setPageError("");
 
     try {
+      if (!formData.UserName.trim()) {
+        setModalError("Username is required");
+        return;
+      }
+      if (!formData.RoleID || formData.RoleID <= 0) {
+        setModalError("Role is required");
+        return;
+      }
+      if (!formData.Password && !editingUser) {
+        setModalError("Password is required for new users");
+        return;
+      }
+
       const userData = {
         ...formData,
       };
@@ -272,10 +304,34 @@ function UserManagement() {
 
       setShowModal(false);
       await loadUsers();
-    } catch (err: unknown) {
-      setError("Failed to save user");
-      if (import.meta.env.DEV) {
-        console.error(err);
+    } catch (error: any) {
+      if (error.isAxiosError) {
+        if (error.response?.status === 400) {
+          const validationErrors = error.response?.data?.errors as
+            | Record<string, string[]>
+            | undefined;
+          if (validationErrors) {
+            const firstError =
+              validationErrors && Object.values(validationErrors).length > 0
+                ? Object.values(validationErrors)[0][0]
+                : "Invalid input data";
+            setModalError(firstError || "Invalid input data");
+          } else {
+            setModalError(error.response?.data?.message || "Bad request");
+          }
+        } else if (error.response?.status === 409) {
+          const errorMessage =
+            error.response?.data?.message || "Username already exists";
+          setModalError(errorMessage);
+        } else if (error.response?.status === 404) {
+          setModalError("User not found");
+        } else {
+          setModalError(error.response?.data?.message || "Failed to save user");
+        }
+      } else {
+        setModalError(
+          "Unexpected error occurred. Please contact IT Administrator.",
+        );
       }
     }
   };
@@ -296,23 +352,25 @@ function UserManagement() {
           <Typography variant="h4" component="h1" sx={{ flex: { sm: 1 } }}>
             User Management
           </Typography>
-          <Button
-            variant="contained"
-            startIcon={<AddIcon />}
-            onClick={handleCreate}
-            sx={{ width: { xs: "100%", sm: "auto" } }}
-          >
-            Create User
-          </Button>
+          {hasAddPermission && (
+            <Button
+              variant="contained"
+              startIcon={<AddIcon />}
+              onClick={handleCreate}
+              sx={{ width: { xs: "100%", sm: "auto" } }}
+            >
+              Create User
+            </Button>
+          )}
         </Toolbar>
 
-        {error && (
+        {pageError && (
           <Alert
             severity="error"
             sx={{ mt: 2, mb: 2 }}
-            onClose={() => setError("")}
+            onClose={() => setPageError("")}
           >
-            {error}
+            {pageError}
           </Alert>
         )}
         {success && (
@@ -427,13 +485,18 @@ function UserManagement() {
                         Status
                       </TableSortLabel>
                     </TableCell>
-                    {isAdmin && <TableCell align="right">Actions</TableCell>}
+                    {(hasAddPermission || hasUpdatePermission) && (
+                      <TableCell align="right">Actions</TableCell>
+                    )}
                   </TableRow>
                 </TableHead>
                 <TableBody>
                   {filteredUsers.length === 0 ? (
                     <TableRow>
-                      <TableCell colSpan={isAdmin ? 4 : 3} align="center">
+                      <TableCell
+                        colSpan={hasUpdatePermission ? 4 : 3}
+                        align="center"
+                      >
                         <Typography color="text.secondary" sx={{ py: 3 }}>
                           No users found
                         </Typography>
@@ -454,8 +517,11 @@ function UserManagement() {
                             size="small"
                           />
                         </TableCell>
-                        {isAdmin && (
-                          <TableCell align="right">
+                        {hasUpdatePermission && (
+                          <TableCell
+                            align="right"
+                            sx={{ whiteSpace: "nowrap" }}
+                          >
                             <Tooltip title="Edit User">
                               <IconButton
                                 color="primary"
@@ -521,12 +587,6 @@ function UserManagement() {
                           }}
                         >
                           <Box>
-                            <Typography
-                              variant="caption"
-                              color="text.secondary"
-                            >
-                              #{user.userID}
-                            </Typography>
                             <Typography variant="h6">
                               {user.userName}
                             </Typography>
@@ -546,8 +606,10 @@ function UserManagement() {
                           {roles?.find((role) => role.roleID === user.roleID)
                             ?.roleName || `Role ${user.roleID}`}
                         </Typography>
-                        {isAdmin && (
-                          <Box sx={{ display: "flex", gap: 1 }}>
+                        {hasUpdatePermission && (
+                          <Box
+                            sx={{ display: "flex", gap: 1, flexWrap: "wrap" }}
+                          >
                             <Button
                               variant="outlined"
                               size="small"
@@ -601,6 +663,11 @@ function UserManagement() {
         <DialogTitle>{editingUser ? "Edit User" : "Create User"}</DialogTitle>
         <form onSubmit={handleSubmit}>
           <DialogContent>
+            {modalError && (
+              <Alert severity="error" sx={{ mt: 2, mb: 2 }}>
+                {modalError}
+              </Alert>
+            )}
             <Stack spacing={3}>
               <TextField
                 fullWidth

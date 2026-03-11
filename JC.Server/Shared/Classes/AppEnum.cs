@@ -17,5 +17,26 @@
             Active,
             Inactive
         }
+
+        public enum Module
+        {
+            MasterData,
+            PurchaseOrder,
+            PurchaseReceipt,
+            PurchaseReturn,
+            SalesOrder,
+            SalesDelivery,
+            SalesReturn,
+            StockAdjustment,
+            StockInformation,
+            UserManagement,
+        }
+
+        public enum Permission
+        {
+            View,
+            Add,
+            Update,
+        }
     }
 }

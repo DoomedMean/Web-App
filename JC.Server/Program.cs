@@ -420,6 +420,10 @@ try
     app.UseAuthorization();
     Log.Information("Authorization middleware configured");
 
+    // Add permission validation middleware after authorization
+    app.UsePermissionValidation();
+    Log.Information("Permission validation middleware configured");
+
     // Add Serilog request logging
     app.UseSerilogRequestLogging(options =>
     {

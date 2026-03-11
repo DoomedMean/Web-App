@@ -26,7 +26,7 @@ import {
   purchaseReceiptAPI,
   purchaseReturnAPI,
 } from "../../services/purchase/api";
-
+import { usePermissions } from "../../hooks/usePermissions";
 import type { Location, Reason, ReturnType } from "../../types/master";
 import type {
   PurchaseReceipt,
@@ -47,6 +47,10 @@ export default function PurchaseReturnForm({ mode, purchaseReturn }: Props) {
   const isView = mode === "view";
   const theme = useTheme();
   const isMobile = useMediaQuery(theme.breakpoints.down("sm"));
+
+  const { canAdd, canUpdate } = usePermissions();
+  const hasAddPermission = canAdd("PurchaseReturn");
+  const hasUpdatePermission = canUpdate("PurchaseReturn");
 
   const [purchaseReceipts, setPurchaseReceipts] = useState<PurchaseReceipt[]>(
     [],
@@ -663,31 +667,34 @@ export default function PurchaseReturnForm({ mode, purchaseReturn }: Props) {
 
         {isView && (
           <>
-            <Button
-              fullWidth={isMobile}
-              variant="contained"
-              size="large"
-              color="error"
-              disabled={purchaseReturn?.status === "Void"}
-              onClick={() => {
-                setVoidForm({
-                  reasonID: 0,
-                  description: "",
-                });
-                setVoidConfirmation(true);
-              }}
-            >
-              Void Transaction
-            </Button>
-
-            <Button
-              fullWidth={isMobile}
-              variant="contained"
-              size="large"
-              onClick={() => navigate("/purchase-returns/create")}
-            >
-              Create New Purchase Return
-            </Button>
+            {hasUpdatePermission && (
+              <Button
+                fullWidth={isMobile}
+                variant="contained"
+                size="large"
+                color="error"
+                disabled={purchaseReturn?.status === "Void"}
+                onClick={() => {
+                  setVoidForm({
+                    reasonID: 0,
+                    description: "",
+                  });
+                  setVoidConfirmation(true);
+                }}
+              >
+                Void Transaction
+              </Button>
+            )}
+            {hasAddPermission && (
+              <Button
+                fullWidth={isMobile}
+                variant="contained"
+                size="large"
+                onClick={() => navigate("/purchase-returns/create")}
+              >
+                Create New Purchase Return
+              </Button>
+            )}
           </>
         )}
 

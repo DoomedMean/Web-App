@@ -44,7 +44,7 @@ namespace JC.Server.Modules.Auths
                     UserID = user.UserID,
                     UserName = user.UserName,
                     RoleID = user.RoleID,
-                    RoleName = user.Role?.RoleName ?? "User",
+                    RoleName = user.Role.RoleName ?? string.Empty,
                     IsActive = user.isActive,
                     Token = string.Empty,  // Don't send token yet
                     RefreshToken = null,

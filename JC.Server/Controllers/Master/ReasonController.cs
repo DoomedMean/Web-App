@@ -1,4 +1,6 @@
+using JC.Server.Attributes;
 using JC.Server.Modules.Master.Reasons;
+using JC.Server.Shared.Classes;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
@@ -18,6 +20,7 @@ namespace JC.Server.Controllers.Master
 
         // GET: api/Reason
         [HttpGet]
+        [RequirePermission(AppEnum.Module.MasterData, AppEnum.Permission.View)]
         public async Task<IActionResult> GetAll([FromQuery] bool isMasterPage = false)
         {
             var reasons = await _service.GetAllAsync(isMasterPage);
@@ -26,6 +29,7 @@ namespace JC.Server.Controllers.Master
 
         // GET: api/Reason/{id}
         [HttpGet("{id}")]
+        [RequirePermission(AppEnum.Module.MasterData, AppEnum.Permission.View)]
         public async Task<IActionResult> GetById(int id)
         {
             var reason = await _service.GetByIdAsync(id);
@@ -37,6 +41,7 @@ namespace JC.Server.Controllers.Master
 
         // POST: api/Reason
         [HttpPost]
+        [RequirePermission(AppEnum.Module.MasterData, AppEnum.Permission.Add)]
         public async Task<IActionResult> Create([FromBody] CreateReasonDto dto)
         {
             var created = await _service.CreateAsync(dto);
@@ -45,6 +50,7 @@ namespace JC.Server.Controllers.Master
 
         // PUT: api/Reason/{id}
         [HttpPut("{id}")]
+        [RequirePermission(AppEnum.Module.MasterData, AppEnum.Permission.Update)]
         public async Task<IActionResult> Update(int id, [FromBody] UpdateReasonDto dto)
         {
             await _service.UpdateAsync(id, dto);
@@ -53,6 +59,7 @@ namespace JC.Server.Controllers.Master
 
         // DELETE: api/Reason/{id}
         [HttpDelete("{id}")]
+        [RequirePermission(AppEnum.Module.MasterData, AppEnum.Permission.Update)]
         public async Task<IActionResult> Delete(int id)
         {
             await _service.DeleteAsync(id);
@@ -60,6 +67,7 @@ namespace JC.Server.Controllers.Master
         }
 
         [HttpPatch("{id}/status")]
+        [RequirePermission(AppEnum.Module.MasterData, AppEnum.Permission.Update)]
         public async Task<IActionResult> ToggleStatus(int id)
         {
             await _service.ToggleStatusAsync(id);

@@ -1,6 +1,8 @@
 import { useState, useEffect } from "react";
-import type { Role } from "../../types/master/index";
-import { roleAPI } from "../../services/master/api";
+import { useNavigate } from "react-router-dom";
+import type { Role } from "../../../types/master/index";
+import { roleAPI } from "../../../services/master/api";
+import { usePermissions } from "../../../hooks/usePermissions";
 import {
   Box,
   Container,
@@ -14,10 +16,6 @@ import {
   TableHead,
   TableRow,
   Paper,
-  Dialog,
-  DialogTitle,
-  DialogContent,
-  DialogActions,
   IconButton,
   Alert,
   CircularProgress,
@@ -26,8 +24,6 @@ import {
   CardContent,
   Stack,
   Chip,
-  FormControlLabel,
-  Switch,
   Tooltip,
   FormControl,
   InputLabel,
@@ -41,12 +37,15 @@ import {
   Search as SearchIcon,
   Block as BlockIcon,
   CheckCircle as ActivateIcon,
+  Visibility,
 } from "@mui/icons-material";
 
 type SortField = "roleName" | "status";
 type SortDirection = "asc" | "desc";
 
-function RoleMaster() {
+function RoleList() {
+  const navigate = useNavigate();
+  const { canView, canAdd, canUpdate } = usePermissions();
   const [roles, setRoles] = useState<Role[]>([]);
   const [filteredRoles, setFilteredRoles] = useState<Role[]>([]);
   const [searchTerm, setSearchTerm] = useState("");
@@ -57,17 +56,11 @@ function RoleMaster() {
   const [sortDirection, setSortDirection] = useState<SortDirection>("asc");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
-  const [showModal, setShowModal] = useState(false);
-  const [editingRole, setEditingRole] = useState<Role | null>(null);
-  const [formData, setFormData] = useState({
-    roleName: "",
-    description: "",
-    isActive: true,
-  });
 
-  // Get current user to check if admin
-  const currentUser = JSON.parse(localStorage.getItem("user") || "{}");
-  const isAdmin = currentUser.roleID === 1;
+  // Check permissions - Only UserManagement module
+  const hasViewPermission = canView("UserManagement");
+  const hasAddPermission = canAdd("UserManagement");
+  const hasUpdatePermission = canUpdate("UserManagement");
 
   useEffect(() => {
     loadRoles();
@@ -121,30 +114,30 @@ function RoleMaster() {
       const data = await roleAPI.getAll(true);
       setRoles(data);
       setFilteredRoles(data);
-    } catch (err: any) {
-      setError(err.response?.data?.message || "Failed to load roles");
+    } catch (err) {
+      setError(
+        (err as { response?: { data?: { message?: string } } }).response?.data
+          ?.message || "Failed to load roles",
+      );
     } finally {
       setLoading(false);
     }
   };
 
   const handleCreate = () => {
-    setEditingRole(null);
-    setFormData({ roleName: "", description: "", isActive: true });
-    setShowModal(true);
+    navigate("/roles/create");
   };
 
   const handleEdit = (role: Role) => {
-    setEditingRole(role);
-    setFormData({
-      roleName: role.roleName,
-      description: role.description || "",
-      isActive: role.isActive,
-    });
-    setShowModal(true);
+    navigate(`/roles/edit/${role.roleID}`);
   };
 
   const handleToggleActive = async (role: Role) => {
+    if (!hasUpdatePermission) {
+      setError("You don't have permission to update roles");
+      return;
+    }
+
     const action = role.isActive ? "deactivate" : "activate";
     if (!confirm(`Are you sure you want to ${action} this role?`)) return;
 
@@ -152,36 +145,40 @@ function RoleMaster() {
       await roleAPI.toggleStatus(role.roleID);
       setError("");
       await loadRoles();
-    } catch (err: any) {
+    } catch (err) {
+      const error = err as {
+        response?: { status?: number; data?: { message?: string } };
+      };
       // Handle specific error status codes
-      if (err.response?.status === 409) {
+      if (error.response?.status === 409) {
         const errorMessage =
-          err.response?.data?.message || "Role name already exists";
+          error.response?.data?.message || "Role name already exists";
         setError(errorMessage);
-      } else if (err.response?.status === 404) {
+      } else if (error.response?.status === 404) {
         setError("Role not found");
+      } else if (error.response?.status === 403) {
+        setError(
+          "Access denied. You don't have permission to perform this action.",
+        );
       } else {
-        setError(err.response?.data?.message || `Failed to ${action} role`);
+        setError(error.response?.data?.message || `Failed to ${action} role`);
       }
     }
   };
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    try {
-      const user = JSON.parse(localStorage.getItem("user") || "{}");
-      const roleData = { ...formData, updatedBy: user.userName || "system" };
-      if (editingRole?.roleID) {
-        await roleAPI.update(editingRole.roleID, roleData);
-      } else {
-        await roleAPI.create(roleData);
-      }
-      setShowModal(false);
-      await loadRoles();
-    } catch (err) {
-      setError("Failed to save role");
-    }
-  };
+  // Show error if no view permission
+  if (!hasViewPermission) {
+    return (
+      <Container maxWidth="lg" sx={{ mt: 4, mb: 4 }}>
+        <Paper sx={{ p: 3 }}>
+          <Alert severity="error">
+            You don't have permission to view roles. Please contact your
+            administrator.
+          </Alert>
+        </Paper>
+      </Container>
+    );
+  }
 
   return (
     <Container maxWidth="lg" sx={{ mt: 4, mb: 4 }}>
@@ -199,14 +196,16 @@ function RoleMaster() {
           <Typography variant="h4" component="h1" sx={{ flex: { sm: 1 } }}>
             Role Master
           </Typography>
-          <Button
-            variant="contained"
-            startIcon={<AddIcon />}
-            onClick={handleCreate}
-            sx={{ width: { xs: "100%", sm: "auto" } }}
-          >
-            Create Role
-          </Button>
+          {hasAddPermission && (
+            <Button
+              variant="contained"
+              startIcon={<AddIcon />}
+              onClick={handleCreate}
+              sx={{ width: { xs: "100%", sm: "auto" } }}
+            >
+              Create Role
+            </Button>
+          )}
         </Toolbar>
         {error && (
           <Alert severity="error" sx={{ mt: 2, mb: 2 }}>
@@ -294,13 +293,13 @@ function RoleMaster() {
                         Status
                       </TableSortLabel>
                     </TableCell>
-                    {isAdmin && <TableCell align="right">Actions</TableCell>}
+                    <TableCell align="right">Actions</TableCell>
                   </TableRow>
                 </TableHead>
                 <TableBody>
                   {filteredRoles.length === 0 ? (
                     <TableRow>
-                      <TableCell colSpan={isAdmin ? 4 : 3} align="center">
+                      <TableCell colSpan={4} align="center">
                         <Typography color="text.secondary" sx={{ py: 3 }}>
                           No roles found
                         </Typography>
@@ -318,8 +317,18 @@ function RoleMaster() {
                             size="small"
                           />
                         </TableCell>
-                        {isAdmin && (
-                          <TableCell align="right">
+                        <TableCell align="right" sx={{ whiteSpace: "nowrap" }}>
+                          <Tooltip title="View Details">
+                            <IconButton
+                              color="info"
+                              onClick={() => navigate(`/roles/${role.roleID}`)}
+                              size="small"
+                            >
+                              <Visibility />
+                            </IconButton>
+                          </Tooltip>
+                                {hasUpdatePermission && (
+                          <>
                             <Tooltip title="Edit Role">
                               <IconButton
                                 color="primary"
@@ -344,8 +353,9 @@ function RoleMaster() {
                                 )}
                               </IconButton>
                             </Tooltip>
-                          </TableCell>
-                        )}
+                            </>
+                                )}
+                            </TableCell>
                       </TableRow>
                     ))
                   )}
@@ -390,10 +400,21 @@ function RoleMaster() {
                             {role.description}
                           </Typography>
                         )}
-                        {isAdmin && (
-                          <Box sx={{ display: "flex", gap: 1 }}>
+                        <Box sx={{ display: "flex", gap: 1, flexWrap: "wrap" }}>
+                          <Button
+                            variant="outlined"
+                            size="small"
+                            color="info"
+                            startIcon={<Visibility />}
+                            onClick={() => navigate(`/roles/${role.roleID}`)}
+                            fullWidth
+                          >
+                            View
+                          </Button>
+                                  {hasUpdatePermission && (
+                            <>
                             <Button
-                              variant="outlined"
+                           variant="outlined"
                               size="small"
                               startIcon={<EditIcon />}
                               onClick={() => handleEdit(role)}
@@ -401,6 +422,7 @@ function RoleMaster() {
                             >
                               Edit
                             </Button>
+
                             <Button
                               variant="outlined"
                               color={role.isActive ? "error" : "success"}
@@ -412,9 +434,10 @@ function RoleMaster() {
                               fullWidth
                             >
                               {role.isActive ? "Deactivate" : "Activate"}
-                            </Button>
-                          </Box>
-                        )}
+                                          </Button>
+                                          </>
+                          )}
+                        </Box>
                       </CardContent>
                     </Card>
                   ))}
@@ -424,63 +447,8 @@ function RoleMaster() {
           </>
         )}
       </Paper>
-      <Dialog
-        open={showModal}
-        onClose={() => setShowModal(false)}
-        maxWidth="sm"
-        fullWidth
-      >
-        <DialogTitle>{editingRole ? "Edit Role" : "Create Role"}</DialogTitle>
-        <form onSubmit={handleSubmit}>
-          <DialogContent>
-            <Stack spacing={3}>
-              <TextField
-                fullWidth
-                label="Role Name"
-                value={formData.roleName}
-                onChange={(e) =>
-                  setFormData({ ...formData, roleName: e.target.value })
-                }
-                required
-              />
-              <TextField
-                fullWidth
-                label="Description"
-                multiline
-                rows={3}
-                value={formData.description}
-                onChange={(e) =>
-                  setFormData({ ...formData, description: e.target.value })
-                }
-              />
-
-              {/* Show isActive only when creating new role */}
-              {!editingRole && (
-                <FormControlLabel
-                  control={
-                    <Switch
-                      checked={formData.isActive}
-                      onChange={(e) =>
-                        setFormData({ ...formData, isActive: e.target.checked })
-                      }
-                      color="primary"
-                    />
-                  }
-                  label={formData.isActive ? "Active" : "Inactive"}
-                />
-              )}
-            </Stack>
-          </DialogContent>
-          <DialogActions>
-            <Button onClick={() => setShowModal(false)}>Cancel</Button>
-            <Button type="submit" variant="contained">
-              {editingRole ? "Update" : "Create"}
-            </Button>
-          </DialogActions>
-        </form>
-      </Dialog>
     </Container>
   );
 }
 
-export default RoleMaster;
+export default RoleList;

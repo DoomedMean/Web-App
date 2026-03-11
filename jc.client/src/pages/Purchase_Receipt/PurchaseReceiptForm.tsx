@@ -22,6 +22,7 @@ import {
   purchaseOrderAPI,
   purchaseReceiptAPI,
 } from "../../services/purchase/api";
+import { usePermissions } from "../../hooks/usePermissions";
 
 import type { Location, Reason } from "../../types/master";
 import type {
@@ -43,6 +44,10 @@ export default function PurchaseReceiptForm({ mode, purchaseReceipt }: Props) {
   const isView = mode === "view";
   const theme = useTheme();
   const isMobile = useMediaQuery(theme.breakpoints.down("sm"));
+
+  const { canAdd, canUpdate } = usePermissions();
+  const hasAddPermission = canAdd("PurchaseReceipt");
+  const hasUpdatePermission = canUpdate("PurchaseReceipt");
 
   const [purchaseOrders, setPurchaseOrders] = useState<PurchaseOrder[]>([]);
   const [locations, setLocations] = useState<Location[]>([]);
@@ -563,32 +568,35 @@ export default function PurchaseReceiptForm({ mode, purchaseReceipt }: Props) {
 
         {isView && (
           <>
-            <Button
-              fullWidth={isMobile}
-              variant="contained"
-              size="large"
-              color="error"
-              disabled={purchaseReceipt?.status === "Void"}
-              onClick={() => {
-                setVoidForm({
-                  ...voidForm,
-                  reasonID: 0,
-                  description: "",
-                });
-                setVoidConfirmation(true);
-              }}
-            >
-              Void Transaction
-            </Button>
-
-            <Button
-              fullWidth={isMobile}
-              variant="contained"
-              size="large"
-              onClick={() => navigate("/purchase-receipts/create")}
-            >
-              Create New Purchase Receipt
-            </Button>
+            {hasUpdatePermission && (
+              <Button
+                fullWidth={isMobile}
+                variant="contained"
+                size="large"
+                color="error"
+                disabled={purchaseReceipt?.status === "Void"}
+                onClick={() => {
+                  setVoidForm({
+                    ...voidForm,
+                    reasonID: 0,
+                    description: "",
+                  });
+                  setVoidConfirmation(true);
+                }}
+              >
+                Void Transaction
+              </Button>
+            )}
+            {hasAddPermission && (
+              <Button
+                fullWidth={isMobile}
+                variant="contained"
+                size="large"
+                onClick={() => navigate("/purchase-receipts/create")}
+              >
+                Create New Purchase Receipt
+              </Button>
+            )}
           </>
         )}
 

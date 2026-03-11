@@ -18,6 +18,11 @@ function Layout({ children }: LayoutProps) {
   const [showUserDropdown, setShowUserDropdown] = useState(false);
   const [showMobileMenu, setShowMobileMenu] = useState(false);
 
+  // Get current user info dari localStorage
+  const currentUser = JSON.parse(localStorage.getItem("user") || "{}");
+  const userName = currentUser.userName || "Guest";
+  const roleName = currentUser.roleName || "Unknown";
+
   const handleLogout = () => {
     authAPI.logout();
     navigate("/login");
@@ -34,7 +39,6 @@ function Layout({ children }: LayoutProps) {
       "/customers",
       "/locations",
       "/categories",
-      "/roles",
       "/reasons",
       "/transaction-types",
       "/purchase-order-types",
@@ -69,7 +73,7 @@ function Layout({ children }: LayoutProps) {
   };
 
   const isUserActive = () => {
-    const userPaths = ["/users", "/change-password"];
+    const userPaths = ["/users", "/change-password", "/roles"];
     return userPaths.some((path) => location.pathname === path);
   };
 
@@ -103,6 +107,14 @@ function Layout({ children }: LayoutProps) {
 
         {/* Desktop Menu */}
         <div className={`navbar-menu ${showMobileMenu ? "mobile-active" : ""}`}>
+          {/* User Info for Mobile Menu */}
+          <div className="user-info-display mobile-user-info">
+            <div className="user-details">
+              <div className="user-name">{userName}</div>
+              <div className="user-role">{roleName}</div>
+            </div>
+          </div>
+
           <Link
             to="/home"
             className={`nav-link ${isActive("/home")}`}
@@ -168,14 +180,6 @@ function Layout({ children }: LayoutProps) {
                 >
                   Categories
                 </Link>
-                <div className="dropdown-divider"></div>
-                <Link
-                  to="/roles"
-                  className="dropdown-item"
-                  onClick={closeMobileMenu}
-                >
-                  Roles
-                </Link>
                 <Link
                   to="/reasons"
                   className="dropdown-item"
@@ -183,6 +187,14 @@ function Layout({ children }: LayoutProps) {
                 >
                   Reasons
                 </Link>
+                <Link
+                  to="/uoms"
+                  className="dropdown-item"
+                  onClick={closeMobileMenu}
+                >
+                  Unit of Measures (UoM)
+                </Link>
+                <div className="dropdown-divider"></div>
                 <Link
                   to="/transaction-types"
                   className="dropdown-item"
@@ -196,13 +208,6 @@ function Layout({ children }: LayoutProps) {
                   onClick={closeMobileMenu}
                 >
                   Purchase Order Types
-                </Link>
-                <Link
-                  to="/uoms"
-                  className="dropdown-item"
-                  onClick={closeMobileMenu}
-                >
-                  Unit of Measures (UoM)
                 </Link>
                 <Link
                   to="/return-types"
@@ -425,6 +430,13 @@ function Layout({ children }: LayoutProps) {
                   User Management
                 </Link>
                 <Link
+                  to="/roles"
+                  className="dropdown-item"
+                  onClick={closeMobileMenu}
+                >
+                  Roles Management
+                </Link>
+                <Link
                   to="/change-password"
                   className="dropdown-item"
                   onClick={closeMobileMenu}
@@ -433,6 +445,14 @@ function Layout({ children }: LayoutProps) {
                 </Link>
               </div>
             )}
+          </div>
+
+          {/* User Info Display */}
+          <div className="user-info-display">
+            <div className="user-details">
+              <div className="user-name">{userName}</div>
+              <div className="user-role">{roleName}</div>
+            </div>
           </div>
 
           <button

@@ -6,6 +6,7 @@ import type {
 } from "../../types/purchase/index";
 import { purchaseReceiptAPI } from "../../services/purchase/api";
 import { supplierAPI } from "../../services/master/api";
+import { usePermissions } from "../../hooks/usePermissions";
 
 import {
   Box,
@@ -54,6 +55,12 @@ function PurchaseReceiptPage() {
   const navigate = useNavigate();
   const theme = useTheme();
   const isMobile = useMediaQuery(theme.breakpoints.down("md"));
+
+  // Permission checks
+  const { canView, canAdd, canUpdate } = usePermissions();
+  const hasViewPermission = canView("PurchaseReceipt");
+  const hasAddPermission = canAdd("PurchaseReceipt");
+  const hasUpdatePermission = canUpdate("PurchaseReceipt");
 
   const [searchParams, setSearchParams] = useSearchParams();
 
@@ -173,6 +180,19 @@ function PurchaseReceiptPage() {
     }
   };
 
+  // Check view permission before rendering
+  if (!hasViewPermission) {
+    return (
+      <Container maxWidth="lg" sx={{ mt: 4, mb: 4 }}>
+        <Paper sx={{ p: 3 }}>
+          <Alert severity="error">
+            You don't have permission to view. Please contact your administrator.
+          </Alert>
+        </Paper>
+      </Container>
+    );
+  }
+
   return (
     <Container maxWidth="lg" sx={{ mt: 4, mb: 4 }}>
       <Paper sx={{ p: 3 }}>
@@ -193,7 +213,7 @@ function PurchaseReceiptPage() {
             </Typography>
           </Box>
 
-          {!isMobile && (
+          {!isMobile && hasAddPermission && (
             <Button
               variant="contained"
               startIcon={<AddIcon />}
@@ -475,7 +495,7 @@ function PurchaseReceiptPage() {
                               color={getStatusColor(pr.status)}
                             />
                           </TableCell>
-                          <TableCell align="right">
+                          <TableCell align="right" sx={{ whiteSpace: "nowrap" }}>
                             <IconButton
                               color="primary"
                               onClick={() =>
@@ -486,18 +506,20 @@ function PurchaseReceiptPage() {
                             >
                               <Visibility />
                             </IconButton>
-                            <IconButton
-                              color="error"
-                              onClick={() =>
-                                navigate(
-                                  `/purchase-receipts/${pr.purchaseReceiptID}/edit`,
-                                )
-                              }
-                              disabled={true}
-                              sx={{ display: "none" }}
-                            >
-                              <EditIcon />
-                            </IconButton>
+                            {hasUpdatePermission && (
+                              <IconButton
+                                color="error"
+                                onClick={() =>
+                                  navigate(
+                                    `/purchase-receipts/${pr.purchaseReceiptID}/edit`,
+                                  )
+                                }
+                                disabled={true}
+                                sx={{ display: "none" }}
+                              >
+                                <EditIcon />
+                              </IconButton>
+                            )}
                           </TableCell>
                         </TableRow>
                       ))
@@ -607,20 +629,22 @@ function PurchaseReceiptPage() {
                             >
                               View Detail
                             </Button>
-                            <Button
-                              disabled={true}
-                              fullWidth
-                              variant="outlined"
-                              startIcon={<DeleteIcon />}
-                              onClick={() =>
-                                navigate(
-                                  `/purchase-receipts/${pr.purchaseReceiptID}/edit`,
-                                )
-                              }
-                              sx={{ display: "none" }}
-                            >
-                              Edit
-                            </Button>
+                            {hasUpdatePermission && (
+                              <Button
+                                disabled={true}
+                                fullWidth
+                                variant="outlined"
+                                startIcon={<DeleteIcon />}
+                                onClick={() =>
+                                  navigate(
+                                    `/purchase-receipts/${pr.purchaseReceiptID}/edit`,
+                                  )
+                                }
+                                sx={{ display: "none" }}
+                              >
+                                Edit
+                              </Button>
+                            )}
                           </Stack>
                         </CardContent>
                       </Card>
@@ -632,7 +656,7 @@ function PurchaseReceiptPage() {
           </>
         )}
 
-        {isMobile && (
+        {isMobile && hasAddPermission && (
           <Fab
             color="primary"
             sx={{

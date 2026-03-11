@@ -1,5 +1,6 @@
 ﻿using JC.Server.Models;
 using JC.Server.Services;
+using JC.Server.Modules.Master.RolePermissions;
 using System.ComponentModel.DataAnnotations;
 
 namespace JC.Server.Modules.Master.Roles
@@ -7,11 +8,13 @@ namespace JC.Server.Modules.Master.Roles
     public class RoleService : IRoleService
     {
         private readonly IRoleRepository _repo;
+        private readonly IRolePermissionRepository _permissionRepo;
         private readonly ICurrentUserService _currentUser;
 
-        public RoleService(IRoleRepository repo, ICurrentUserService currentUser)
+        public RoleService(IRoleRepository repo, IRolePermissionRepository permissionRepo, ICurrentUserService currentUser)
         {
             _repo = repo;
+            _permissionRepo = permissionRepo;
             _currentUser = currentUser;
         }
 
@@ -55,7 +58,24 @@ namespace JC.Server.Modules.Master.Roles
 
             await _repo.AddAsync(role);
 
-            // After save, user.UserID should be set by EF
+            // Add permissions if provided
+            if (dto.Permissions != null && dto.Permissions.Any())
+            {
+                var permissions = dto.Permissions.Select(p => new RolePermission
+                {
+                    RoleID = role.RoleID,
+                    Module = p.Module,
+                    View = p.View,
+                    Add = p.Add,
+                    Update = p.Update,
+                    UpdatedAt = now,
+                    UpdatedBy = _currentUser.GetCurrentUserName()
+                }).ToList();
+
+                await _permissionRepo.AddRangeAsync(permissions);
+                role.RolePermissions = permissions;
+            }
+
             return MapToDto(role);
         }
 
@@ -85,6 +105,51 @@ namespace JC.Server.Modules.Master.Roles
             role.UpdatedBy = _currentUser.GetCurrentUserName();
 
             await _repo.UpdateAsync(role);
+
+            // Update permissions if provided
+            if (dto.Permissions != null && dto.Permissions.Any())
+            {
+                var now = DateTime.UtcNow;
+                var currentUser = _currentUser.GetCurrentUserName();
+                var existingPermissions = (await _permissionRepo.GetByRoleIdAsync(id)).ToList();
+
+                var permissionsToUpdate = new List<RolePermission>();
+                var permissionsToAdd = new List<RolePermission>();
+
+                foreach (var permDto in dto.Permissions)
+                {
+                    var existing = existingPermissions.FirstOrDefault(p => p.Module == permDto.Module);
+
+                    if (existing != null)
+                    {
+                        existing.View = permDto.View;
+                        existing.Add = permDto.Add;
+                        existing.Update = permDto.Update;
+                        existing.UpdatedAt = now;
+                        existing.UpdatedBy = currentUser;
+                        permissionsToUpdate.Add(existing);
+                    }
+                    else
+                    {
+                        permissionsToAdd.Add(new RolePermission
+                        {
+                            RoleID = id,
+                            Module = permDto.Module,
+                            View = permDto.View,
+                            Add = permDto.Add,
+                            Update = permDto.Update,
+                            UpdatedAt = now,
+                            UpdatedBy = currentUser
+                        });
+                    }
+                }
+
+                if (permissionsToUpdate.Any())
+                    await _permissionRepo.UpdateRangeAsync(permissionsToUpdate);
+
+                if (permissionsToAdd.Any())
+                    await _permissionRepo.AddRangeAsync(permissionsToAdd);
+            }
         }
 
         public async Task DeleteAsync(int id)
@@ -102,7 +167,15 @@ namespace JC.Server.Modules.Master.Roles
                 RoleID = r.RoleID,
                 RoleName = r.RoleName!,
                 Description = r.Description,
-                isActive = r.isActive
+                isActive = r.isActive,
+                Permissions = r.RolePermissions?.Select(p => new RolePermissionDto
+                {
+                    RoleID = p.RoleID,
+                    Module = p.Module,
+                    View = p.View,
+                    Add = p.Add,
+                    Update = p.Update
+                }).ToList() ?? new List<RolePermissionDto>()
             };
         }
 

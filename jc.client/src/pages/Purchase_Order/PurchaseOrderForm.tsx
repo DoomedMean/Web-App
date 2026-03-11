@@ -29,6 +29,7 @@ import {
   reasonAPI,
 } from "../../services/master/api";
 import { purchaseOrderAPI } from "../../services/purchase/api";
+import { usePermissions } from "../../hooks/usePermissions";
 
 import type {
   Supplier,
@@ -58,6 +59,11 @@ export default function PurchaseOrderForm({ mode, purchaseOrder }: Props) {
   const isView = mode === "view";
   const theme = useTheme();
   const isMobile = useMediaQuery(theme.breakpoints.down("sm"));
+
+  // Permission checks
+  const { canAdd, canUpdate } = usePermissions();
+  const hasAddPermission = canAdd("PurchaseOrder");
+  const hasUpdatePermission = canUpdate("PurchaseOrder");
 
   const [suppliers, setSuppliers] = useState<Supplier[]>([]);
   const [products, setProducts] = useState<Product[]>([]);
@@ -751,31 +757,35 @@ export default function PurchaseOrderForm({ mode, purchaseOrder }: Props) {
           </Button>
         ) : (
           <>
-            <Button
-              fullWidth={isMobile}
-              variant="contained"
-              size="large"
-              color="error"
-              disabled={purchaseOrder?.status !== "Approve"}
-              onClick={() => {
-                setVoidForm({
-                  ...voidForm,
-                  reasonID: 0,
-                  description: "",
-                });
-                setVoidConfirmation(true);
-              }}
-            >
-              Void Transaction
-            </Button>
-            <Button
-              fullWidth={isMobile}
-              variant="contained"
-              size="large"
-              onClick={() => navigate("/purchase-order/create")}
-            >
-              Create New Purchase Order
-            </Button>
+            {hasUpdatePermission && (
+              <Button
+                fullWidth={isMobile}
+                variant="contained"
+                size="large"
+                color="error"
+                disabled={purchaseOrder?.status !== "Approve"}
+                onClick={() => {
+                  setVoidForm({
+                    ...voidForm,
+                    reasonID: 0,
+                    description: "",
+                  });
+                  setVoidConfirmation(true);
+                }}
+              >
+                Void Transaction
+              </Button>
+            )}
+            {hasAddPermission && (
+              <Button
+                fullWidth={isMobile}
+                variant="contained"
+                size="large"
+                onClick={() => navigate("/purchase-order/create")}
+              >
+                Create New Purchase Order
+              </Button>
+            )}
           </>
         )}
 

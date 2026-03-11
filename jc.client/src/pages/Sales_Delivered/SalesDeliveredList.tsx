@@ -6,6 +6,7 @@ import type {
 } from "../../types/sales/index";
 import { salesDeliveredAPI } from "../../services/sales/api";
 import { customerAPI } from "../../services/master/api";
+import { usePermissions } from "../../hooks/usePermissions";
 
 import {
   Box,
@@ -52,6 +53,11 @@ function SalesDeliveredList() {
   const navigate = useNavigate();
   const theme = useTheme();
   const isMobile = useMediaQuery(theme.breakpoints.down("md"));
+
+  // Permission checks
+  const { canView, canAdd } = usePermissions();
+  const hasViewPermission = canView("SalesDelivery");
+  const hasAddPermission = canAdd("SalesDelivery");
 
   const [searchParams, setSearchParams] = useSearchParams();
 
@@ -168,6 +174,20 @@ function SalesDeliveredList() {
     }
   };
 
+  // Check view permission before rendering
+  if (!hasViewPermission) {
+    return (
+      <Container maxWidth="lg" sx={{ mt: 4, mb: 4 }}>
+        <Paper sx={{ p: 3 }}>
+          <Alert severity="error">
+            You don't have permission to view. Please contact your
+            administrator.
+          </Alert>
+        </Paper>
+      </Container>
+    );
+  }
+
   return (
     <Container maxWidth="lg" sx={{ mt: 4, mb: 4 }}>
       <Paper sx={{ p: 3 }}>
@@ -188,7 +208,7 @@ function SalesDeliveredList() {
             </Typography>
           </Box>
 
-          {!isMobile && (
+          {!isMobile && hasAddPermission && (
             <Button
               variant="contained"
               startIcon={<AddIcon />}
@@ -601,7 +621,7 @@ function SalesDeliveredList() {
           </>
         )}
 
-        {isMobile && (
+        {isMobile && hasAddPermission && (
           <Fab
             color="primary"
             sx={{

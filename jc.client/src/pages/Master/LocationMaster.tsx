@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react";
 import type { Location } from "../../types/master/index";
 import { locationAPI } from "../../services/master/api";
+import { usePermissions } from "../../hooks/usePermissions";
 import {
   Box,
   Container,
@@ -47,6 +48,11 @@ type SortField = "locationCode" | "locationName" | "status";
 type SortDirection = "asc" | "desc";
 
 function LocationMaster() {
+  const { canView, canAdd, canUpdate } = usePermissions();
+  const hasViewPermission = canView("MasterData");
+  const hasAddPermission = canAdd("MasterData");
+  const hasUpdatePermission = canUpdate("MasterData");
+
   const [locations, setLocations] = useState<Location[]>([]);
   const [filteredLocations, setFilteredLocations] = useState<Location[]>([]);
   const [searchTerm, setSearchTerm] = useState("");
@@ -67,8 +73,18 @@ function LocationMaster() {
     isActive: true,
   });
 
-  const currentUser = JSON.parse(localStorage.getItem("user") || "{}");
-  const isAdmin = currentUser.roleID === 1;
+  if (!hasViewPermission) {
+    return (
+      <Container maxWidth="lg" sx={{ mt: 4, mb: 4 }}>
+        <Paper sx={{ p: 3 }}>
+          <Alert severity="error">
+            You don't have permission to view. Please contact your
+            administrator.
+          </Alert>
+        </Paper>
+      </Container>
+    );
+  }
 
   useEffect(() => {
     loadLocations();
@@ -241,14 +257,16 @@ function LocationMaster() {
           <Typography variant="h4" component="h1" sx={{ flex: { sm: 1 } }}>
             Location Master
           </Typography>
-          <Button
-            variant="contained"
-            startIcon={<AddIcon />}
-            onClick={handleCreate}
-            sx={{ width: { xs: "100%", sm: "auto" } }}
-          >
-            Create Location
-          </Button>
+          {hasAddPermission && (
+            <Button
+              variant="contained"
+              startIcon={<AddIcon />}
+              onClick={handleCreate}
+              sx={{ width: { xs: "100%", sm: "auto" } }}
+            >
+              Create Location
+            </Button>
+          )}
         </Toolbar>
         {pageError && (
           <Alert severity="error" sx={{ mt: 2, mb: 2 }}>
@@ -348,13 +366,18 @@ function LocationMaster() {
                         Status
                       </TableSortLabel>
                     </TableCell>
-                    {isAdmin && <TableCell align="right">Actions</TableCell>}
+                    {hasUpdatePermission && (
+                      <TableCell align="right">Actions</TableCell>
+                    )}
                   </TableRow>
                 </TableHead>
                 <TableBody>
                   {filteredLocations.length === 0 ? (
                     <TableRow>
-                      <TableCell colSpan={isAdmin ? 5 : 4} align="center">
+                      <TableCell
+                        colSpan={hasUpdatePermission ? 5 : 4}
+                        align="center"
+                      >
                         <Typography color="text.secondary" sx={{ py: 3 }}>
                           No locations found
                         </Typography>
@@ -373,7 +396,7 @@ function LocationMaster() {
                             size="small"
                           />
                         </TableCell>
-                        {isAdmin && (
+                        {hasUpdatePermission && (
                           <TableCell
                             align="right"
                             sx={{ whiteSpace: "nowrap" }}
@@ -453,7 +476,7 @@ function LocationMaster() {
                             {loc.description}
                           </Typography>
                         )}
-                        {isAdmin && (
+                        {hasUpdatePermission && (
                           <Box sx={{ display: "flex", gap: 1 }}>
                             <Button
                               variant="outlined"

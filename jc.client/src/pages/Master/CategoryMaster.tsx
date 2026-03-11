@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react";
 import type { Category } from "../../types/master/index";
 import { categoryAPI } from "../../services/master/api";
+import { usePermissions } from "../../hooks/usePermissions";
 import {
   Box,
   Container,
@@ -47,8 +48,11 @@ type SortField = "categoryCode" | "categoryName" | "status";
 type SortDirection = "asc" | "desc";
 
 function CategoryMaster() {
-  const currentUser = JSON.parse(localStorage.getItem("user") || "{}");
-  const isAdmin = currentUser.roleID === 1;
+  const { canView, canAdd, canUpdate } = usePermissions();
+  const hasViewPermission = canView("MasterData");
+  const hasAddPermission = canAdd("MasterData");
+  const hasUpdatePermission = canUpdate("MasterData");
+
   const [categories, setCategories] = useState<Category[]>([]);
   const [filteredCategories, setFilteredCategories] = useState<Category[]>([]);
   const [searchTerm, setSearchTerm] = useState("");
@@ -69,6 +73,19 @@ function CategoryMaster() {
     description: "",
     isActive: true,
   });
+
+  if (!hasViewPermission) {
+    return (
+      <Container maxWidth="lg" sx={{ mt: 4, mb: 4 }}>
+        <Paper sx={{ p: 3 }}>
+          <Alert severity="error">
+            You don't have permission to view. Please contact your
+            administrator.
+          </Alert>
+        </Paper>
+      </Container>
+    );
+  }
 
   useEffect(() => {
     loadCategories();
@@ -250,14 +267,16 @@ function CategoryMaster() {
           <Typography variant="h4" component="h1" sx={{ flex: { sm: 1 } }}>
             Category Master
           </Typography>
-          <Button
-            variant="contained"
-            startIcon={<AddIcon />}
-            onClick={handleCreate}
-            sx={{ width: { xs: "100%", sm: "auto" } }}
-          >
-            Create Category
-          </Button>
+          {hasAddPermission && (
+            <Button
+              variant="contained"
+              startIcon={<AddIcon />}
+              onClick={handleCreate}
+              sx={{ width: { xs: "100%", sm: "auto" } }}
+            >
+              Create Category
+            </Button>
+          )}
         </Toolbar>
         {pageError && (
           <Alert severity="error" sx={{ mt: 2, mb: 2 }}>
@@ -364,13 +383,18 @@ function CategoryMaster() {
                         Status
                       </TableSortLabel>
                     </TableCell>
-                    <TableCell align="center">Actions</TableCell>
+                    {hasUpdatePermission && (
+                      <TableCell align="right">Actions</TableCell>
+                    )}
                   </TableRow>
                 </TableHead>
                 <TableBody>
                   {filteredCategories.length === 0 ? (
                     <TableRow>
-                      <TableCell colSpan={4} align="center">
+                      <TableCell
+                        colSpan={hasUpdatePermission ? 5 : 4}
+                        align="center"
+                      >
                         <Typography color="text.secondary" sx={{ py: 3 }}>
                           No categories found
                         </Typography>
@@ -391,7 +415,7 @@ function CategoryMaster() {
                             size="small"
                           />
                         </TableCell>
-                        {isAdmin && (
+                        {hasUpdatePermission && (
                           <TableCell align="right">
                             <Stack
                               direction="row"
@@ -407,6 +431,7 @@ function CategoryMaster() {
                                   <EditIcon />
                                 </IconButton>
                               </Tooltip>
+
                               <Tooltip
                                 title={
                                   category.isActive ? "Deactivate" : "Activate"
@@ -479,7 +504,7 @@ function CategoryMaster() {
                             {category.description || "-"}
                           </Typography>
                         )}
-                        {isAdmin && (
+                        {hasUpdatePermission && (
                           <Box sx={{ display: "flex", gap: 1 }}>
                             <Button
                               variant="outlined"

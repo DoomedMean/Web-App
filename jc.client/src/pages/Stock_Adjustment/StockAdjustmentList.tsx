@@ -6,6 +6,7 @@ import type {
 } from "../../types/stock/index";
 import { stockAdjustmentAPI } from "../../services/stock/api";
 import { locationAPI } from "../../services/master/api";
+import { usePermissions } from "../../hooks/usePermissions";
 
 import {
   Box,
@@ -51,6 +52,11 @@ function StockAdjustmentList() {
   const navigate = useNavigate();
   const theme = useTheme();
   const isMobile = useMediaQuery(theme.breakpoints.down("md"));
+
+  // Permission checks
+  const { canView, canAdd } = usePermissions();
+  const hasViewPermission = canView("StockAdjustment");
+  const hasAddPermission = canAdd("StockAdjustment");
 
   const [searchParams, setSearchParams] = useSearchParams();
 
@@ -164,6 +170,20 @@ function StockAdjustmentList() {
     );
   }, [stockAdjustments, searchTerm]);
 
+  // Check view permission before rendering
+  if (!hasViewPermission) {
+    return (
+      <Container maxWidth="lg" sx={{ mt: 4, mb: 4 }}>
+        <Paper sx={{ p: 3 }}>
+          <Alert severity="error">
+            You don't have permission to view stock adjustments. Please contact
+            your administrator.
+          </Alert>
+        </Paper>
+      </Container>
+    );
+  }
+
   return (
     <Container maxWidth="lg" sx={{ mt: 4, mb: 4 }}>
       <Paper sx={{ p: 3 }}>
@@ -184,7 +204,7 @@ function StockAdjustmentList() {
             </Typography>
           </Box>
 
-          {!isMobile && (
+          {!isMobile && hasAddPermission && (
             <Button
               variant="contained"
               startIcon={<AddIcon />}
@@ -571,7 +591,7 @@ function StockAdjustmentList() {
           </>
         )}
 
-        {isMobile && (
+        {isMobile && hasAddPermission && (
           <Fab
             color="primary"
             sx={{

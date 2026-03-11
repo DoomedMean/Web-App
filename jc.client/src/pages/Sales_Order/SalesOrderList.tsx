@@ -3,6 +3,7 @@ import { useNavigate, useSearchParams } from "react-router-dom";
 import type { SalesOrder, SalesOrderRequest } from "../../types/sales/index";
 import { customerAPI } from "../../services/master/api";
 import { salesOrderAPI } from "../../services/sales/api";
+import { usePermissions } from "../../hooks/usePermissions";
 import {
   Box,
   Container,
@@ -50,6 +51,12 @@ function SalesOrderList() {
   const navigate = useNavigate();
   const theme = useTheme();
   const isMobile = useMediaQuery(theme.breakpoints.down("md"));
+
+  // Permission checks
+  const { canView, canAdd, canUpdate } = usePermissions();
+  const hasViewPermission = canView("SalesOrder");
+  const hasAddPermission = canAdd("SalesOrder");
+  const hasUpdatePermission = canUpdate("SalesOrder");
 
   const [searchParams, setSearchParams] = useSearchParams();
 
@@ -165,6 +172,19 @@ function SalesOrderList() {
     }
   };
 
+  // Check view permission before rendering
+  if (!hasViewPermission) {
+    return (
+      <Container maxWidth="lg" sx={{ mt: 4, mb: 4 }}>
+        <Paper sx={{ p: 3 }}>
+          <Alert severity="error">
+            You don't have permission to view. Please contact your administrator.
+          </Alert>
+        </Paper>
+      </Container>
+    );
+  }
+
   return (
     <Container maxWidth="lg" sx={{ mt: 4, mb: 4 }}>
       <Paper sx={{ p: 3 }}>
@@ -185,7 +205,7 @@ function SalesOrderList() {
             </Typography>
           </Box>
 
-          {!isMobile && (
+          {!isMobile && hasAddPermission && (
             <Button
               variant="contained"
               startIcon={<AddIcon />}
@@ -457,7 +477,7 @@ function SalesOrderList() {
                               color={getStatusColor(so.status)}
                             />
                           </TableCell>
-                          <TableCell align="right">
+                          <TableCell align="right" sx={{ whiteSpace: "nowrap" }}>
                             <IconButton
                               color="primary"
                               onClick={() =>
@@ -466,18 +486,20 @@ function SalesOrderList() {
                             >
                               <Visibility />
                             </IconButton>
-                            <IconButton
-                              color="error"
-                              onClick={() =>
-                                navigate(
-                                  `/sales-orders/${so.salesOrderID}/edit`,
-                                )
-                              }
-                              disabled={true}
-                              sx={{ display: "none" }}
-                            >
-                              <EditIcon />
-                            </IconButton>
+                            {hasUpdatePermission && (
+                              <IconButton
+                                color="error"
+                                onClick={() =>
+                                  navigate(
+                                    `/sales-orders/${so.salesOrderID}/edit`,
+                                  )
+                                }
+                                disabled={true}
+                                sx={{ display: "none" }}
+                              >
+                                <EditIcon />
+                              </IconButton>
+                            )}
                           </TableCell>
                         </TableRow>
                       ))
@@ -581,20 +603,22 @@ function SalesOrderList() {
                             >
                               View Detail
                             </Button>
-                            <Button
-                              disabled={true}
-                              fullWidth
-                              variant="outlined"
-                              startIcon={<DeleteIcon />}
-                              onClick={() =>
-                                navigate(
-                                  `/sales-orders/${so.salesOrderID}/edit`,
-                                )
-                              }
-                              sx={{ display: "none" }}
-                            >
-                              Edit
-                            </Button>
+                            {hasUpdatePermission && (
+                              <Button
+                                disabled={true}
+                                fullWidth
+                                variant="outlined"
+                                startIcon={<DeleteIcon />}
+                                onClick={() =>
+                                  navigate(
+                                    `/sales-orders/${so.salesOrderID}/edit`,
+                                  )
+                                }
+                                sx={{ display: "none" }}
+                              >
+                                Edit
+                              </Button>
+                            )}
                           </Stack>
                         </CardContent>
                       </Card>
@@ -606,7 +630,7 @@ function SalesOrderList() {
           </>
         )}
 
-        {isMobile && (
+        {isMobile && hasAddPermission && (
           <Fab
             color="primary"
             sx={{

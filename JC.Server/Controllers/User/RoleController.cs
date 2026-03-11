@@ -1,11 +1,13 @@
+using JC.Server.Attributes;
 using JC.Server.Modules.Master.Roles;
+using JC.Server.Shared.Classes;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
-namespace JC.Server.Controllers.Master
+namespace JC.Server.Controllers.User
 {
     [ApiController]
-    [Route("api/master/[controller]")]
+    [Route("api/[controller]")]
     [Authorize]
     public class RoleController : ControllerBase
     {
@@ -18,6 +20,7 @@ namespace JC.Server.Controllers.Master
 
         // GET: api/Role
         [HttpGet]
+        [RequirePermission(AppEnum.Module.UserManagement, AppEnum.Permission.View)]
         public async Task<IActionResult> GetAll([FromQuery] bool isMasterPage = false)
         {
             var roles = await _service.GetAllAsync(isMasterPage);
@@ -27,18 +30,20 @@ namespace JC.Server.Controllers.Master
 
         // GET: api/Role/5
         [HttpGet("{id}")]
+        [RequirePermission(AppEnum.Module.UserManagement, AppEnum.Permission.View)]
         public async Task<IActionResult> GetById(int id)
         {
             var role = await _service.GetByIdAsync(id);
-            
+
             if (role == null)
                 return NotFound();
-            
+
             return Ok(role);
         }
 
         // POST: api/Role
         [HttpPost]
+        [RequirePermission(AppEnum.Module.UserManagement, AppEnum.Permission.Add)]
         public async Task<IActionResult> Create([FromBody] CreateRoleDto dto)
         {
             var created = await _service.CreateAsync(dto);
@@ -49,6 +54,7 @@ namespace JC.Server.Controllers.Master
 
         // PUT: api/Role/5
         [HttpPut("{id}")]
+        [RequirePermission(AppEnum.Module.UserManagement, AppEnum.Permission.Update)]
         public async Task<IActionResult> Update(int id, [FromBody] UpdateRoleDto dto)
         {
             await _service.UpdateAsync(id, dto);
@@ -58,6 +64,7 @@ namespace JC.Server.Controllers.Master
 
         // DELETE: api/Role/5
         [HttpDelete("{id}")]
+        [RequirePermission(AppEnum.Module.UserManagement, AppEnum.Permission.Update)]
         public async Task<IActionResult> Delete(int id)
         {
             await _service.DeleteAsync(id);
@@ -66,6 +73,7 @@ namespace JC.Server.Controllers.Master
         }
 
         [HttpPatch("{id}/status")]
+        [RequirePermission(AppEnum.Module.UserManagement, AppEnum.Permission.Update)]
         public async Task<IActionResult> ToggleStatus(int id)
         {
             await _service.ToggleStatusAsync(id);

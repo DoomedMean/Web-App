@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react";
 import type { TransactionType } from "../../types/master/index";
 import { transactionTypeAPI } from "../../services/master/api";
+import { usePermissions } from "../../hooks/usePermissions";
 import {
   Box,
   Container,
@@ -45,6 +46,10 @@ type SortField = "transactionTypeCode" | "transactionTypeName" | "AffectStock";
 type SortDirection = "asc" | "desc";
 
 function TransactionTypeMaster() {
+  const { canView, canAdd, canUpdate } = usePermissions();
+  const hasViewPermission = canView("MasterData");
+  const hasAddPermission = canAdd("MasterData");
+  const hasUpdatePermission = canUpdate("MasterData");
   const [transactionTypes, setTransactionTypes] = useState<TransactionType[]>(
     [],
   );
@@ -68,8 +73,18 @@ function TransactionTypeMaster() {
     affectStock: false,
   });
 
-  const currentUser = JSON.parse(localStorage.getItem("user") || "{}");
-  const isAdmin = currentUser.roleID === 1;
+  if (!hasViewPermission) {
+    return (
+      <Container maxWidth="lg" sx={{ mt: 4, mb: 4 }}>
+        <Paper sx={{ p: 3 }}>
+          <Alert severity="error">
+            You don't have permission to view. Please contact your
+            administrator.
+          </Alert>
+        </Paper>
+      </Container>
+    );
+  }
 
   useEffect(() => {
     loadTransactionTypes();
@@ -236,14 +251,16 @@ function TransactionTypeMaster() {
           <Typography variant="h4" component="h1" sx={{ flex: { sm: 1 } }}>
             Transaction Type Master
           </Typography>
-          <Button
-            variant="contained"
-            startIcon={<AddIcon />}
-            onClick={handleCreate}
-            sx={{ width: { xs: "100%", sm: "auto" } }}
-          >
-            Create Transaction Type
-          </Button>
+          {hasAddPermission && (
+            <Button
+              variant="contained"
+              startIcon={<AddIcon />}
+              onClick={handleCreate}
+              sx={{ width: { xs: "100%", sm: "auto" } }}
+            >
+              Create Transaction Type
+            </Button>
+          )}
         </Toolbar>
         {pageError && (
           <Alert severity="error" sx={{ mt: 2, mb: 2 }}>
@@ -346,13 +363,18 @@ function TransactionTypeMaster() {
                       </TableSortLabel>
                     </TableCell>
                     <TableCell>Description</TableCell>
-                    {isAdmin && <TableCell align="right">Actions</TableCell>}
+                    {hasUpdatePermission && (
+                      <TableCell align="right">Actions</TableCell>
+                    )}
                   </TableRow>
                 </TableHead>
                 <TableBody>
                   {filteredTransactionTypes.length === 0 ? (
                     <TableRow>
-                      <TableCell colSpan={isAdmin ? 4 : 3} align="center">
+                      <TableCell
+                        colSpan={hasUpdatePermission ? 4 : 3}
+                        align="center"
+                      >
                         <Typography color="text.secondary" sx={{ py: 3 }}>
                           No transaction types found
                         </Typography>
@@ -371,7 +393,7 @@ function TransactionTypeMaster() {
                           />
                         </TableCell>
                         <TableCell>{tt.description}</TableCell>
-                        {isAdmin && (
+                        {hasUpdatePermission && (
                           <TableCell align="right">
                             <Tooltip title="Edit Transaction Type">
                               <IconButton
@@ -425,10 +447,13 @@ function TransactionTypeMaster() {
                             size="small"
                           />
                         </Box>
-                        <Typography variant="body1" sx={{ mb: 2 }}>
+                        <Typography variant="body2" sx={{ mb: 2 }}>
                           {tt.transactionTypeName}
                         </Typography>
-                        {isAdmin && (
+                        <Typography variant="body2" sx={{ mb: 2 }}>
+                          {tt.description || ""}
+                        </Typography>
+                        {hasUpdatePermission && (
                           <Box sx={{ display: "flex", gap: 1 }}>
                             <Button
                               variant="outlined"

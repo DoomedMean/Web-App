@@ -14,6 +14,7 @@ import Home from "./pages/Home";
 import Layout from "./components/Layout";
 import ProtectedRoute from "./components/ProtectedRoute";
 import ErrorBoundary from "./components/ErrorBoundary";
+import { PermissionProvider } from "./contexts/PermissionContext";
 
 // Styles
 import "./App.css";
@@ -23,11 +24,14 @@ import ProductList from "./pages/Master/Product/ProductList";
 import ProductCreate from "./pages/Master/Product/ProductCreate";
 import ProductEdit from "./pages/Master/Product/ProductEdit";
 import ProductDetail from "./pages/Master/Product/ProductDetail";
+import RoleList from "./pages/User_Management/Role/RoleList";
+import RoleDetail from "./pages/User_Management/Role/RoleDetail";
+import RoleForm from "./pages/User_Management/Role/RoleForm";
 import SupplierMaster from "./pages/Master/SupplierMaster";
 import CustomerMaster from "./pages/Master/CustomerMaster";
 import LocationMaster from "./pages/Master/LocationMaster";
 import CategoryMaster from "./pages/Master/CategoryMaster";
-import RoleMaster from "./pages/Master/RoleMaster";
+
 import ReasonMaster from "./pages/Master/ReasonMaster";
 import TransactionTypeMaster from "./pages/Master/TransactionTypeMaster";
 import PurchaseOrderTypeMaster from "./pages/Master/PurchaseOrderTypeMaster";
@@ -87,140 +91,156 @@ function App() {
   return (
     <ErrorBoundary>
       <Router>
-        <Routes>
-          <Route path="/login" element={<Login />} />
-          <Route path="/" element={<Navigate to="/login" replace />} />
+        <PermissionProvider>
+          <Routes>
+            <Route path="/login" element={<Login />} />
+            <Route path="/" element={<Navigate to="/login" replace />} />
 
-          <Route
-            element={
-              <ProtectedRoute>
-                <Layout>
-                  <Outlet />
-                </Layout>
-              </ProtectedRoute>
-            }
-          >
-            <Route path="/home" element={<Home />} />
+            <Route
+              element={
+                <ProtectedRoute>
+                  <Layout>
+                    <Outlet />
+                  </Layout>
+                </ProtectedRoute>
+              }
+            >
+              <Route path="/home" element={<Home />} />
 
-            {/* Master Data */}
-            <Route path="/suppliers" element={<SupplierMaster />} />
-            <Route path="/customers" element={<CustomerMaster />} />
-            <Route path="/locations" element={<LocationMaster />} />
-            <Route path="/categories" element={<CategoryMaster />} />
-            <Route path="/roles" element={<RoleMaster />} />
-            <Route path="/reasons" element={<ReasonMaster />} />
-            <Route path="/return-types" element={<ReturnTypeMaster />} />
-            <Route
-              path="/transaction-types"
-              element={<TransactionTypeMaster />}
-            />
-            <Route
-              path="/purchase-order-types"
-              element={<PurchaseOrderTypeMaster />}
-            />
-            <Route path="/uoms" element={<UoMMaster />} />
+              {/* Master Data */}
+              <Route path="/suppliers" element={<SupplierMaster />} />
+              <Route path="/customers" element={<CustomerMaster />} />
+              <Route path="/locations" element={<LocationMaster />} />
+              <Route path="/categories" element={<CategoryMaster />} />
+              <Route path="/reasons" element={<ReasonMaster />} />
+              <Route path="/return-types" element={<ReturnTypeMaster />} />
+              <Route
+                path="/transaction-types"
+                element={<TransactionTypeMaster />}
+              />
+              <Route
+                path="/purchase-order-types"
+                element={<PurchaseOrderTypeMaster />}
+              />
+              <Route path="/uoms" element={<UoMMaster />} />
 
-            {/* Product Master */}
-            <Route path="/products" element={<ProductList />} />
-            <Route path="/products/create" element={<ProductCreate />} />
-            <Route path="/products/:id" element={<ProductDetail />} />
-            <Route path="/products/:id/edit" element={<ProductEdit />} />
+              {/* Product Master */}
+              <Route path="/products" element={<ProductList />} />
+              <Route path="/products/create" element={<ProductCreate />} />
+              <Route path="/products/:id" element={<ProductDetail />} />
+              <Route path="/products/:id/edit" element={<ProductEdit />} />
 
-            {/* User Management */}
-            <Route path="/users" element={<UserManagement />} />
-            <Route path="/change-password" element={<ChangePassword />} />
+              {/* Role Master */}
+              <Route path="/roles" element={<RoleList />} />
+              <Route path="/roles/create" element={<RoleForm />} />
+              <Route path="/roles/:id" element={<RoleDetail />} />
+              <Route path="/roles/edit/:id" element={<RoleForm />} />
 
-            {/* Purchase Order */}
-            <Route path="/purchase-orders" element={<PurchaseOrderList />} />
-            <Route
-              path="/purchase-order/create"
-              element={<PurchaseOrderCreate />}
-            />
-            <Route
-              path="/purchase-orders/:id"
-              element={<PurchaseOrderDetail />}
-            />
-            <Route
-              path="/purchase-orders/:id/edit"
-              element={<PurchaseOrderEdit />}
-            />
+              {/* User Management */}
+              <Route path="/users" element={<UserManagement />} />
+              <Route path="/change-password" element={<ChangePassword />} />
 
-            {/* Purchase Receipt */}
-            <Route
-              path="/purchase-receipts"
-              element={<PurchaseReceiptList />}
-            />
-            <Route
-              path="/purchase-receipts/create"
-              element={<PurchaseReceiptCreate />}
-            />
-            <Route
-              path="/purchase-receipts/:id"
-              element={<PurchaseReceiptDetail />}
-            />
+              {/* Purchase Order */}
+              <Route path="/purchase-orders" element={<PurchaseOrderList />} />
+              <Route
+                path="/purchase-order/create"
+                element={<PurchaseOrderCreate />}
+              />
+              <Route
+                path="/purchase-orders/:id"
+                element={<PurchaseOrderDetail />}
+              />
+              <Route
+                path="/purchase-orders/:id/edit"
+                element={<PurchaseOrderEdit />}
+              />
 
-            {/* Purchase Return */}
-            <Route path="/purchase-returns" element={<PurchaseReturnList />} />
-            <Route
-              path="/purchase-returns/create"
-              element={<PurchaseReturnCreate />}
-            />
-            <Route
-              path="/purchase-returns/:id"
-              element={<PurchaseReturnDetail />}
-            />
+              {/* Purchase Receipt */}
+              <Route
+                path="/purchase-receipts"
+                element={<PurchaseReceiptList />}
+              />
+              <Route
+                path="/purchase-receipts/create"
+                element={<PurchaseReceiptCreate />}
+              />
+              <Route
+                path="/purchase-receipts/:id"
+                element={<PurchaseReceiptDetail />}
+              />
 
-            {/* Sales Orders */}
-            <Route path="/sales-orders" element={<SalesOrderList />} />
-            <Route path="/sales-orders/create" element={<SalesOrderCreate />} />
-            <Route path="/sales-orders/:id" element={<SalesOrderDetail />} />
+              {/* Purchase Return */}
+              <Route
+                path="/purchase-returns"
+                element={<PurchaseReturnList />}
+              />
+              <Route
+                path="/purchase-returns/create"
+                element={<PurchaseReturnCreate />}
+              />
+              <Route
+                path="/purchase-returns/:id"
+                element={<PurchaseReturnDetail />}
+              />
 
-            {/* Sales Delivered */}
-            <Route path="/sales-delivered" element={<SalesDeliveredList />} />
-            <Route
-              path="/sales-delivered/create"
-              element={<SalesDeliveredCreate />}
-            />
-            <Route
-              path="/sales-delivered/:id"
-              element={<SalesDeliveredDetail />}
-            />
+              {/* Sales Orders */}
+              <Route path="/sales-orders" element={<SalesOrderList />} />
+              <Route
+                path="/sales-orders/create"
+                element={<SalesOrderCreate />}
+              />
+              <Route path="/sales-orders/:id" element={<SalesOrderDetail />} />
 
-            {/* Sales Returns */}
-            <Route path="/sales-returns" element={<SalesReturnList />} />
-            <Route
-              path="/sales-returns/create"
-              element={<SalesReturnCreate />}
-            />
-            <Route path="/sales-returns/:id" element={<SalesReturnDetail />} />
+              {/* Sales Delivered */}
+              <Route path="/sales-delivered" element={<SalesDeliveredList />} />
+              <Route
+                path="/sales-delivered/create"
+                element={<SalesDeliveredCreate />}
+              />
+              <Route
+                path="/sales-delivered/:id"
+                element={<SalesDeliveredDetail />}
+              />
 
-            {/* Invoice Supplier */}
-            <Route path="/invoice-supplier" element={<InvoiceSupplier />} />
+              {/* Sales Returns */}
+              <Route path="/sales-returns" element={<SalesReturnList />} />
+              <Route
+                path="/sales-returns/create"
+                element={<SalesReturnCreate />}
+              />
+              <Route
+                path="/sales-returns/:id"
+                element={<SalesReturnDetail />}
+              />
 
-            {/* Invoice Customer */}
-            <Route path="/invoice-customer" element={<InvoiceCustomer />} />
+              {/* Invoice Supplier */}
+              <Route path="/invoice-supplier" element={<InvoiceSupplier />} />
 
-            {/* Stock Information */}
-            <Route
-              path="/stock-information"
-              element={<StockInformationList />}
-            />
+              {/* Invoice Customer */}
+              <Route path="/invoice-customer" element={<InvoiceCustomer />} />
 
-            {/* Stock Adjustments */}
-            <Route
-              path="/stock-adjustments"
-              element={<StockAdjustmentList />}
-            />
-            <Route
-              path="/stock-adjustments/create"
-              element={<StockAdjustmentCreate />}
-            />
-            <Route
-              path="/stock-adjustments/:id"
-              element={<StockAdjustmentDetail />}
-            />
-          </Route>
-        </Routes>
+              {/* Stock Information */}
+              <Route
+                path="/stock-information"
+                element={<StockInformationList />}
+              />
+
+              {/* Stock Adjustments */}
+              <Route
+                path="/stock-adjustments"
+                element={<StockAdjustmentList />}
+              />
+              <Route
+                path="/stock-adjustments/create"
+                element={<StockAdjustmentCreate />}
+              />
+              <Route
+                path="/stock-adjustments/:id"
+                element={<StockAdjustmentDetail />}
+              />
+            </Route>
+          </Routes>
+        </PermissionProvider>
       </Router>
     </ErrorBoundary>
   );

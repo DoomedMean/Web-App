@@ -2,7 +2,7 @@
 using Microsoft.AspNetCore.Authorization;
 using JC.Server.Modules.Users;
 
-namespace JC.Server.Controllers
+namespace JC.Server.Controllers.User
 {
     [ApiController]
     [Route("api/[controller]")]

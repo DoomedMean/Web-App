@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react";
 import type { Customer } from "../../types/master/index";
 import { customerAPI } from "../../services/master/api";
+import { usePermissions } from "../../hooks/usePermissions";
 import {
   Box,
   Container,
@@ -47,6 +48,11 @@ type SortField = "customerCode" | "customerName" | "status";
 type SortDirection = "asc" | "desc";
 
 function CustomerMaster() {
+  const { canView, canAdd, canUpdate } = usePermissions();
+  const hasViewPermission = canView("MasterData");
+  const hasAddPermission = canAdd("MasterData");
+  const hasUpdatePermission = canUpdate("MasterData");
+
   const [customers, setCustomers] = useState<Customer[]>([]);
   const [filteredCustomers, setFilteredCustomers] = useState<Customer[]>([]);
   const [searchTerm, setSearchTerm] = useState("");
@@ -56,7 +62,8 @@ function CustomerMaster() {
   const [sortField, setSortField] = useState<SortField>("customerName");
   const [sortDirection, setSortDirection] = useState<SortDirection>("asc");
   const [loading, setLoading] = useState(false);
-  const [error, setError] = useState("");
+  const [pageError, setPageError] = useState("");
+  const [modalError, setModalError] = useState("");
   const [showModal, setShowModal] = useState(false);
   const [editingCustomer, setEditingCustomer] = useState<Customer | null>(null);
   const [formData, setFormData] = useState({
@@ -66,8 +73,18 @@ function CustomerMaster() {
     isActive: true,
   });
 
-  const currentUser = JSON.parse(localStorage.getItem("user") || "{}");
-  const isAdmin = currentUser.roleID === 1;
+  if (!hasViewPermission) {
+    return (
+      <Container maxWidth="lg" sx={{ mt: 4, mb: 4 }}>
+        <Paper sx={{ p: 3 }}>
+          <Alert severity="error">
+            You don't have permission to view. Please contact your
+            administrator.
+          </Alert>
+        </Paper>
+      </Container>
+    );
+  }
 
   useEffect(() => {
     loadCustomers();
@@ -117,14 +134,14 @@ function CustomerMaster() {
 
   const loadCustomers = async () => {
     setLoading(true);
-    setError("");
+    setPageError("");
     try {
       const data = await customerAPI.getAll(true);
       setCustomers(data);
       setFilteredCustomers(data);
     } catch (err) {
       const error = err as { response?: { data?: { message?: string } } };
-      setError(error.response?.data?.message || "Failed to load customers");
+      setPageError(error.response?.data?.message || "Failed to load customers");
     } finally {
       setLoading(false);
     }
@@ -138,6 +155,7 @@ function CustomerMaster() {
       description: "",
       isActive: true,
     });
+    setModalError("");
     setShowModal(true);
   };
 
@@ -149,6 +167,7 @@ function CustomerMaster() {
       description: customer.description || "",
       isActive: customer.isActive,
     });
+    setModalError("");
     setShowModal(true);
   };
 
@@ -158,7 +177,7 @@ function CustomerMaster() {
 
     try {
       await customerAPI.toggleStatus(customer.customerID);
-      setError("");
+      setPageError("");
       await loadCustomers();
     } catch (err) {
       const error = err as {
@@ -167,11 +186,11 @@ function CustomerMaster() {
       if (error.response?.status === 409) {
         const errorMessage =
           error.response?.data?.message || "Customer name already exists";
-        setError(errorMessage);
+        setPageError(errorMessage);
       } else if (error.response?.status === 404) {
-        setError("Customer not found");
+        setPageError("Customer not found");
       } else {
-        setError(
+        setPageError(
           error.response?.data?.message || `Failed to ${action} customer`,
         );
       }
@@ -193,16 +212,36 @@ function CustomerMaster() {
       }
       setShowModal(false);
       await loadCustomers();
-    } catch (err) {
-      const error = err as {
-        response?: { status?: number; data?: { message?: string } };
-      };
-      if (error.response?.status === 409) {
-        const errorMessage =
-          error.response?.data?.message || "Customer name already exists";
-        setError(errorMessage);
+    } catch (error: any) {
+      if (error.isAxiosError) {
+        if (error.response?.status === 400) {
+          const validationErrors = error.response?.data?.errors as
+            | Record<string, string[]>
+            | undefined;
+          if (validationErrors) {
+            const firstError =
+              validationErrors && Object.values(validationErrors).length > 0
+                ? Object.values(validationErrors)[0][0]
+                : "Invalid input data";
+            setModalError(firstError || "Invalid input data");
+          } else {
+            setModalError(error.response?.data?.message || "Bad request");
+          }
+        } else if (error.response?.status === 409) {
+          const errorMessage =
+            error.response?.data?.message || "Customer code already exists";
+          setModalError(errorMessage);
+        } else if (error.response?.status === 404) {
+          setModalError("Customer not found");
+        } else {
+          setModalError(
+            error.response?.data?.message || "Failed to save customer",
+          );
+        }
       } else {
-        setError("Failed to save customer");
+        setModalError(
+          "Unexpected error occurred. Please contact IT Administrator.",
+        );
       }
     }
   };
@@ -223,18 +262,20 @@ function CustomerMaster() {
           <Typography variant="h4" component="h1" sx={{ flex: { sm: 1 } }}>
             Customer Master
           </Typography>
-          <Button
-            variant="contained"
-            startIcon={<AddIcon />}
-            onClick={handleCreate}
-            sx={{ width: { xs: "100%", sm: "auto" } }}
-          >
-            Create Customer
-          </Button>
+          {hasAddPermission && (
+            <Button
+              variant="contained"
+              startIcon={<AddIcon />}
+              onClick={handleCreate}
+              sx={{ width: { xs: "100%", sm: "auto" } }}
+            >
+              Create Customer
+            </Button>
+          )}
         </Toolbar>
-        {error && (
+        {pageError && (
           <Alert severity="error" sx={{ mt: 2, mb: 2 }}>
-            {error}
+            {pageError}
           </Alert>
         )}
 
@@ -331,13 +372,18 @@ function CustomerMaster() {
                         Status
                       </TableSortLabel>
                     </TableCell>
-                    {isAdmin && <TableCell align="right">Actions</TableCell>}
+                    {hasUpdatePermission && (
+                      <TableCell align="right">Actions</TableCell>
+                    )}
                   </TableRow>
                 </TableHead>
                 <TableBody>
                   {filteredCustomers.length === 0 ? (
                     <TableRow>
-                      <TableCell colSpan={isAdmin ? 4 : 3} align="center">
+                      <TableCell
+                        colSpan={hasUpdatePermission ? 5 : 4}
+                        align="center"
+                      >
                         <Typography color="text.secondary" sx={{ py: 3 }}>
                           No customers found
                         </Typography>
@@ -356,7 +402,7 @@ function CustomerMaster() {
                             size="small"
                           />
                         </TableCell>
-                        {isAdmin && (
+                        {hasUpdatePermission && (
                           <TableCell
                             align="right"
                             sx={{ whiteSpace: "nowrap" }}
@@ -443,8 +489,9 @@ function CustomerMaster() {
                             {customer.description}
                           </Typography>
                         )}
-                        {isAdmin && (
+                        {hasUpdatePermission && (
                           <Box sx={{ display: "flex", gap: 1 }}>
+                            ``
                             <Button
                               variant="outlined"
                               size="small"
@@ -493,6 +540,11 @@ function CustomerMaster() {
         </DialogTitle>
         <form onSubmit={handleSubmit}>
           <DialogContent>
+            {modalError && (
+              <Alert severity="error" sx={{ mt: 2, mb: 2 }}>
+                {modalError}
+              </Alert>
+            )}
             <Stack spacing={3}>
               <TextField
                 label="Customer Code"

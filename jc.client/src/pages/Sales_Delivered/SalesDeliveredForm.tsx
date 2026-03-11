@@ -19,7 +19,7 @@ import {
 
 import { reasonAPI } from "../../services/master/api";
 import { salesOrderAPI, salesDeliveredAPI } from "../../services/sales/api";
-
+import { usePermissions } from "../../hooks/usePermissions";
 import type { Reason } from "../../types/master";
 import type {
   SalesOrder,
@@ -40,6 +40,10 @@ export default function SalesDeliveredForm({ mode, salesDelivered }: Props) {
   const isView = mode === "view";
   const theme = useTheme();
   const isMobile = useMediaQuery(theme.breakpoints.down("sm"));
+
+  const { canAdd, canUpdate } = usePermissions();
+  const hasAddPermission = canAdd("SalesDelivery");
+  const hasUpdatePermission = canUpdate("SalesDelivery");
 
   const [salesOrders, setSalesOrders] = useState<SalesOrder[]>([]);
   const [reasons, setReasons] = useState<Reason[]>([]);
@@ -509,31 +513,34 @@ export default function SalesDeliveredForm({ mode, salesDelivered }: Props) {
 
         {isView && (
           <>
-            <Button
-              fullWidth={isMobile}
-              variant="contained"
-              size="large"
-              color="error"
-              disabled={salesDelivered?.status === "Void"}
-              onClick={() => {
-                setVoidForm({
-                  reasonID: 0,
-                  description: "",
-                });
-                setVoidConfirmation(true);
-              }}
-            >
-              Void Transaction
-            </Button>
-
-            <Button
-              fullWidth={isMobile}
-              variant="contained"
-              size="large"
-              onClick={() => navigate("/sales-delivered/create")}
-            >
-              Create New Sales Delivered
-            </Button>
+            {hasUpdatePermission && (
+              <Button
+                fullWidth={isMobile}
+                variant="contained"
+                size="large"
+                color="error"
+                disabled={salesDelivered?.status === "Void"}
+                onClick={() => {
+                  setVoidForm({
+                    reasonID: 0,
+                    description: "",
+                  });
+                  setVoidConfirmation(true);
+                }}
+              >
+                Void Transaction
+              </Button>
+            )}
+            {hasAddPermission && (
+              <Button
+                fullWidth={isMobile}
+                variant="contained"
+                size="large"
+                onClick={() => navigate("/sales-delivered/create")}
+              >
+                Create New Sales Delivered
+              </Button>
+            )}
           </>
         )}
 

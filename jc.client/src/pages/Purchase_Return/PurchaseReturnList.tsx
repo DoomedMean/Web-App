@@ -6,6 +6,7 @@ import type {
 } from "../../types/purchase/index";
 import { purchaseReturnAPI } from "../../services/purchase/api";
 import { supplierAPI } from "../../services/master/api";
+import { usePermissions } from "../../hooks/usePermissions";
 
 import {
   Box,
@@ -54,6 +55,12 @@ function PurchaseReturnPage() {
   const navigate = useNavigate();
   const theme = useTheme();
   const isMobile = useMediaQuery(theme.breakpoints.down("md"));
+
+  // Permission checks
+  const { canView, canAdd, canUpdate } = usePermissions();
+  const hasViewPermission = canView("PurchaseReturn");
+  const hasAddPermission = canAdd("PurchaseReturn");
+  const hasUpdatePermission = canUpdate("PurchaseReturn");
 
   const [searchParams, setSearchParams] = useSearchParams();
 
@@ -170,6 +177,19 @@ function PurchaseReturnPage() {
     }
   };
 
+  // Check view permission before rendering
+  if (!hasViewPermission) {
+    return (
+      <Container maxWidth="lg" sx={{ mt: 4, mb: 4 }}>
+        <Paper sx={{ p: 3 }}>
+          <Alert severity="error">
+            You don't have permission to view. Please contact your administrator.
+          </Alert>
+        </Paper>
+      </Container>
+    );
+  }
+
   return (
     <Container maxWidth="lg" sx={{ mt: 4, mb: 4 }}>
       <Paper sx={{ p: 3 }}>
@@ -190,7 +210,7 @@ function PurchaseReturnPage() {
             </Typography>
           </Box>
 
-          {!isMobile && (
+          {!isMobile && hasAddPermission && (
             <Button
               variant="contained"
               startIcon={<AddIcon />}
@@ -468,7 +488,7 @@ function PurchaseReturnPage() {
                               color={getStatusColor(pr.status)}
                             />
                           </TableCell>
-                          <TableCell align="right">
+                          <TableCell align="right" sx={{ whiteSpace: "nowrap" }}>
                             <IconButton
                               color="primary"
                               onClick={() =>
@@ -479,18 +499,20 @@ function PurchaseReturnPage() {
                             >
                               <Visibility />
                             </IconButton>
-                            <IconButton
-                              color="error"
-                              onClick={() =>
-                                navigate(
-                                  `/purchase-returns/${pr.purchaseReturnID}/edit`,
-                                )
-                              }
-                              disabled={true}
-                              sx={{ display: "none" }}
-                            >
-                              <EditIcon />
-                            </IconButton>
+                            {hasUpdatePermission && (
+                              <IconButton
+                                color="error"
+                                onClick={() =>
+                                  navigate(
+                                    `/purchase-returns/${pr.purchaseReturnID}/edit`,
+                                  )
+                                }
+                                disabled={true}
+                                sx={{ display: "none" }}
+                              >
+                                <EditIcon />
+                              </IconButton>
+                            )}
                           </TableCell>
                         </TableRow>
                       ))
@@ -600,20 +622,22 @@ function PurchaseReturnPage() {
                             >
                               View Detail
                             </Button>
-                            <Button
-                              disabled={true}
-                              fullWidth
-                              variant="outlined"
-                              startIcon={<DeleteIcon />}
-                              onClick={() =>
-                                navigate(
-                                  `/purchase-returns/${pr.purchaseReturnID}/edit`,
-                                )
-                              }
-                              sx={{ display: "none" }}
-                            >
-                              Edit
-                            </Button>
+                            {hasUpdatePermission && (
+                              <Button
+                                disabled={true}
+                                fullWidth
+                                variant="outlined"
+                                startIcon={<DeleteIcon />}
+                                onClick={() =>
+                                  navigate(
+                                    `/purchase-returns/${pr.purchaseReturnID}/edit`,
+                                  )
+                                }
+                                sx={{ display: "none" }}
+                              >
+                                Edit
+                              </Button>
+                            )}
                           </Stack>
                         </CardContent>
                       </Card>
@@ -625,7 +649,7 @@ function PurchaseReturnPage() {
           </>
         )}
 
-        {isMobile && (
+        {isMobile && hasAddPermission && (
           <Fab
             color="primary"
             sx={{

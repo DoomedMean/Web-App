@@ -1,4 +1,6 @@
+using JC.Server.Attributes;
 using JC.Server.Modules.Purchase.PurchaseReturns;
+using JC.Server.Shared.Classes;
 using JC.Server.Shared.DTOs;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -19,6 +21,7 @@ namespace JC.Server.Controllers.Purchase
 
         // GET: api/PurchaseReturn/all-list
         [HttpGet("all-list")]
+        [RequirePermission(AppEnum.Module.PurchaseReturn, AppEnum.Permission.View)]
         public async Task<IActionResult> GetAll()
         {
             var result = await _service.GetAllAsync();
@@ -26,6 +29,7 @@ namespace JC.Server.Controllers.Purchase
         }
 
         [HttpGet]
+        [RequirePermission(AppEnum.Module.PurchaseReturn, AppEnum.Permission.View)]
         public async Task<IActionResult> GetByPage([FromQuery] PurchaseReturnFilterRequest request)
         {
             var result = await _service.GetByPageAsync(request);
@@ -34,6 +38,7 @@ namespace JC.Server.Controllers.Purchase
 
         // GET: api/PurchaseReturn/{id}
         [HttpGet("{id}")]
+        [RequirePermission(AppEnum.Module.PurchaseReturn, AppEnum.Permission.View)]
         public async Task<IActionResult> GetById(int id)
         {
             var result = await _service.GetByIdAsync(id);
@@ -45,6 +50,7 @@ namespace JC.Server.Controllers.Purchase
 
         // POST: api/PurchaseReturn
         [HttpPost]
+        [RequirePermission(AppEnum.Module.PurchaseReturn, AppEnum.Permission.Add)]
         public async Task<IActionResult> Create([FromBody] CreatePurchaseReturnDto dto)
         {
             var created = await _service.CreateAsync(dto);
@@ -53,6 +59,7 @@ namespace JC.Server.Controllers.Purchase
 
         // POST: api/PurchaseReturn/{id}/void
         [HttpPost("{id}/void")]
+        [RequirePermission(AppEnum.Module.PurchaseReturn, AppEnum.Permission.Update)]
         public async Task<IActionResult> Void(int id, [FromBody] VoidRequest dto)
         {
             await _service.VoidAsync(id, dto);

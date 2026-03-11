@@ -14,13 +14,20 @@ namespace JC.Server.Modules.Master.Roles
 
         public async Task<IEnumerable<Role>> GetAllAsync(bool isMasterPage = false)
         {
-            return isMasterPage ? await _context.Roles.ToListAsync() : await _context.Roles.Where(x => x.isActive).ToListAsync();
+            var query = _context.Roles
+                .Include(r => r.RolePermissions)
+                .AsQueryable();
+
+            return isMasterPage 
+                ? await query.ToListAsync() 
+                : await query.Where(x => x.isActive).ToListAsync();
         }
 
         public async Task<Role?> GetByIdAsync(int id)
         {
-            var role = await _context.Roles.FindAsync(id);
-            return role;
+            return await _context.Roles
+                .Include(r => r.RolePermissions)
+                .FirstOrDefaultAsync(r => r.RoleID == id);
         }
 
         public async Task<bool> ExistsByNameAsync(string roleName, int? excludeRoleId = null)

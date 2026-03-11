@@ -71,6 +71,10 @@ function Login() {
             isActive: response.isActive,
           }),
         );
+
+        // Trigger custom event for permission refresh
+        window.dispatchEvent(new Event('userLogin'));
+
         navigate("/home");
       } else {
         setError("Login failed");
@@ -128,6 +132,10 @@ function Login() {
             isActive: response.isActive,
           }),
         );
+
+        // Trigger custom event for permission refresh
+        window.dispatchEvent(new Event('userLogin'));
+
         navigate("/home");
       } else {
         setError("Dev login failed");

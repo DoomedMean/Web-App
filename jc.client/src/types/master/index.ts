@@ -5,7 +5,7 @@ export * from "./reason.type";
 export * from "./customer.type";
 export * from "./category.type";
 export * from "./uom.type";
-export * from "./role.type";
+export * from "../user/role.type";
 export * from "./transactionType.type";
 export * from "./purchaseOrderType.type";
 export * from "./uom.type";

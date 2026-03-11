@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react";
 import type { UoM } from "../../types/master/index";
 import { uomAPI } from "../../services/master/api";
+import { usePermissions } from "../../hooks/usePermissions";
 import {
   Box,
   Container,
@@ -47,6 +48,10 @@ type SortField = "uomCode" | "uomName" | "status";
 type SortDirection = "asc" | "desc";
 
 function UoMMaster() {
+  const { canView, canAdd, canUpdate } = usePermissions();
+  const hasViewPermission = canView("MasterData");
+  const hasAddPermission = canAdd("MasterData");
+  const hasUpdatePermission = canUpdate("MasterData");
   const [uoms, setUoms] = useState<UoM[]>([]);
   const [filteredUoms, setFilteredUoms] = useState<UoM[]>([]);
   const [searchTerm, setSearchTerm] = useState("");
@@ -68,8 +73,18 @@ function UoMMaster() {
     isActive: true,
   });
 
-  const currentUser = JSON.parse(localStorage.getItem("user") || "{}");
-  const isAdmin = currentUser.roleID === 1;
+  if (!hasViewPermission) {
+    return (
+      <Container maxWidth="lg" sx={{ mt: 4, mb: 4 }}>
+        <Paper sx={{ p: 3 }}>
+          <Alert severity="error">
+            You don't have permission to view. Please contact your
+            administrator.
+          </Alert>
+        </Paper>
+      </Container>
+    );
+  }
 
   useEffect(() => {
     loadUoMs();
@@ -244,14 +259,16 @@ function UoMMaster() {
           <Typography variant="h4" component="h1" sx={{ flex: { sm: 1 } }}>
             UoM Master
           </Typography>
-          <Button
-            variant="contained"
-            startIcon={<AddIcon />}
-            onClick={handleCreate}
-            sx={{ width: { xs: "100%", sm: "auto" } }}
-          >
-            Create UoM
-          </Button>
+          {hasAddPermission && (
+            <Button
+              variant="contained"
+              startIcon={<AddIcon />}
+              onClick={handleCreate}
+              sx={{ width: { xs: "100%", sm: "auto" } }}
+            >
+              Create UoM
+            </Button>
+          )}
         </Toolbar>
         {pageError && (
           <Alert severity="error" sx={{ mt: 2, mb: 2 }}>
@@ -360,13 +377,18 @@ function UoMMaster() {
                         Status
                       </TableSortLabel>
                     </TableCell>
-                    {isAdmin && <TableCell align="right">Actions</TableCell>}
+                    {hasUpdatePermission && (
+                      <TableCell align="right">Actions</TableCell>
+                    )}
                   </TableRow>
                 </TableHead>
                 <TableBody>
                   {filteredUoms.length === 0 ? (
                     <TableRow>
-                      <TableCell colSpan={isAdmin ? 5 : 4} align="center">
+                      <TableCell
+                        colSpan={hasUpdatePermission ? 5 : 4}
+                        align="center"
+                      >
                         <Typography color="text.secondary" sx={{ py: 3 }}>
                           No UoMs found
                         </Typography>
@@ -385,7 +407,7 @@ function UoMMaster() {
                             size="small"
                           />
                         </TableCell>
-                        {isAdmin && (
+                        {hasUpdatePermission && (
                           <TableCell align="right">
                             <Tooltip title="Edit UoM">
                               <IconButton
@@ -460,7 +482,7 @@ function UoMMaster() {
                             {uom.description}
                           </Typography>
                         )}
-                        {isAdmin && (
+                        {hasUpdatePermission && (
                           <Box sx={{ display: "flex", gap: 1 }}>
                             <Button
                               variant="outlined"

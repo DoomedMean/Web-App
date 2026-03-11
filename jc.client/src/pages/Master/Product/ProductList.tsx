@@ -37,6 +37,7 @@ import {
 import { useNavigate } from "react-router-dom";
 import { productAPI } from "../../../services/master/api";
 import type { Product } from "../../../types/master";
+import { usePermissions } from "../../../hooks/usePermissions";
 
 type SortField =
   | "productName"
@@ -47,6 +48,13 @@ type SortField =
 
 export default function ProductList() {
   const navigate = useNavigate();
+
+  // Permission checks
+  const { canView, canAdd, canUpdate } = usePermissions();
+    const hasViewPermission = canView("MasterData");
+    const hasAddPermission = canAdd("MasterData");
+    const hasUpdatePermission = canUpdate("MasterData");
+
   const [products, setProducts] = useState<Product[]>([]);
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState<
@@ -57,8 +65,6 @@ export default function ProductList() {
   const [filteredProducts, setFilteredProducts] = useState<Product[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
-  const currentUser = JSON.parse(localStorage.getItem("user") || "{}");
-  const isAdmin = currentUser.roleID === 1;
 
   useEffect(() => {
     loadProducts();
@@ -156,6 +162,19 @@ export default function ProductList() {
     }
   };
 
+  // Check view permission before rendering
+  if (!hasViewPermission) {
+    return (
+      <Container maxWidth="lg" sx={{ py: 4 }}>
+        <Paper sx={{ p: 3 }}>
+          <Alert severity="error">
+            You don't have permission to view products. Please contact your administrator.
+          </Alert>
+        </Paper>
+      </Container>
+    );
+  }
+
   return (
     <Container maxWidth="lg" sx={{ py: 4 }}>
       <Paper sx={{ p: 3 }}>
@@ -172,14 +191,16 @@ export default function ProductList() {
           <Typography variant="h4" component="h1" sx={{ flex: { sm: 1 } }}>
             Product Master
           </Typography>
-          <Button
-            variant="contained"
-            startIcon={<Add />}
-            onClick={() => navigate("/products/create")}
-            sx={{ width: { xs: "100%", sm: "auto" } }}
-          >
-            Add New Product
-          </Button>
+          {hasAddPermission && (
+            <Button
+              variant="contained"
+              startIcon={<Add />}
+              onClick={() => navigate("/products/create")}
+              sx={{ width: { xs: "100%", sm: "auto" } }}
+            >
+              Add New Product
+            </Button>
+          )}
         </Toolbar>
 
         {error && (
@@ -303,7 +324,7 @@ export default function ProductList() {
                 <TableBody>
                   {filteredProducts.length === 0 ? (
                     <TableRow>
-                      <TableCell colSpan={isAdmin ? 6 : 5} align="center">
+                      <TableCell colSpan={6} align="center">
                         <Typography color="text.secondary" sx={{ py: 3 }}>
                           No products found
                         </Typography>
@@ -324,30 +345,30 @@ export default function ProductList() {
                           />
                         </TableCell>
 
-                        <TableCell align="center">
+                        <TableCell align="center" sx={{ whiteSpace: "nowrap" }}>
                           <IconButton
                             color="info"
                             onClick={() => navigate(`/products/${p.productID}`)}
                           >
                             <Visibility />
                           </IconButton>
-                          {isAdmin && (
-                            <>
-                              <IconButton
-                                color="primary"
-                                onClick={() =>
-                                  navigate(`/products/${p.productID}/edit`)
-                                }
-                              >
-                                <EditIcon />
-                              </IconButton>
-                              <IconButton
-                                color={p.isActive ? "error" : "success"}
-                                onClick={() => handleToggleActive(p)}
-                                size="small"
-                              >
-                                {p.isActive ? <BlockIcon /> : <ActivateIcon />}
-                              </IconButton>
+                                {hasUpdatePermission && (
+                              <>
+                            <IconButton
+                              color="primary"
+                              onClick={() =>
+                                navigate(`/products/${p.productID}/edit`)
+                              }
+                            >
+                              <EditIcon />
+                            </IconButton>
+                            <IconButton
+                              color={p.isActive ? "error" : "success"}
+                              onClick={() => handleToggleActive(p)}
+                              size="small"
+                            >
+                              {p.isActive ? <BlockIcon /> : <ActivateIcon />}
+                                        </IconButton>
                             </>
                           )}
                         </TableCell>
@@ -399,7 +420,7 @@ export default function ProductList() {
                             {product.description}
                           </Typography>
                         )}
-                        <Box sx={{ display: "flex", gap: 1 }}>
+                        <Box sx={{ display: "flex", gap: 1, flexWrap: "wrap" }}>
                           <Button
                             variant="outlined"
                             size="small"
@@ -411,37 +432,37 @@ export default function ProductList() {
                           >
                             View Detail
                           </Button>
-                          {isAdmin && (
-                            <>
-                              <Button
-                                variant="outlined"
-                                size="small"
-                                startIcon={<EditIcon />}
-                                onClick={() =>
-                                  navigate(
-                                    `/products/edit/${product.productID}`,
-                                  )
-                                }
-                                fullWidth
-                              >
-                                Edit
-                              </Button>
-                              <Button
-                                variant="outlined"
-                                color={product.isActive ? "error" : "success"}
-                                size="small"
-                                startIcon={
-                                  product.isActive ? (
-                                    <BlockIcon />
-                                  ) : (
-                                    <ActivateIcon />
-                                  )
-                                }
-                                onClick={() => handleToggleActive(product)}
-                                fullWidth
-                              >
-                                {product.isActive ? "Deactivate" : "Activate"}
-                              </Button>
+                                  {hasAddPermission && (
+                              <>
+                            <Button
+                              variant="outlined"
+                              size="small"
+                              startIcon={<EditIcon />}
+                              onClick={() =>
+                                navigate(
+                                  `/products/edit/${product.productID}`,
+                                )
+                              }
+                              fullWidth
+                            >
+                              Edit
+                            </Button>
+                            <Button
+                              variant="outlined"
+                              color={product.isActive ? "error" : "success"}
+                              size="small"
+                              startIcon={
+                                product.isActive ? (
+                                  <BlockIcon />
+                                ) : (
+                                  <ActivateIcon />
+                                )
+                              }
+                              onClick={() => handleToggleActive(product)}
+                              fullWidth
+                            >
+                              {product.isActive ? "Deactivate" : "Activate"}
+                                          </Button>
                             </>
                           )}
                         </Box>

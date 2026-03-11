@@ -62,6 +62,8 @@ public partial class AppDbContext : DbContext
 
     public virtual DbSet<Role> Roles { get; set; }
 
+    public virtual DbSet<RolePermission> RolePermissions { get; set; }
+
     public virtual DbSet<SalesDelivery> SalesDeliveries { get; set; }
 
     public virtual DbSet<SalesDeliveryDetail> SalesDeliveryDetails { get; set; }
@@ -378,6 +380,16 @@ public partial class AppDbContext : DbContext
             entity.Property(e => e.CreatedAt).HasDefaultValueSql("(sysdatetime())", "DF_Role_CreatedAt");
             entity.Property(e => e.UpdatedAt).HasDefaultValueSql("(sysdatetime())", "DF_Role_UpdatedAt");
             entity.Property(e => e.isActive).HasDefaultValue(true, "DF_Role_isActive");
+        });
+
+        modelBuilder.Entity<RolePermission>(entity =>
+        {
+            entity.Property(e => e.UpdatedAt).HasDefaultValueSql("(sysdatetime())", "DF_RolePermission_UpdatedAt");
+            entity.Property(e => e.View).HasDefaultValue(true, "DF_RolePermission_View");
+
+            entity.HasOne(d => d.Role).WithMany(p => p.RolePermissions)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("FK_RolePermission_Role");
         });
 
         modelBuilder.Entity<SalesDelivery>(entity =>

@@ -1,6 +1,8 @@
-using Microsoft.AspNetCore.Mvc;
-using Microsoft.AspNetCore.Authorization;
+using JC.Server.Attributes;
 using JC.Server.Modules.Master.Products;
+using JC.Server.Shared.Classes;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
 
 namespace JC.Server.Controllers.Master
 {
@@ -18,6 +20,7 @@ namespace JC.Server.Controllers.Master
 
         // GET: api/master/Product
         [HttpGet]
+        [RequirePermission(AppEnum.Module.MasterData, AppEnum.Permission.View)]
         public async Task<IActionResult> GetAll([FromQuery] bool isMasterPage = false)
         {
             var products = await _service.GetAllAsync(isMasterPage);
@@ -26,6 +29,7 @@ namespace JC.Server.Controllers.Master
 
         // GET: api/master/Product/{id}
         [HttpGet("{id}")]
+        [RequirePermission(AppEnum.Module.MasterData, AppEnum.Permission.View)]
         public async Task<IActionResult> GetById(int id)
         {
             var product = await _service.GetByIdAsync(id);
@@ -35,6 +39,7 @@ namespace JC.Server.Controllers.Master
 
         // POST: api/master/Product
         [HttpPost]
+        [RequirePermission(AppEnum.Module.MasterData, AppEnum.Permission.Add)]
         public async Task<IActionResult> Create([FromBody] CreateProductDto dto)
         {
             var created = await _service.CreateAsync(dto);
@@ -43,6 +48,7 @@ namespace JC.Server.Controllers.Master
 
         // PUT: api/master/Product/{id}
         [HttpPut("{id}")]
+        [RequirePermission(AppEnum.Module.MasterData, AppEnum.Permission.Update)]
         public async Task<IActionResult> Update(int id, [FromBody] UpdateProductDto dto)
         {
             await _service.UpdateAsync(id, dto);
@@ -51,6 +57,7 @@ namespace JC.Server.Controllers.Master
 
         // DELETE: api/master/Product/{id}
         [HttpDelete("{id}")]
+        [RequirePermission(AppEnum.Module.MasterData, AppEnum.Permission.Update)]
         public async Task<IActionResult> Delete(int id)
         {
             await _service.DeleteAsync(id);
@@ -58,6 +65,7 @@ namespace JC.Server.Controllers.Master
         }
 
         [HttpPatch("{id}/status")]
+        [RequirePermission(AppEnum.Module.MasterData, AppEnum.Permission.Update)]
         public async Task<IActionResult> ToggleStatus(int id)
         {
             await _service.ToggleStatusAsync(id);
@@ -65,6 +73,7 @@ namespace JC.Server.Controllers.Master
         }
 
         [HttpGet("list")]
+        [RequirePermission(AppEnum.Module.MasterData, AppEnum.Permission.View)]
         public async Task<IActionResult> GetAllListName()
         {
             var products = await _service.GetAllListNameAsync();

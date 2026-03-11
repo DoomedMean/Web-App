@@ -23,7 +23,7 @@ import {
   reasonAPI,
 } from "../../services/master/api";
 import { salesDeliveredAPI, salesReturnAPI } from "../../services/sales/api";
-
+import { usePermissions } from "../../hooks/usePermissions";
 import type { Location, Reason, ReturnType } from "../../types/master";
 import type {
   SalesDelivered,
@@ -44,6 +44,10 @@ export default function SalesReturnForm({ mode, salesReturn }: Props) {
   const isView = mode === "view";
   const theme = useTheme();
   const isMobile = useMediaQuery(theme.breakpoints.down("sm"));
+
+  const { canAdd, canUpdate } = usePermissions();
+  const hasAddPermission = canAdd("SalesReturn");
+  const hasUpdatePermission = canUpdate("SalesReturn");
 
   const [salesDelivered, setSalesDelivered] = useState<SalesDelivered[]>([]);
   const [locations, setLocations] = useState<Location[]>([]);
@@ -712,31 +716,34 @@ export default function SalesReturnForm({ mode, salesReturn }: Props) {
 
         {isView && (
           <>
-            <Button
-              fullWidth={isMobile}
-              variant="contained"
-              size="large"
-              color="error"
-              disabled={salesReturn?.status === "Void"}
-              onClick={() => {
-                setVoidForm({
-                  reasonID: 0,
-                  description: "",
-                });
-                setVoidConfirmation(true);
-              }}
-            >
-              Void Transaction
-            </Button>
-
-            <Button
-              fullWidth={isMobile}
-              variant="contained"
-              size="large"
-              onClick={() => navigate("/sales-returns/create")}
-            >
-              Create New Sales Return
-            </Button>
+            {hasUpdatePermission && (
+              <Button
+                fullWidth={isMobile}
+                variant="contained"
+                size="large"
+                color="error"
+                disabled={salesReturn?.status === "Void"}
+                onClick={() => {
+                  setVoidForm({
+                    reasonID: 0,
+                    description: "",
+                  });
+                  setVoidConfirmation(true);
+                }}
+              >
+                Void Transaction
+              </Button>
+            )}
+            {hasAddPermission && (
+              <Button
+                fullWidth={isMobile}
+                variant="contained"
+                size="large"
+                onClick={() => navigate("/sales-returns/create")}
+              >
+                Create New Sales Return
+              </Button>
+            )}
           </>
         )}
 

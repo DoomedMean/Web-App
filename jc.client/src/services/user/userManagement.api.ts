@@ -1,7 +1,5 @@
 import api from '../api';
 import type { User } from '../../types/user';
-import type { Role } from '../../types/master/index';
-
 
 // User API
 export const userAPI = {
@@ -33,11 +31,6 @@ export const userAPI = {
   
   search: async (searchTerm: string): Promise<User[]> => {
     const response = await api.get<User[]>(`/api/User/search?term=${searchTerm}`);
-    return response.data;
-  },
-
-  getRoles: async (): Promise<Role[]> => {
-    const response = await api.get<Role[]>('/api/master/Role');
     return response.data;
   },
 

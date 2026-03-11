@@ -1,6 +1,8 @@
 import { useState, useEffect } from "react";
 import type { Reason } from "../../types/master/index";
 import { reasonAPI } from "../../services/master/api";
+import { usePermissions } from "../../hooks/usePermissions";
+
 import {
   Box,
   Container,
@@ -47,6 +49,10 @@ type SortField = "reasonCode" | "reasonName" | "status";
 type SortDirection = "asc" | "desc";
 
 function ReasonMaster() {
+  const { canView, canAdd, canUpdate } = usePermissions();
+  const hasViewPermission = canView("MasterData");
+  const hasAddPermission = canAdd("MasterData");
+  const hasUpdatePermission = canUpdate("MasterData");
   const [reasons, setReasons] = useState<Reason[]>([]);
   const [filteredReasons, setFilteredReasons] = useState<Reason[]>([]);
   const [searchTerm, setSearchTerm] = useState("");
@@ -56,7 +62,8 @@ function ReasonMaster() {
   const [sortField, setSortField] = useState<SortField>("reasonCode");
   const [sortDirection, setSortDirection] = useState<SortDirection>("asc");
   const [loading, setLoading] = useState(false);
-  const [error, setError] = useState("");
+  const [pageError, setPageError] = useState("");
+  const [modalError, setModalError] = useState("");
   const [showModal, setShowModal] = useState(false);
   const [editingReason, setEditingReason] = useState<Reason | null>(null);
   const [formData, setFormData] = useState({
@@ -66,8 +73,18 @@ function ReasonMaster() {
     isActive: true,
   });
 
-  const currentUser = JSON.parse(localStorage.getItem("user") || "{}");
-  const isAdmin = currentUser.roleID === 1;
+  if (!hasViewPermission) {
+    return (
+      <Container maxWidth="lg" sx={{ mt: 4, mb: 4 }}>
+        <Paper sx={{ p: 3 }}>
+          <Alert severity="error">
+            You don't have permission to view. Please contact your
+            administrator.
+          </Alert>
+        </Paper>
+      </Container>
+    );
+  }
 
   useEffect(() => {
     loadReasons();
@@ -117,14 +134,14 @@ function ReasonMaster() {
 
   const loadReasons = async () => {
     setLoading(true);
-    setError("");
+    setPageError("");
     try {
       const data = await reasonAPI.getAll(true);
       setReasons(data);
       setFilteredReasons(data);
     } catch (err) {
       const error = err as { response?: { data?: { message?: string } } };
-      setError(error.response?.data?.message || "Failed to load reasons");
+      setPageError(error.response?.data?.message || "Failed to load reasons");
     } finally {
       setLoading(false);
     }
@@ -138,6 +155,7 @@ function ReasonMaster() {
       description: "",
       isActive: true,
     });
+    setModalError("");
     setShowModal(true);
   };
 
@@ -149,6 +167,7 @@ function ReasonMaster() {
       description: reason.description || "",
       isActive: reason.isActive,
     });
+    setModalError("");
     setShowModal(true);
   };
 
@@ -158,7 +177,7 @@ function ReasonMaster() {
 
     try {
       await reasonAPI.toggleStatus(reason.reasonID);
-      setError("");
+      setPageError("");
       await loadReasons();
     } catch (err) {
       const error = err as {
@@ -167,11 +186,13 @@ function ReasonMaster() {
       if (error.response?.status === 409) {
         const errorMessage =
           error.response?.data?.message || "Reason code already exists";
-        setError(errorMessage);
+        setPageError(errorMessage);
       } else if (error.response?.status === 404) {
-        setError("Reason not found");
+        setPageError("Reason not found");
       } else {
-        setError(error.response?.data?.message || `Failed to ${action} reason`);
+        setPageError(
+          error.response?.data?.message || `Failed to ${action} reason`,
+        );
       }
     }
   };
@@ -188,8 +209,37 @@ function ReasonMaster() {
       }
       setShowModal(false);
       await loadReasons();
-    } catch {
-      setError("Failed to save reason");
+    } catch (error: any) {
+      if (error.isAxiosError) {
+        if (error.response?.status === 400) {
+          const validationErrors = error.response?.data?.errors as
+            | Record<string, string[]>
+            | undefined;
+          if (validationErrors) {
+            const firstError =
+              validationErrors && Object.values(validationErrors).length > 0
+                ? Object.values(validationErrors)[0][0]
+                : "Invalid input data";
+            setModalError(firstError || "Invalid input data");
+          } else {
+            setModalError(error.response?.data?.message || "Bad request");
+          }
+        } else if (error.response?.status === 409) {
+          const errorMessage =
+            error.response?.data?.message || "Reason code already exists";
+          setModalError(errorMessage);
+        } else if (error.response?.status === 404) {
+          setModalError("Reason not found");
+        } else {
+          setModalError(
+            error.response?.data?.message || "Failed to save reason",
+          );
+        }
+      } else {
+        setModalError(
+          "Unexpected error occurred. Please contact IT Administrator.",
+        );
+      }
     }
   };
 
@@ -209,18 +259,20 @@ function ReasonMaster() {
           <Typography variant="h4" component="h1" sx={{ flex: { sm: 1 } }}>
             Reason Master
           </Typography>
-          <Button
-            variant="contained"
-            startIcon={<AddIcon />}
-            onClick={handleCreate}
-            sx={{ width: { xs: "100%", sm: "auto" } }}
-          >
-            Create Reason
-          </Button>
+          {hasAddPermission && (
+            <Button
+              variant="contained"
+              startIcon={<AddIcon />}
+              onClick={handleCreate}
+              sx={{ width: { xs: "100%", sm: "auto" } }}
+            >
+              Create Reason
+            </Button>
+          )}
         </Toolbar>
-        {error && (
+        {pageError && (
           <Alert severity="error" sx={{ mt: 2, mb: 2 }}>
-            {error}
+            {pageError}
           </Alert>
         )}
 
@@ -315,13 +367,18 @@ function ReasonMaster() {
                         Status
                       </TableSortLabel>
                     </TableCell>
-                    {isAdmin && <TableCell align="right">Actions</TableCell>}
+                    {hasUpdatePermission && (
+                      <TableCell align="right">Actions</TableCell>
+                    )}
                   </TableRow>
                 </TableHead>
                 <TableBody>
                   {filteredReasons.length === 0 ? (
                     <TableRow>
-                      <TableCell colSpan={isAdmin ? 5 : 4} align="center">
+                      <TableCell
+                        colSpan={hasUpdatePermission ? 5 : 4}
+                        align="center"
+                      >
                         <Typography color="text.secondary" sx={{ py: 3 }}>
                           No reasons found
                         </Typography>
@@ -348,7 +405,7 @@ function ReasonMaster() {
                             size="small"
                           />
                         </TableCell>
-                        {isAdmin && (
+                        {hasUpdatePermission && (
                           <TableCell align="right">
                             <Tooltip title="Edit Reason">
                               <IconButton
@@ -427,7 +484,7 @@ function ReasonMaster() {
                             {reason.description}
                           </Typography>
                         )}
-                        {isAdmin && (
+                        {hasUpdatePermission && (
                           <Box sx={{ display: "flex", gap: 1 }}>
                             <Button
                               variant="outlined"
@@ -477,6 +534,11 @@ function ReasonMaster() {
         </DialogTitle>
         <form onSubmit={handleSubmit}>
           <DialogContent>
+            {modalError && (
+              <Alert severity="error" sx={{ mt: 2, mb: 2 }}>
+                {modalError}
+              </Alert>
+            )}
             <Stack spacing={3}>
               <TextField
                 label="Code"

@@ -3,6 +3,7 @@ import { useNavigate, useSearchParams } from "react-router-dom";
 import type { SalesReturn, SalesReturnRequest } from "../../types/sales/index";
 import { salesReturnAPI } from "../../services/sales/api";
 import { customerAPI } from "../../services/master/api";
+import { usePermissions } from "../../hooks/usePermissions";
 
 import {
   Box,
@@ -51,6 +52,12 @@ function SalesReturnPage() {
   const navigate = useNavigate();
   const theme = useTheme();
   const isMobile = useMediaQuery(theme.breakpoints.down("md"));
+
+  // Permission checks
+  const { canView, canAdd, canUpdate } = usePermissions();
+  const hasViewPermission = canView("SalesReturn");
+  const hasAddPermission = canAdd("SalesReturn");
+  const hasUpdatePermission = canUpdate("SalesReturn");
 
   const [searchParams, setSearchParams] = useSearchParams();
 
@@ -167,6 +174,19 @@ function SalesReturnPage() {
     }
   };
 
+  // Check view permission before rendering
+  if (!hasViewPermission) {
+    return (
+      <Container maxWidth="lg" sx={{ mt: 4, mb: 4 }}>
+        <Paper sx={{ p: 3 }}>
+          <Alert severity="error">
+            You don't have permission to view. Please contact your administrator.
+          </Alert>
+        </Paper>
+      </Container>
+    );
+  }
+
   return (
     <Container maxWidth="lg" sx={{ mt: 4, mb: 4 }}>
       <Paper sx={{ p: 3 }}>
@@ -187,7 +207,7 @@ function SalesReturnPage() {
             </Typography>
           </Box>
 
-          {!isMobile && (
+          {!isMobile && hasAddPermission && (
             <Button
               variant="contained"
               startIcon={<AddIcon />}
@@ -465,7 +485,7 @@ function SalesReturnPage() {
                               color={getStatusColor(sr.status)}
                             />
                           </TableCell>
-                          <TableCell align="right">
+                          <TableCell align="right" sx={{ whiteSpace: "nowrap" }}>
                             <IconButton
                               color="primary"
                               onClick={() =>
@@ -474,18 +494,20 @@ function SalesReturnPage() {
                             >
                               <Visibility />
                             </IconButton>
-                            <IconButton
-                              color="error"
-                              onClick={() =>
-                                navigate(
-                                  `/sales-returns/${sr.salesReturnID}/edit`,
-                                )
-                              }
-                              disabled={true}
-                              sx={{ display: "none" }}
-                            >
-                              <EditIcon />
-                            </IconButton>
+                            {hasUpdatePermission && (
+                              <IconButton
+                                color="error"
+                                onClick={() =>
+                                  navigate(
+                                    `/sales-returns/${sr.salesReturnID}/edit`,
+                                  )
+                                }
+                                disabled={true}
+                                sx={{ display: "none" }}
+                              >
+                                <EditIcon />
+                              </IconButton>
+                            )}
                           </TableCell>
                         </TableRow>
                       ))
@@ -593,20 +615,22 @@ function SalesReturnPage() {
                             >
                               View Detail
                             </Button>
-                            <Button
-                              disabled={true}
-                              fullWidth
-                              variant="outlined"
-                              startIcon={<DeleteIcon />}
-                              onClick={() =>
-                                navigate(
-                                  `/sales-returns/${sr.salesReturnID}/edit`,
-                                )
-                              }
-                              sx={{ display: "none" }}
-                            >
-                              Edit
-                            </Button>
+                            {hasUpdatePermission && (
+                              <Button
+                                disabled={true}
+                                fullWidth
+                                variant="outlined"
+                                startIcon={<DeleteIcon />}
+                                onClick={() =>
+                                  navigate(
+                                    `/sales-returns/${sr.salesReturnID}/edit`,
+                                  )
+                                }
+                                sx={{ display: "none" }}
+                              >
+                                Edit
+                              </Button>
+                            )}
                           </Stack>
                         </CardContent>
                       </Card>
@@ -618,7 +642,7 @@ function SalesReturnPage() {
           </>
         )}
 
-        {isMobile && (
+        {isMobile && hasAddPermission && (
           <Fab
             color="primary"
             sx={{
