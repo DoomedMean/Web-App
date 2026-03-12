@@ -64,4 +64,7 @@ public partial class Location
 
     [InverseProperty("Location")]
     public virtual ICollection<StockMovement> StockMovements { get; set; } = new List<StockMovement>();
+
+    [InverseProperty("Location")]
+    public virtual ICollection<StockOpname> StockOpnames { get; set; } = new List<StockOpname>();
 }

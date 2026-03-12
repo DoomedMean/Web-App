@@ -127,7 +127,7 @@ namespace JC.Server.Modules.Stock.StockAdjustments
         {
             var existing = await _repo.GetByIdAsync(id);
             if (existing == null)
-                throw new KeyNotFoundException($"Purchase Receipt {id} not found");
+                throw new KeyNotFoundException($"Stock Adjustment {id} not found");
 
             //if (existing.Status == AppEnum.StatusDocument.Void.ToString())
             //    throw new InvalidOperationException($"Purchase Receipt {id} is already voided");

@@ -52,7 +52,7 @@ namespace JC.Server.Modules.Stock.StockAdjustments
                  new SqlParameter("@ReasonID", ReasonID),
                  new SqlParameter("@ReasonCode", ReasonCode),
                  new SqlParameter("@ReasonName", ReasonName),
-                 new SqlParameter("@Description", Description),
+                 new SqlParameter("@Description", (object?)Description ?? DBNull.Value),
                  new SqlParameter("@CreatedBy", CreatedBy),
                  new SqlParameter("@DetailsJSON", DetailsJSON),
                  IdParam,

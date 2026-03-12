@@ -49,7 +49,9 @@ namespace JC.Server.Modules.Stock.StockInformation
             return new PaginationResult<ProductStock>
             {
                 TotalCount = countfinalquery,
-                Items = finalquery
+                Items = finalquery,
+                Page = page,
+                PageSize = pageSize
             };
         }
 

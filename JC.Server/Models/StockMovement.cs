@@ -52,6 +52,9 @@ public partial class StockMovement
     [InverseProperty("Movement")]
     public virtual ICollection<StockAdjustmentDetail> StockAdjustmentDetails { get; set; } = new List<StockAdjustmentDetail>();
 
+    [InverseProperty("Movement")]
+    public virtual ICollection<StockOpnameDetail> StockOpnameDetails { get; set; } = new List<StockOpnameDetail>();
+
     [ForeignKey("TransactionTypeID")]
     [InverseProperty("StockMovements")]
     public virtual TransactionType TransactionType { get; set; } = null!;

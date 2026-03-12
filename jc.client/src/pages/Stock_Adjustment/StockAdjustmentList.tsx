@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import type {
   StockAdjustment,
@@ -161,14 +161,6 @@ function StockAdjustmentList() {
       setLoading(false);
     }
   };
-
-  const filteredStockAdjustments = useMemo(() => {
-    if (!searchTerm) return stockAdjustments;
-
-    return stockAdjustments.filter((sa) =>
-      sa.stockAdjustmentNo?.toLowerCase().includes(searchTerm.toLowerCase()),
-    );
-  }, [stockAdjustments, searchTerm]);
 
   // Check view permission before rendering
   if (!hasViewPermission) {
@@ -390,6 +382,9 @@ function StockAdjustmentList() {
             fullWidth
             placeholder="Search transaction number..."
             value={searchTerm}
+            onKeyDown={(e) => {
+              if (e.key === "Enter") handleSearch();
+            }}
             onChange={(e) => setSearchTerm(e.target.value)}
             sx={{ mb: 3 }}
             slotProps={{
@@ -452,14 +447,14 @@ function StockAdjustmentList() {
                   </TableHead>
 
                   <TableBody>
-                    {filteredStockAdjustments.length === 0 ? (
+                    {stockAdjustments.length === 0 ? (
                       <TableRow>
                         <TableCell colSpan={7} align="center">
                           No stock adjustments found
                         </TableCell>
                       </TableRow>
                     ) : (
-                      filteredStockAdjustments.map((sa) => (
+                      stockAdjustments.map((sa) => (
                         <TableRow key={sa.stockAdjustmentID} hover>
                           <TableCell>{sa.stockAdjustmentNo}</TableCell>
                           <TableCell>{sa.locationName}</TableCell>
@@ -517,7 +512,7 @@ function StockAdjustmentList() {
             {/* MOBILE CARDS */}
             {isMobile && (
               <>
-                {filteredStockAdjustments.length === 0 ? (
+                {stockAdjustments.length === 0 ? (
                   <Typography
                     variant="body2"
                     color="text.secondary"
@@ -530,7 +525,7 @@ function StockAdjustmentList() {
                   </Typography>
                 ) : (
                   <Stack spacing={2} sx={{ mt: 2 }}>
-                    {filteredStockAdjustments.map((sa) => (
+                    {stockAdjustments.map((sa) => (
                       <Card
                         key={sa.stockAdjustmentID}
                         sx={{

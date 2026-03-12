@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import type {
   StockInformation,
@@ -130,16 +130,6 @@ function StockInformationPage() {
     }
   };
 
-  const filteredStockInformations = useMemo(() => {
-    if (!searchTerm) return stockInformations;
-
-    return stockInformations.filter(
-      (si) =>
-        si.productCode?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        si.productName.toLowerCase().includes(searchTerm.toLowerCase()),
-    );
-  }, [stockInformations, searchTerm]);
-
   return (
     <Container maxWidth="lg" sx={{ mt: 4, mb: 4 }}>
       <Paper sx={{ p: 3 }}>
@@ -262,6 +252,9 @@ function StockInformationPage() {
             fullWidth
             placeholder="Search Product Code or Name..."
             value={searchTerm}
+            onKeyDown={(e) => {
+              if (e.key === "Enter") handleSearch();
+            }}
             onChange={(e) => setSearchTerm(e.target.value)}
             sx={{ mb: 3 }}
             slotProps={{
@@ -320,14 +313,14 @@ function StockInformationPage() {
                   </TableHead>
 
                   <TableBody>
-                    {filteredStockInformations.length === 0 ? (
+                    {stockInformations.length === 0 ? (
                       <TableRow>
                         <TableCell colSpan={4} align="center">
                           No stock information found
                         </TableCell>
                       </TableRow>
                     ) : (
-                      filteredStockInformations.map((si) => (
+                      stockInformations.map((si) => (
                         <TableRow key={si.productID} hover>
                           <TableCell>{si.productCode}</TableCell>
                           <TableCell>{si.productName}</TableCell>
@@ -361,7 +354,7 @@ function StockInformationPage() {
             {/* MOBILE CARDS */}
             {isMobile && (
               <>
-                {filteredStockInformations.length === 0 ? (
+                {stockInformations.length === 0 ? (
                   <Typography
                     variant="body2"
                     color="text.secondary"
@@ -374,7 +367,7 @@ function StockInformationPage() {
                   </Typography>
                 ) : (
                   <Stack spacing={2} sx={{ mt: 2 }}>
-                    {filteredStockInformations.map((si) => (
+                    {stockInformations.map((si) => (
                       <Card
                         key={si.productID}
                         sx={{

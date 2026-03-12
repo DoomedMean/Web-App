@@ -77,10 +77,18 @@ import InvoiceCustomer from "./pages/InvoiceCustomer/InvoiceCustomer";
 // Stock Information Pages
 import StockInformationList from "./pages/Stock_Information/StockInformationList";
 
+// Stock Movement Pages
+import StockMovement from "./pages/Stock_Movement/StockMovement";
+
 // Stock Adjustment Pages
 import StockAdjustmentList from "./pages/Stock_Adjustment/StockAdjustmentList";
 import StockAdjustmentCreate from "./pages/Stock_Adjustment/StockAdjustmentCreate";
 import StockAdjustmentDetail from "./pages/Stock_Adjustment/StockAdjustmentDetail";
+
+// Stock Opname Pages
+import StockOpnameList from "./pages/Stock_Opname/StockOpnameList";
+import StockOpnameCreate from "./pages/Stock_Opname/StockOpnameCreate";
+import StockOpnameDetail from "./pages/Stock_Opname/StockOpnameDetail";
 
 // User Management Pages
 import ChangePassword from "./pages/User_Management/ChangePassword";
@@ -225,6 +233,9 @@ function App() {
                 element={<StockInformationList />}
               />
 
+              {/* Stock Movement */}
+              <Route path="/stock-movement" element={<StockMovement />} />
+
               {/* Stock Adjustments */}
               <Route
                 path="/stock-adjustments"
@@ -237,6 +248,17 @@ function App() {
               <Route
                 path="/stock-adjustments/:id"
                 element={<StockAdjustmentDetail />}
+              />
+
+              {/* Stock Opnames */}
+              <Route path="/stock-opnames" element={<StockOpnameList />} />
+              <Route
+                path="/stock-opnames/create"
+                element={<StockOpnameCreate />}
+              />
+              <Route
+                path="/stock-opnames/:id"
+                element={<StockOpnameDetail />}
               />
             </Route>
           </Routes>

@@ -82,6 +82,10 @@ public partial class AppDbContext : DbContext
 
     public virtual DbSet<StockMovement> StockMovements { get; set; }
 
+    public virtual DbSet<StockOpname> StockOpnames { get; set; }
+
+    public virtual DbSet<StockOpnameDetail> StockOpnameDetails { get; set; }
+
     public virtual DbSet<Supplier> Suppliers { get; set; }
 
     public virtual DbSet<TransactionType> TransactionTypes { get; set; }
@@ -191,6 +195,7 @@ public partial class AppDbContext : DbContext
 
         modelBuilder.Entity<Product>(entity =>
         {
+            entity.Property(e => e.ProductID).ValueGeneratedNever();
             entity.Property(e => e.CreatedAt).HasDefaultValueSql("(sysdatetime())", "DF_Product_CreatedAt");
             entity.Property(e => e.UpdatedAt).HasDefaultValueSql("(sysdatetime())", "DF_Product_UpdatedAt");
             entity.Property(e => e.isActive).HasDefaultValue(true, "DF_Product_isActive");
@@ -543,6 +548,29 @@ public partial class AppDbContext : DbContext
             entity.HasOne(d => d.TransactionType).WithMany(p => p.StockMovements)
                 .OnDelete(DeleteBehavior.ClientSetNull)
                 .HasConstraintName("FK_StockMovement_TransactionType");
+        });
+
+        modelBuilder.Entity<StockOpname>(entity =>
+        {
+            entity.Property(e => e.CreatedAt).HasDefaultValueSql("(sysdatetime())", "DF_StockOpname_CreatedAt");
+            entity.Property(e => e.UpdatedAt).HasDefaultValueSql("(sysdatetime())", "DF_StockOpname_UpdatedAt");
+
+            entity.HasOne(d => d.Location).WithMany(p => p.StockOpnames)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("FK_StockOpname_Location");
+        });
+
+        modelBuilder.Entity<StockOpnameDetail>(entity =>
+        {
+            entity.HasOne(d => d.Movement).WithMany(p => p.StockOpnameDetails).HasConstraintName("FK_StockOpnameDetail_StockMovement");
+
+            entity.HasOne(d => d.Product).WithMany(p => p.StockOpnameDetails)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("FK_StockOpnameDetail_Product");
+
+            entity.HasOne(d => d.StockOpname).WithMany(p => p.StockOpnameDetails)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("FK_StockOpnameDetail_StockOpname");
         });
 
         modelBuilder.Entity<Supplier>(entity =>

@@ -29,6 +29,8 @@
             SalesReturn,
             StockAdjustment,
             StockInformation,
+            StockMovement,
+            StockOpname,
             UserManagement,
         }
 

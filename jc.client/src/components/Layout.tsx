@@ -68,7 +68,12 @@ function Layout({ children }: LayoutProps) {
   };
 
   const isStockActive = () => {
-    const stockPaths = ["/stock-information", "/stock-adjustments"];
+    const stockPaths = [
+      "/stock-information",
+      "/stock-adjustments",
+      "/stock-movement",
+      "/stock-opname",
+    ];
     return stockPaths.some((path) => location.pathname === path);
   };
 
@@ -390,11 +395,25 @@ function Layout({ children }: LayoutProps) {
                   Stock Information
                 </Link>
                 <Link
+                  to="/stock-movement"
+                  className="dropdown-item"
+                  onClick={closeMobileMenu}
+                >
+                  Stock Movement
+                </Link>
+                <Link
                   to="/stock-adjustments"
                   className="dropdown-item"
                   onClick={closeMobileMenu}
                 >
                   Stock Adjustments
+                </Link>
+                <Link
+                  to="/stock-opnames"
+                  className="dropdown-item"
+                  onClick={closeMobileMenu}
+                >
+                  Stock Opnames
                 </Link>
               </div>
             )}

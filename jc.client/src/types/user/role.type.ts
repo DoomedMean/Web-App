@@ -48,7 +48,9 @@ export const MODULE_LIST = [
   "SalesDelivery",
   "SalesReturn",
   "StockAdjustment",
+  "StockMovement",
   "StockInformation",
+  "StockOpname",
   "UserManagement",
 ] as const;
 
