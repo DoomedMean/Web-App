@@ -15,7 +15,7 @@ namespace JC.Server.Services
             _configuration = configuration;
         }
 
-        public string GenerateAccessToken(int userId, string userName, int roleId, string roleName, string? refreshTokenId = null, string? ipAddress = null)
+        public string GenerateAccessToken(int userId, string userName, int roleId, string roleName, string? refreshTokenId = null, string? ipAddress = null, string? deviceId = null)
         {
             var jwtSettings = _configuration.GetSection("JwtSettings");
             
@@ -59,7 +59,13 @@ namespace JC.Server.Services
                 claims.Add(new Claim("rtid", refreshTokenId));
             }
 
-            // Add IP address for security tracking
+            // Add device ID for device-based session management
+            if (!string.IsNullOrEmpty(deviceId))
+            {
+                claims.Add(new Claim("device_id", deviceId));
+            }
+
+            // Add IP address for security tracking and logging
             if (!string.IsNullOrEmpty(ipAddress))
             {
                 claims.Add(new Claim("ip", ipAddress));

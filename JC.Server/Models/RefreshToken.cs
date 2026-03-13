@@ -37,6 +37,10 @@ public partial class RefreshToken
     [Unicode(false)]
     public string? CreatedByIp { get; set; }
 
+    [StringLength(255)]
+    [Unicode(false)]
+    public string? DeviceId { get; set; }
+
     [Precision(3)]
     public DateTime? RevokedAt { get; set; }
 

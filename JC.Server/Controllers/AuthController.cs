@@ -21,7 +21,8 @@ namespace JC.Server.Controllers
         public async Task<IActionResult> Login([FromBody] LoginRequestDto dto)
         {
             var ipAddress = HttpContext.Connection.RemoteIpAddress?.ToString();
-            var loginResult = await _authService.LoginAsync(dto, ipAddress);
+            var deviceId = Request.Headers["X-Device-Id"].FirstOrDefault();
+            var loginResult = await _authService.LoginAsync(dto, ipAddress, deviceId);
             if (loginResult == null) return Unauthorized(new { message = "Invalid username or password" });
             if (!loginResult.IsActive) return Forbid();
             
@@ -52,14 +53,15 @@ namespace JC.Server.Controllers
         public async Task<IActionResult> Refresh()
         {
             var refreshToken = Request.Cookies["refreshToken"];
-            
+
             if (string.IsNullOrEmpty(refreshToken))
             {
                 return Unauthorized(new { message = "No refresh token provided" });
             }
-            
+
             var ipAddress = HttpContext.Connection.RemoteIpAddress?.ToString();
-            var result = await _authService.RefreshTokenAsync(refreshToken, ipAddress);
+            var deviceId = Request.Headers["X-Device-Id"].FirstOrDefault();
+            var result = await _authService.RefreshTokenAsync(refreshToken, ipAddress, deviceId);
             
             if (result == null)
             {
@@ -233,8 +235,9 @@ namespace JC.Server.Controllers
                 password: devPassword ?? string.Empty,
                 forceLogin: false
             );
-            
-            var loginResult = await _authService.LoginAsync(loginDto, ipAddress);
+
+            var deviceId = Request.Headers["X-Device-Id"].FirstOrDefault();
+            var loginResult = await _authService.LoginAsync(loginDto, ipAddress, deviceId);
             
             if (loginResult == null) return Unauthorized(new { message = "Dev login failed" });
             if (!loginResult.IsActive) return Forbid();

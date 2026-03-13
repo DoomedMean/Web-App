@@ -28,6 +28,14 @@ namespace JC.Server.Modules.Auths
                 .FirstOrDefaultAsync();
         }
 
+        public async Task<RefreshToken?> GetActiveByUserIdAndDeviceIdAsync(int userId, string deviceId)
+        {
+            return await _context.RefreshTokens
+                .Where(rt => rt.UserID == userId && rt.DeviceId == deviceId && !rt.IsRevoked && rt.ExpiresAt > DateTime.UtcNow)
+                .OrderByDescending(rt => rt.CreatedAt)
+                .FirstOrDefaultAsync();
+        }
+
         public async Task<IEnumerable<RefreshToken>> GetAllByUserIdAsync(int userId)
         {
             return await _context.RefreshTokens

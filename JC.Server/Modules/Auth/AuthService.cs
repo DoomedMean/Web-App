@@ -25,7 +25,7 @@ namespace JC.Server.Modules.Auths
             _configuration = configuration;
         }
 
-        public async Task<LoginResponseDto?> LoginAsync(LoginRequestDto dto, string? ipAddress)
+        public async Task<LoginResponseDto?> LoginAsync(LoginRequestDto dto, string? ipAddress, string? deviceId = null)
         {
             var user = await _repo.GetByNameAsync(dto.userName);
             if (user == null || !VerifyPassword(user.Password, dto.password))
@@ -34,25 +34,37 @@ namespace JC.Server.Modules.Auths
             }
 
             // Check if user has active session on another device
+            // Changed from IP-based to device-based check
             var activeToken = await _refreshTokenRepo.GetActiveByUserIdAsync(user.UserID);
-            
+
             if (activeToken != null && !dto.forceLogin)
             {
-                // User has active session and hasn't confirmed force login
-                return new LoginResponseDto
+                // If the device is the same, allow login without confirmation
+                if (!string.IsNullOrEmpty(deviceId) && activeToken.DeviceId == deviceId)
                 {
-                    UserID = user.UserID,
-                    UserName = user.UserName,
-                    RoleID = user.RoleID,
-                    RoleName = user.Role.RoleName ?? string.Empty,
-                    IsActive = user.isActive,
-                    Token = string.Empty,  // Don't send token yet
-                    RefreshToken = null,
-                    RequiresConfirmation = true,
-                    WarningMessage = "You're already logged in on another device. Logging in here will log you out on other device. Continue?",
-                    LastActiveSessionAt = activeToken.CreatedAt,
-                    LastActiveSessionIp = activeToken.CreatedByIp
-                };
+                    // Same device, revoke old token and continue login
+                    await _refreshTokenRepo.RevokeAllActiveTokensForUserAsync(
+                        user.UserID, ipAddress, null, "SAME_DEVICE_LOGIN"
+                    );
+                }
+                else
+                {
+                    // Different device - requires confirmation
+                    return new LoginResponseDto
+                    {
+                        UserID = user.UserID,
+                        UserName = user.UserName,
+                        RoleID = user.RoleID,
+                        RoleName = user.Role.RoleName ?? string.Empty,
+                        IsActive = user.isActive,
+                        Token = string.Empty,  // Don't send token yet
+                        RefreshToken = null,
+                        RequiresConfirmation = true,
+                        WarningMessage = "You're already logged in on another device. Logging in here will log you out on other device. Continue?",
+                        LastActiveSessionAt = activeToken.CreatedAt,
+                        LastActiveSessionIp = activeToken.CreatedByIp
+                    };
+                }
             }
 
             // Generate refresh token first
@@ -70,6 +82,7 @@ namespace JC.Server.Modules.Auths
                 ExpiresAt = DateTime.UtcNow.AddDays(refreshTokenExpirationDays),
                 CreatedAt = DateTime.UtcNow,
                 CreatedByIp = ipAddress,
+                DeviceId = deviceId,
                 IsRevoked = false
             };
 
@@ -89,7 +102,8 @@ namespace JC.Server.Modules.Auths
                 user.RoleID,
                 user.Role?.RoleName ?? "User",
                 refreshToken.Token, // Pass refresh token string as ID
-                ipAddress // Pass IP address for tracking
+                ipAddress, // Pass IP address for tracking
+                deviceId // Pass device ID for device-based session
             );
 
             return new LoginResponseDto
@@ -106,7 +120,7 @@ namespace JC.Server.Modules.Auths
             };
         }
 
-        public async Task<LoginResponseDto?> RefreshTokenAsync(string refreshToken, string? ipAddress)
+        public async Task<LoginResponseDto?> RefreshTokenAsync(string refreshToken, string? ipAddress, string? deviceId = null)
         {
             // Get refresh token from database
             var token = await _refreshTokenRepo.GetByTokenAsync(refreshToken);
@@ -139,6 +153,7 @@ namespace JC.Server.Modules.Auths
                 ExpiresAt = DateTime.UtcNow.AddDays(refreshTokenExpirationDays),
                 CreatedAt = DateTime.UtcNow,
                 CreatedByIp = ipAddress,
+                DeviceId = deviceId ?? token.DeviceId, // Use existing deviceId if not provided
                 IsRevoked = false
             };
 
@@ -160,7 +175,8 @@ namespace JC.Server.Modules.Auths
                 user.RoleID,
                 user.Role?.RoleName ?? "User",
                 newRefreshToken.Token, // Link access token to new refresh token
-                ipAddress // Pass IP address for tracking
+                ipAddress, // Pass IP address for tracking
+                newRefreshToken.DeviceId // Pass device ID
             );
 
             return new LoginResponseDto

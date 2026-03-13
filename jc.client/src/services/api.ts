@@ -9,6 +9,7 @@ import {
   showSessionExpiredNotification, 
   showSessionTerminatedNotification 
 } from '../utils/notifications';
+import { getDeviceFingerprint } from '../utils/deviceFingerprint';
 
 
 // Extend AxiosRequestConfig to include custom properties
@@ -46,6 +47,9 @@ const onTokenRefreshed = (token: string) => {
 };
 
 api.interceptors.request.use((config) => {
+  // Add device fingerprint to all requests
+  const deviceId = getDeviceFingerprint();
+  config.headers['X-Device-Id'] = deviceId;
   return config;
 });
 

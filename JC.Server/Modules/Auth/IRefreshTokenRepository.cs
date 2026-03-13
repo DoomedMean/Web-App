@@ -6,6 +6,7 @@ namespace JC.Server.Modules.Auths
     {
         Task<RefreshToken?> GetByTokenAsync(string token);
         Task<RefreshToken?> GetActiveByUserIdAsync(int userId);
+        Task<RefreshToken?> GetActiveByUserIdAndDeviceIdAsync(int userId, string deviceId);
         Task<IEnumerable<RefreshToken>> GetAllByUserIdAsync(int userId);
         Task AddAsync(RefreshToken refreshToken);
         Task UpdateAsync(RefreshToken refreshToken);
