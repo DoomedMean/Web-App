@@ -28,7 +28,6 @@ namespace JC.Server.Modules.Stock.StockInformation
             var query = _context.ProductStocks.AsNoTracking()
                                     .Include(a => a.Location)
                                     .Include(a => a.Product)
-                                    .Include(a => a.Product)
                                         .ThenInclude(a => a.BaseUom)
                                     .Where(q => q.LocationID == locationID)
                                     .AsQueryable();

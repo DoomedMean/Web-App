@@ -44,6 +44,7 @@ function Layout({ children }: LayoutProps) {
       "/purchase-order-types",
       "/uoms",
       "/return-types",
+      "/bins",
     ];
     return masterPaths.some((path) => location.pathname === path);
   };
@@ -72,7 +73,8 @@ function Layout({ children }: LayoutProps) {
       "/stock-information",
       "/stock-adjustments",
       "/stock-movement",
-      "/stock-opname",
+      "/stock-opnames",
+      "/stock-placement",
     ];
     return stockPaths.some((path) => location.pathname === path);
   };
@@ -157,6 +159,14 @@ function Layout({ children }: LayoutProps) {
                 >
                   Products
                 </Link>
+                <Link
+                  to="/bins"
+                  className="dropdown-item"
+                  onClick={closeMobileMenu}
+                >
+                  Bins
+                </Link>
+                <div className="dropdown-divider"></div>
                 <Link
                   to="/suppliers"
                   className="dropdown-item"
@@ -400,6 +410,13 @@ function Layout({ children }: LayoutProps) {
                   onClick={closeMobileMenu}
                 >
                   Stock Movement
+                </Link>
+                <Link
+                  to="/stock-placement"
+                  className="dropdown-item"
+                  onClick={closeMobileMenu}
+                >
+                  Stock Placement
                 </Link>
                 <Link
                   to="/stock-adjustments"

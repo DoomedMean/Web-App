@@ -42,6 +42,9 @@ public partial class Location
     public string UpdatedBy { get; set; } = null!;
 
     [InverseProperty("Location")]
+    public virtual ICollection<Bin> Bins { get; set; } = new List<Bin>();
+
+    [InverseProperty("Location")]
     public virtual ICollection<InvoiceCustomer> InvoiceCustomers { get; set; } = new List<InvoiceCustomer>();
 
     [InverseProperty("Location")]
@@ -67,4 +70,7 @@ public partial class Location
 
     [InverseProperty("Location")]
     public virtual ICollection<StockOpname> StockOpnames { get; set; } = new List<StockOpname>();
+
+    [InverseProperty("Location")]
+    public virtual ICollection<StockPlacement> StockPlacements { get; set; } = new List<StockPlacement>();
 }

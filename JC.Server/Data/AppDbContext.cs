@@ -18,6 +18,8 @@ public partial class AppDbContext : DbContext
 
     public virtual DbSet<Audit> Audits { get; set; }
 
+    public virtual DbSet<Bin> Bins { get; set; }
+
     public virtual DbSet<Category> Categories { get; set; }
 
     public virtual DbSet<Customer> Customers { get; set; }
@@ -86,6 +88,8 @@ public partial class AppDbContext : DbContext
 
     public virtual DbSet<StockOpnameDetail> StockOpnameDetails { get; set; }
 
+    public virtual DbSet<StockPlacement> StockPlacements { get; set; }
+
     public virtual DbSet<Supplier> Suppliers { get; set; }
 
     public virtual DbSet<TransactionType> TransactionTypes { get; set; }
@@ -103,6 +107,16 @@ public partial class AppDbContext : DbContext
             entity.HasKey(e => e.AuditID).HasName("PK__Audit__A17F23B800C88997");
 
             entity.Property(e => e.AttemptDate).HasDefaultValueSql("(sysdatetime())");
+        });
+
+        modelBuilder.Entity<Bin>(entity =>
+        {
+            entity.Property(e => e.UpdatedAt).HasDefaultValueSql("(sysdatetime())", "DF_Bin_UpdatedAt");
+            entity.Property(e => e.isActive).HasDefaultValue(true, "DF_Bin_isActive");
+
+            entity.HasOne(d => d.Location).WithMany(p => p.Bins)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("FK_Bin_Location");
         });
 
         modelBuilder.Entity<Category>(entity =>
@@ -571,6 +585,23 @@ public partial class AppDbContext : DbContext
             entity.HasOne(d => d.StockOpname).WithMany(p => p.StockOpnameDetails)
                 .OnDelete(DeleteBehavior.ClientSetNull)
                 .HasConstraintName("FK_StockOpnameDetail_StockOpname");
+        });
+
+        modelBuilder.Entity<StockPlacement>(entity =>
+        {
+            entity.Property(e => e.UpdatedAt).HasDefaultValueSql("(sysdatetime())", "DF_StockPlacement_UpdatedAt");
+
+            entity.HasOne(d => d.Bin).WithMany(p => p.StockPlacements)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("FK_StockPlacement_Bin");
+
+            entity.HasOne(d => d.Location).WithMany(p => p.StockPlacements)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("FK_StockPlacement_Location");
+
+            entity.HasOne(d => d.Product).WithMany(p => p.StockPlacements)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("FK_StockPlacement_Product");
         });
 
         modelBuilder.Entity<Supplier>(entity =>

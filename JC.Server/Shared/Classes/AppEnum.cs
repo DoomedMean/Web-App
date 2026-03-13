@@ -31,6 +31,7 @@
             StockInformation,
             StockMovement,
             StockOpname,
+            StockPlacement,
             UserManagement,
         }
 

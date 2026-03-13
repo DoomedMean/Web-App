@@ -289,10 +289,12 @@ function ReasonMaster() {
             placeholder="Search by code or name..."
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
-            InputProps={{
-              startAdornment: (
-                <SearchIcon sx={{ mr: 1, color: "action.active" }} />
-              ),
+            slotProps={{
+              input: {
+                startAdornment: (
+                  <SearchIcon sx={{ mr: 1, color: "action.active" }} />
+                ),
+              },
             }}
             sx={{ flex: 1 }}
           />
@@ -548,7 +550,11 @@ function ReasonMaster() {
                 }
                 required
                 fullWidth
-                inputProps={{ maxLength: 10 }}
+                slotProps={{
+                  htmlInput: {
+                    maxLength: 10,
+                  },
+                }}
               />
               <TextField
                 label="Name"
@@ -558,7 +564,11 @@ function ReasonMaster() {
                 }
                 required
                 fullWidth
-                inputProps={{ maxLength: 100 }}
+                slotProps={{
+                  htmlInput: {
+                    maxLength: 100,
+                  },
+                }}
               />
               <TextField
                 label="Description"
@@ -569,7 +579,11 @@ function ReasonMaster() {
                 fullWidth
                 multiline
                 rows={3}
-                inputProps={{ maxLength: 255 }}
+                slotProps={{
+                  htmlInput: {
+                    maxLength: 255,
+                  },
+                }}
               />
 
               {/* Show isActive toggle only when creating new reason */}

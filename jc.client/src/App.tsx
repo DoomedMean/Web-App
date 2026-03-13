@@ -31,6 +31,7 @@ import SupplierMaster from "./pages/Master/SupplierMaster";
 import CustomerMaster from "./pages/Master/CustomerMaster";
 import LocationMaster from "./pages/Master/LocationMaster";
 import CategoryMaster from "./pages/Master/CategoryMaster";
+import BinMaster from "./pages/Master/BinMaster";
 
 import ReasonMaster from "./pages/Master/ReasonMaster";
 import TransactionTypeMaster from "./pages/Master/TransactionTypeMaster";
@@ -77,6 +78,9 @@ import InvoiceCustomer from "./pages/InvoiceCustomer/InvoiceCustomer";
 // Stock Information Pages
 import StockInformationList from "./pages/Stock_Information/StockInformationList";
 
+// Stock Placement Pages
+import StockPlacementList from "./pages/Stock_Placement/StockPlacementList";
+
 // Stock Movement Pages
 import StockMovement from "./pages/Stock_Movement/StockMovement";
 
@@ -120,6 +124,7 @@ function App() {
               <Route path="/customers" element={<CustomerMaster />} />
               <Route path="/locations" element={<LocationMaster />} />
               <Route path="/categories" element={<CategoryMaster />} />
+              <Route path="/bins" element={<BinMaster />} />
               <Route path="/reasons" element={<ReasonMaster />} />
               <Route path="/return-types" element={<ReturnTypeMaster />} />
               <Route
@@ -232,6 +237,9 @@ function App() {
                 path="/stock-information"
                 element={<StockInformationList />}
               />
+
+              {/* Stock Placement */}
+              <Route path="/stock-placement" element={<StockPlacementList />} />
 
               {/* Stock Movement */}
               <Route path="/stock-movement" element={<StockMovement />} />
