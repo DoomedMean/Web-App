@@ -22,6 +22,7 @@ import {
   Login as LoginIcon,
   Warning as WarningIcon,
 } from "@mui/icons-material";
+import { isDevelopment } from "../utils/env";
 
 function Login() {
   const [userName, setUserName] = useState("");
@@ -73,7 +74,7 @@ function Login() {
         );
 
         // Trigger custom event for permission refresh
-        window.dispatchEvent(new Event('userLogin'));
+        window.dispatchEvent(new Event("userLogin"));
 
         navigate("/home");
       } else {
@@ -134,7 +135,7 @@ function Login() {
         );
 
         // Trigger custom event for permission refresh
-        window.dispatchEvent(new Event('userLogin'));
+        window.dispatchEvent(new Event("userLogin"));
 
         navigate("/home");
       } else {
@@ -230,7 +231,7 @@ function Login() {
               {loading ? "Logging in..." : "Login"}
             </Button>
 
-            {import.meta.env.DEV && (
+            {isDevelopment() && (
               <Button
                 type="button"
                 fullWidth

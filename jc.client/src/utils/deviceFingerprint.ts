@@ -16,7 +16,7 @@ export const getDeviceFingerprint = (): string => {
   components.push(navigator.userAgent);
   components.push(navigator.language);
   components.push(String(navigator.hardwareConcurrency || 0));
-  components.push(String(navigator.deviceMemory || 0));
+  components.push(String((navigator as any).deviceMemory || 0));
 
   // Screen information
   components.push(String(screen.width));
