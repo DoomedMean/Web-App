@@ -35,5 +35,40 @@ namespace JC.Server.Controllers.Stock
             var result = await _service.GetByPageAsync(request);
             return Ok(result);
         }
+
+        // GET: api/StockPlacement/stock-info
+        [HttpGet("stock-info")]
+        [RequirePermission(AppEnum.Module.StockPlacement, AppEnum.Permission.View)]
+        public async Task<IActionResult> GetStockInfo([FromQuery] int locationID, [FromQuery] int productID, [FromQuery] int? binID = null)
+        {
+            var result = await _service.GetStockInfoAsync(locationID, productID, binID);
+            return Ok(result);
+        }
+
+        // POST: api/StockPlacement
+        [HttpPost]
+        [RequirePermission(AppEnum.Module.StockPlacement, AppEnum.Permission.Add)]
+        public async Task<IActionResult> Create([FromBody] CreateStockPlacementDto dto)
+        {
+            var result = await _service.CreateAsync(dto);
+            if (!result.Success)
+            {
+                return BadRequest(result);
+            }
+            return Ok(result);
+        }
+
+        // PUT: api/StockPlacement
+        [HttpPut]
+        [RequirePermission(AppEnum.Module.StockPlacement, AppEnum.Permission.Update)]
+        public async Task<IActionResult> Update([FromBody] UpdateStockPlacementDto dto)
+        {
+            var result = await _service.UpdateAsync(dto);
+            if (!result.Success)
+            {
+                return BadRequest(result);
+            }
+            return Ok(result);
+        }
     }
 }

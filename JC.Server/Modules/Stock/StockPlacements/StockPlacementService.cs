@@ -44,6 +44,129 @@ namespace JC.Server.Modules.Stock.StockPlacements
             };
         }
 
+        public async Task<StockPlacementCreateResponse> CreateAsync(CreateStockPlacementDto dto)
+        {
+            try
+            {
+                // Validasi input
+                if (dto.BinID <= 0 || dto.LocationID <= 0 || dto.ProductID <= 0)
+                {
+                    return new StockPlacementCreateResponse
+                    {
+                        Success = false,
+                        Message = "BinID, LocationID, dan ProductID harus valid"
+                    };
+                }
+
+                if (dto.QtyBase <= 0)
+                {
+                    return new StockPlacementCreateResponse
+                    {
+                        Success = false,
+                        Message = "Quantity harus lebih besar dari 0"
+                    };
+                }
+
+                var entity = new StockPlacement
+                {
+                    BinID = dto.BinID,
+                    LocationID = dto.LocationID,
+                    ProductID = dto.ProductID,
+                    QtyBase = dto.QtyBase
+                };
+
+                var result = await _repo.CreateAsync(entity);
+
+                return new StockPlacementCreateResponse
+                {
+                    Success = true,
+                    Message = "Stock berhasil ditempatkan di bin",
+                    Data = MapToDto(result)
+                };
+            }
+            catch (Exception ex)
+            {
+                return new StockPlacementCreateResponse
+                {
+                    Success = false,
+                    Message = $"Terjadi kesalahan: {ex.Message}"
+                };
+            }
+        }
+
+        public async Task<StockPlacementCreateResponse> UpdateAsync(UpdateStockPlacementDto dto)
+        {
+            try
+            {
+                // Validasi input
+                if (dto.BinID <= 0 || dto.LocationID <= 0 || dto.ProductID <= 0)
+                {
+                    return new StockPlacementCreateResponse
+                    {
+                        Success = false,
+                        Message = "BinID, LocationID, dan ProductID harus valid"
+                    };
+                }
+
+                if (dto.QtyBase < 0)
+                {
+                    return new StockPlacementCreateResponse
+                    {
+                        Success = false,
+                        Message = "Quantity tidak boleh negatif"
+                    };
+                }
+
+                var entity = new StockPlacement
+                {
+                    BinID = dto.BinID,
+                    LocationID = dto.LocationID,
+                    ProductID = dto.ProductID,
+                    QtyBase = dto.QtyBase
+                };
+
+                var result = await _repo.UpdateAsync(entity);
+
+                return new StockPlacementCreateResponse
+                {
+                    Success = true,
+                    Message = "Stock placement berhasil diupdate",
+                    Data = MapToDto(result)
+                };
+            }
+            catch (Exception ex)
+            {
+                return new StockPlacementCreateResponse
+                {
+                    Success = false,
+                    Message = $"Terjadi kesalahan: {ex.Message}"
+                };
+            }
+        }
+
+        public async Task<StockInfoDto> GetStockInfoAsync(int locationID, int productID, int? binID = null)
+        {
+            var stockInfo = await _repo.GetStockInfoAsync(locationID, productID, binID);
+
+            // Get current bin stock if binID provided
+            var currentBinStock = 0;
+            if (binID.HasValue)
+            {
+                var binPlacement = await _repo.GetAvailableStockAsync(binID.Value, locationID, productID);
+                currentBinStock = binPlacement?.QtyBase ?? 0;
+            }
+
+            return new StockInfoDto
+            {
+                LocationID = locationID,
+                ProductID = productID,
+                TotalStock = stockInfo.TotalStock,
+                StockInBins = stockInfo.StockInBins,
+                Available = stockInfo.Available,
+                CurrentBinStock = currentBinStock
+            };
+        }
+
         private static StockPlacementDto MapToDto(StockPlacement data)
         {
             return new StockPlacementDto

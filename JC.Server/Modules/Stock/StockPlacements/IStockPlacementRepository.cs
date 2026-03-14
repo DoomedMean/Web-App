@@ -11,5 +11,8 @@ namespace JC.Server.Modules.Stock.StockPlacements
             int binID, int locationID
             );
         Task<StockPlacement?> GetAvailableStockAsync(int binID, int locationID, int productID);
+        Task<StockPlacement> CreateAsync(StockPlacement entity);
+        Task<StockPlacement> UpdateAsync(StockPlacement entity);
+        Task<(int TotalStock, int StockInBins, int Available)> GetStockInfoAsync(int locationID, int productID, int? excludeBinID = null);
     }
 }

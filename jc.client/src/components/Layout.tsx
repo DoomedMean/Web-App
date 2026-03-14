@@ -1,6 +1,7 @@
 import { type ReactNode, useState } from "react";
 import { Link, useNavigate, useLocation, Outlet } from "react-router-dom";
 import { authAPI } from "../services/user/api";
+import { isDevelopment } from "../utils/env";
 import "../styles/Layout.css";
 
 interface LayoutProps {
@@ -11,8 +12,10 @@ function Layout({ children }: LayoutProps) {
   const navigate = useNavigate();
   const location = useLocation();
   const [showMasterDropdown, setShowMasterDropdown] = useState(false);
-  const [showPurchaseDropdown, setShowPurchaseDropdown] = useState(false);
-  const [showSalesDropdown, setShowSalesDropdown] = useState(false);
+  // const [showPurchaseDropdown, setShowPurchaseDropdown] = useState(false);
+  // const [showSalesDropdown, setShowSalesDropdown] = useState(false);
+  const [showPurchaseSalesDropdown, setShowPurchaseSalesDropdown] =
+    useState(false);
   const [showInvoiceDropdown, setShowInvoiceDropdown] = useState(false);
   const [showStockDropdown, setShowStockDropdown] = useState(false);
   const [showUserDropdown, setShowUserDropdown] = useState(false);
@@ -49,18 +52,30 @@ function Layout({ children }: LayoutProps) {
     return masterPaths.some((path) => location.pathname === path);
   };
 
-  const isPurchaseActive = () => {
-    const purchasePaths = [
+  // const isPurchaseActive = () => {
+  //   const purchasePaths = [
+  //     "/purchase-orders",
+  //     "/purchase-receipts",
+  //     "/purchase-returns",
+  //   ];
+  //   return purchasePaths.some((path) => location.pathname === path);
+  // };
+
+  // const isSalesActive = () => {
+  //   const salesPaths = ["/sales-orders", "/sales-delivered", "/sales-returns"];
+  //   return salesPaths.some((path) => location.pathname === path);
+  // };
+
+  const isPurchaseSalesActive = () => {
+    const purchaseSalesPaths = [
       "/purchase-orders",
       "/purchase-receipts",
       "/purchase-returns",
+      "/sales-orders",
+      "/sales-delivered",
+      "/sales-returns",
     ];
-    return purchasePaths.some((path) => location.pathname === path);
-  };
-
-  const isSalesActive = () => {
-    const salesPaths = ["/sales-orders", "/sales-delivered", "/sales-returns"];
-    return salesPaths.some((path) => location.pathname === path);
+    return purchaseSalesPaths.some((path) => location.pathname === path);
   };
 
   const isInvoiceActive = () => {
@@ -87,8 +102,9 @@ function Layout({ children }: LayoutProps) {
   const closeMobileMenu = () => {
     setShowMobileMenu(false);
     setShowMasterDropdown(false);
-    setShowPurchaseDropdown(false);
-    setShowSalesDropdown(false);
+    // setShowPurchaseDropdown(false);
+    // setShowSalesDropdown(false);
+    setShowPurchaseSalesDropdown(false);
     setShowInvoiceDropdown(false);
     setShowStockDropdown(false);
     setShowUserDropdown(false);
@@ -235,7 +251,7 @@ function Layout({ children }: LayoutProps) {
             )}
           </div>
 
-          <div
+          {/* <div
             className={`nav-dropdown ${showPurchaseDropdown ? "dropdown-open" : ""}`}
             onMouseEnter={() =>
               !showMobileMenu && setShowPurchaseDropdown(true)
@@ -331,49 +347,125 @@ function Layout({ children }: LayoutProps) {
                 </Link>
               </div>
             )}
-          </div>
+          </div> */}
 
           <div
-            className={`nav-dropdown ${showInvoiceDropdown ? "dropdown-open" : ""}`}
-            onMouseEnter={() => !showMobileMenu && setShowInvoiceDropdown(true)}
+            className={`nav-dropdown ${showPurchaseSalesDropdown ? "dropdown-open" : ""}`}
+            onMouseEnter={() =>
+              !showMobileMenu && setShowPurchaseSalesDropdown(true)
+            }
             onMouseLeave={() =>
-              !showMobileMenu && setShowInvoiceDropdown(false)
+              !showMobileMenu && setShowPurchaseSalesDropdown(false)
             }
           >
             <button
-              className={`nav-link dropdown-toggle ${isInvoiceActive() ? "active" : ""}`}
+              className={`nav-link dropdown-toggle ${isPurchaseSalesActive() ? "active" : ""}`}
               onClick={(e) => {
                 e.stopPropagation();
-                setShowInvoiceDropdown(!showInvoiceDropdown);
+                setShowPurchaseSalesDropdown(!showPurchaseSalesDropdown);
               }}
             >
-              Invoice{" "}
+              Purchase & Sales{" "}
               <span
-                className={`arrow-down ${showInvoiceDropdown ? "rotated" : ""}`}
+                className={`arrow-down ${showPurchaseSalesDropdown ? "rotated" : ""}`}
               ></span>
             </button>
-            {showInvoiceDropdown && (
+            {showPurchaseSalesDropdown && (
               <div
                 className="dropdown-menu"
                 onClick={(e) => e.stopPropagation()}
               >
                 <Link
-                  to="/invoice-supplier"
+                  to="/purchase-orders"
                   className="dropdown-item"
                   onClick={closeMobileMenu}
                 >
-                  Invoice Supplier
+                  Purchase Orders
                 </Link>
                 <Link
-                  to="/invoice-customer"
+                  to="/purchase-receipts"
                   className="dropdown-item"
                   onClick={closeMobileMenu}
                 >
-                  Invoice Customer
+                  Purchase Receipts
+                </Link>
+                <Link
+                  to="/purchase-returns"
+                  className="dropdown-item"
+                  onClick={closeMobileMenu}
+                >
+                  Purchase Returns
+                </Link>
+                <Link
+                  to="/sales-orders"
+                  className="dropdown-item"
+                  onClick={closeMobileMenu}
+                >
+                  Sales Orders
+                </Link>
+                <Link
+                  to="/sales-delivered"
+                  className="dropdown-item"
+                  onClick={closeMobileMenu}
+                >
+                  Sales Delivered
+                </Link>
+                <Link
+                  to="/sales-returns"
+                  className="dropdown-item"
+                  onClick={closeMobileMenu}
+                >
+                  Sales Returns
                 </Link>
               </div>
             )}
           </div>
+
+          {isDevelopment() && (
+            <div
+              className={`nav-dropdown ${showInvoiceDropdown ? "dropdown-open" : ""}`}
+              onMouseEnter={() =>
+                !showMobileMenu && setShowInvoiceDropdown(true)
+              }
+              onMouseLeave={() =>
+                !showMobileMenu && setShowInvoiceDropdown(false)
+              }
+            >
+              <button
+                className={`nav-link dropdown-toggle ${isInvoiceActive() ? "active" : ""}`}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setShowInvoiceDropdown(!showInvoiceDropdown);
+                }}
+              >
+                Invoice{" "}
+                <span
+                  className={`arrow-down ${showInvoiceDropdown ? "rotated" : ""}`}
+                ></span>
+              </button>
+              {showInvoiceDropdown && (
+                <div
+                  className="dropdown-menu"
+                  onClick={(e) => e.stopPropagation()}
+                >
+                  <Link
+                    to="/invoice-supplier"
+                    className="dropdown-item"
+                    onClick={closeMobileMenu}
+                  >
+                    Invoice Supplier
+                  </Link>
+                  <Link
+                    to="/invoice-customer"
+                    className="dropdown-item"
+                    onClick={closeMobileMenu}
+                  >
+                    Invoice Customer
+                  </Link>
+                </div>
+              )}
+            </div>
+          )}
 
           <div
             className={`nav-dropdown ${showStockDropdown ? "dropdown-open" : ""}`}
@@ -411,13 +503,15 @@ function Layout({ children }: LayoutProps) {
                 >
                   Stock Movement
                 </Link>
-                <Link
-                  to="/stock-placement"
-                  className="dropdown-item"
-                  onClick={closeMobileMenu}
-                >
-                  Stock Placement
-                </Link>
+                {isDevelopment() && (
+                  <Link
+                    to="/stock-placement"
+                    className="dropdown-item"
+                    onClick={closeMobileMenu}
+                  >
+                    Stock Placement
+                  </Link>
+                )}
                 <Link
                   to="/stock-adjustments"
                   className="dropdown-item"
@@ -425,13 +519,15 @@ function Layout({ children }: LayoutProps) {
                 >
                   Stock Adjustments
                 </Link>
-                <Link
-                  to="/stock-opnames"
-                  className="dropdown-item"
-                  onClick={closeMobileMenu}
-                >
-                  Stock Opnames
-                </Link>
+                {isDevelopment() && (
+                  <Link
+                    to="/stock-opnames"
+                    className="dropdown-item"
+                    onClick={closeMobileMenu}
+                  >
+                    Stock Opnames
+                  </Link>
+                )}
               </div>
             )}
           </div>
