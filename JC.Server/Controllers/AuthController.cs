@@ -24,8 +24,13 @@ namespace JC.Server.Controllers
             var deviceId = Request.Headers["X-Device-Id"].FirstOrDefault();
             var loginResult = await _authService.LoginAsync(dto, ipAddress, deviceId);
             if (loginResult == null) return Unauthorized(new { message = "Invalid username or password" });
-            if (!loginResult.IsActive) return Forbid();
-            
+            //if (!loginResult.IsActive) return Forbid();
+            if (!loginResult.IsActive)
+            {
+                return StatusCode(StatusCodes.Status403Forbidden, new { message = "Account is inactive. Please contact support." });
+            }
+
+
             // If login requires confirmation, don't set cookies yet
             if (loginResult.RequiresConfirmation)
             {
