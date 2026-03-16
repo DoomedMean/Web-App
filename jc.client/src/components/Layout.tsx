@@ -175,13 +175,13 @@ function Layout({ children }: LayoutProps) {
                 >
                   Products
                 </Link>
-                <Link
+                {/* <Link
                   to="/bins"
                   className="dropdown-item"
                   onClick={closeMobileMenu}
                 >
                   Bins
-                </Link>
+                </Link> */}
                 <div className="dropdown-divider"></div>
                 <Link
                   to="/suppliers"
