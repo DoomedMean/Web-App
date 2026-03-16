@@ -18,9 +18,9 @@ namespace JC.Server.Modules.Users
             _currentUser = currentUser;
         }
 
-        public async Task<IEnumerable<UserDto>> GetAllAsync()
+        public async Task<IEnumerable<UserDto>> GetAllAsync(bool isMasterPage)
         {
-            var users = await _repo.GetAllAsync();
+            var users = await _repo.GetAllAsync(isMasterPage);
             return users.Select(MapToDto);
         }
 

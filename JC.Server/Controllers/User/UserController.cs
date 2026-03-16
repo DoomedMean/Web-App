@@ -18,9 +18,9 @@ namespace JC.Server.Controllers.User
 
         // GET: api/User
         [HttpGet]
-        public async Task<IActionResult> GetAll()
+        public async Task<IActionResult> GetAll(bool isMasterPage)
         {
-            var users = await _service.GetAllAsync();
+            var users = await _service.GetAllAsync(isMasterPage);
             return Ok(users);
         }
 

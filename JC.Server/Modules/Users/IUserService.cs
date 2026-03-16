@@ -2,7 +2,7 @@
 {
     public interface IUserService
     {
-        Task<IEnumerable<UserDto>> GetAllAsync();
+        Task<IEnumerable<UserDto>> GetAllAsync(bool isMasterPage);
         Task<UserDto?> GetByIdAsync(int id);
         Task<UserDto> CreateAsync(CreateUserDto dto);
         Task UpdateAsync(int id, UpdateUserDto dto);
