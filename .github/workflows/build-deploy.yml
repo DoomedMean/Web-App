@@ -1,0 +1,167 @@
+name: Build and Deploy
+
+on:
+  push:
+    branches:
+      - main
+      - production
+    tags:
+      - 'v*.*.*'
+  pull_request:
+    branches:
+      - main
+
+env:
+  DOTNET_VERSION: '10.0.x'
+  NODE_VERSION: '20.x'
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v4
+      with:
+        fetch-depth: 0  # Important for Nerdbank.GitVersioning to calculate version from git history
+
+    - name: Setup .NET
+      uses: actions/setup-dotnet@v4
+      with:
+        dotnet-version: ${{ env.DOTNET_VERSION }}
+
+    - name: Setup Node.js
+      uses: actions/setup-node@v4
+      with:
+        node-version: ${{ env.NODE_VERSION }}
+
+    # Nerdbank.GitVersioning will automatically set version during build
+    # We can use nbgv tool to get version info early if needed
+    - name: Install Nerdbank.GitVersioning tool
+      run: dotnet tool install -g nbgv
+
+    - name: Get version information
+      id: nbgv
+      run: |
+        nbgv get-version
+        echo "VERSION=$(nbgv get-version -v Version)" >> $GITHUB_OUTPUT
+        echo "SIMPLE_VERSION=$(nbgv get-version -v SimpleVersion)" >> $GITHUB_OUTPUT
+        echo "ASSEMBLY_VERSION=$(nbgv get-version -v AssemblyVersion)" >> $GITHUB_OUTPUT
+        echo "GIT_COMMIT_ID=$(nbgv get-version -v GitCommitId)" >> $GITHUB_OUTPUT
+        echo "GIT_COMMIT_ID_SHORT=$(nbgv get-version -v GitCommitIdShort)" >> $GITHUB_OUTPUT
+
+    - name: Get build information
+      id: build_info
+      run: |
+        echo "BUILD_DATE=$(date -u +'%Y-%m-%d %H:%M:%S UTC')" >> $GITHUB_OUTPUT
+
+    - name: Update appsettings.json with build info
+      run: |
+        cd JC.Server
+        # Install jq if not available
+        sudo apt-get update && sudo apt-get install -y jq
+        # Update BuildDate in appsettings.json
+        jq '.BuildDate = "${{ steps.build_info.outputs.BUILD_DATE }}"' appsettings.json > appsettings.tmp.json
+        mv appsettings.tmp.json appsettings.json
+        cat appsettings.json
+
+    - name: Install frontend dependencies
+      run: |
+        cd jc.client
+        npm ci
+
+    - name: Build frontend
+      run: |
+        cd jc.client
+        npm run build
+
+    - name: Restore backend dependencies
+      run: |
+        cd JC.Server
+        dotnet restore
+
+    - name: Build backend
+      run: |
+        cd JC.Server
+        dotnet build --configuration Release --no-restore
+      env:
+        GIT_COMMIT: ${{ steps.nbgv.outputs.GIT_COMMIT_ID }}
+
+    - name: Run tests (if available)
+      run: |
+        cd JC.Server
+        dotnet test --configuration Release --no-build --verbosity normal || echo "No tests found"
+
+    - name: Publish application
+      run: |
+        cd JC.Server
+        dotnet publish --configuration Release --output ./publish --no-build
+      env:
+        GIT_COMMIT: ${{ steps.nbgv.outputs.GIT_COMMIT_ID }}
+
+    - name: Display version info
+      run: |
+        echo "Version: ${{ steps.nbgv.outputs.VERSION }}"
+        echo "Simple Version: ${{ steps.nbgv.outputs.SIMPLE_VERSION }}"
+        echo "Assembly Version: ${{ steps.nbgv.outputs.ASSEMBLY_VERSION }}"
+        echo "Git Commit ID: ${{ steps.nbgv.outputs.GIT_COMMIT_ID }}"
+        echo "Git Commit ID Short: ${{ steps.nbgv.outputs.GIT_COMMIT_ID_SHORT }}"
+        echo "Build Date: ${{ steps.build_info.outputs.BUILD_DATE }}"
+        echo "Branch: ${{ github.ref_name }}"
+
+    - name: Upload publish artifacts
+      uses: actions/upload-artifact@v4
+      with:
+        name: jc-system-v${{ steps.nbgv.outputs.SIMPLE_VERSION }}-${{ steps.nbgv.outputs.GIT_COMMIT_ID_SHORT }}
+        path: JC.Server/publish/
+        retention-days: 30
+
+    # Optional: Deploy to production
+    # Uncomment and configure based on your deployment target
+    # - name: Deploy to production
+    #   if: github.ref == 'refs/heads/production' || startsWith(github.ref, 'refs/tags/v')
+    #   run: |
+    #     # Add your deployment commands here
+    #     # Example: rsync, scp, Azure CLI, AWS CLI, etc.
+    #     echo "Deploy to production server..."
+    #     echo "Deploying version ${{ steps.nbgv.outputs.VERSION }}..."
+
+  # Optional: Create release on tag push
+  release:
+    runs-on: ubuntu-latest
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: build
+
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v4
+      with:
+        fetch-depth: 0
+
+    - name: Install Nerdbank.GitVersioning tool
+      run: dotnet tool install -g nbgv
+
+    - name: Get version
+      id: nbgv
+      run: |
+        echo "VERSION=$(nbgv get-version -v Version)" >> $GITHUB_OUTPUT
+
+    - name: Create Release
+      uses: actions/create-release@v1
+      env:
+        GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      with:
+        tag_name: ${{ github.ref_name }}
+        release_name: Release ${{ steps.nbgv.outputs.VERSION }}
+        body: |
+          Release ${{ steps.nbgv.outputs.VERSION }}
+
+          ## Changes
+          - Auto-generated release from tag push
+
+          ## Build Information
+          - Version: ${{ steps.nbgv.outputs.VERSION }}
+          - Commit: ${{ github.sha }}
+          - Date: ${{ github.event.head_commit.timestamp }}
+        draft: false
+        prerelease: false

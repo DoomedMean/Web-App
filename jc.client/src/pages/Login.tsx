@@ -1,7 +1,9 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import type { FormEvent } from "react";
 import { useNavigate } from "react-router-dom";
 import { authAPI } from "../services/user/api";
+import { versionAPI } from "../services/version.api";
+import type { VersionInfo } from "../services/version.api";
 import axios from "axios";
 import {
   Box,
@@ -35,7 +37,21 @@ function Login() {
     lastActiveAt?: string;
     lastActiveIp?: string;
   } | null>(null);
+  const [versionInfo, setVersionInfo] = useState<VersionInfo | null>(null);
   const navigate = useNavigate();
+
+  useEffect(() => {
+    // Fetch version info on component mount
+    const fetchVersion = async () => {
+      try {
+        const version = await versionAPI.getVersion();
+        setVersionInfo(version);
+      } catch (error) {
+        console.error("Failed to fetch version info:", error);
+      }
+    };
+    fetchVersion();
+  }, []);
 
   const doLogin = async (forceLogin = false) => {
     setError("");
@@ -244,6 +260,37 @@ function Login() {
               </Button>
             )}
           </form>
+
+          {/* Version Info */}
+          {versionInfo && (
+            <Box sx={{ mt: 3, pt: 2, borderTop: 1, borderColor: "divider" }}>
+              <Typography
+                variant="caption"
+                color="text.secondary"
+                sx={{ display: "block", textAlign: "center" }}
+              >
+                Version: {versionInfo.version} (
+                {versionInfo.commitHash.substring(0, 7)})
+              </Typography>
+              {/* <Typography
+                variant="caption"
+                color="text.secondary"
+                sx={{ display: "block", textAlign: "center" }}
+              >
+                Build:{" "}
+                {new Date(versionInfo.buildDate).toLocaleDateString("id-ID")}
+              </Typography> */}
+              {isDevelopment() && (
+                <Typography
+                  variant="caption"
+                  color="warning.main"
+                  sx={{ display: "block", textAlign: "center", mt: 0.5 }}
+                >
+                  Environment: {versionInfo.environment}
+                </Typography>
+              )}
+            </Box>
+          )}
         </Paper>
 
         {/* Multi-Device Warning Dialog */}
