@@ -38,6 +38,8 @@ public partial class AppDbContext : DbContext
 
     public virtual DbSet<Product> Products { get; set; }
 
+    public virtual DbSet<ProductImage> ProductImages { get; set; }
+
     public virtual DbSet<ProductStock> ProductStocks { get; set; }
 
     public virtual DbSet<ProductUoM> ProductUoMs { get; set; }
@@ -221,6 +223,15 @@ public partial class AppDbContext : DbContext
             entity.HasOne(d => d.Category).WithMany(p => p.Products)
                 .OnDelete(DeleteBehavior.ClientSetNull)
                 .HasConstraintName("FK_Product_Category");
+        });
+
+        modelBuilder.Entity<ProductImage>(entity =>
+        {
+            entity.Property(e => e.UpdatedAt).HasDefaultValueSql("(sysdatetime())", "DF_ProductImage_UpdatedAt");
+
+            entity.HasOne(d => d.Product).WithMany(p => p.ProductImages)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("FK_ProductImage_Product");
         });
 
         modelBuilder.Entity<ProductStock>(entity =>

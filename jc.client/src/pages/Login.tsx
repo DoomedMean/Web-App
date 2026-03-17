@@ -159,7 +159,7 @@ function Login() {
       }
     } catch (err: unknown) {
       if (axios.isAxiosError(err)) {
-        setError(err.response?.data?.message || "Dev login failedwww");
+        setError(err.response?.data?.message || "Dev login failed");
       } else {
         setError("An error occurred during dev login");
       }

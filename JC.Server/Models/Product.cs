@@ -60,6 +60,9 @@ public partial class Product
     public virtual ICollection<InvoiceSupplierDetail> InvoiceSupplierDetails { get; set; } = new List<InvoiceSupplierDetail>();
 
     [InverseProperty("Product")]
+    public virtual ICollection<ProductImage> ProductImages { get; set; } = new List<ProductImage>();
+
+    [InverseProperty("Product")]
     public virtual ICollection<ProductUoM> ProductUoMs { get; set; } = new List<ProductUoM>();
 
     [InverseProperty("Product")]

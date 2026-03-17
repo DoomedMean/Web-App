@@ -302,10 +302,10 @@ try
             {
                 if (builder.Environment.IsDevelopment())
                 {
-                    // Option 1: Allow all origins (easiest for development)
+                    // Development: Allow all origins including Next.js
                     policy
                         .SetIsOriginAllowed(origin => true) // Allow any origin in development
-                        .AllowCredentials() // Required for cookies
+                        .AllowCredentials() // Required for cookies (for authenticated endpoints)
                         .AllowAnyHeader()
                         .AllowAnyMethod();
 
@@ -333,6 +333,33 @@ try
                         .AllowAnyHeader()
                         .AllowAnyMethod()
                         .WithExposedHeaders("Content-Disposition");
+                }
+            });
+
+        // Separate CORS policy for public endpoints (no credentials)
+        options.AddPolicy("AllowPublic",
+            policy =>
+            {
+                if (builder.Environment.IsDevelopment())
+                {
+                    // Development: Allow all origins (including Next.js)
+                    policy
+                        .AllowAnyOrigin()  // Allow any origin (no credentials needed for public endpoints)
+                        .AllowAnyHeader()
+                        .AllowAnyMethod();
+                }
+                else
+                {
+                    // Production: Allow ngrok and your production Next.js domain
+                    policy
+                        .SetIsOriginAllowed(origin =>
+                            origin.EndsWith(".ngrok-free.dev") ||
+                            origin.EndsWith(".ngrok.io") ||
+                            origin.EndsWith(".ngrok-free.app") ||
+                            origin.EndsWith(".vercel.app") ||      // Vercel deployment
+                            origin.EndsWith(".netlify.app"))       // Netlify deployment
+                        .AllowAnyHeader()
+                        .AllowAnyMethod();
                 }
             });
     });
@@ -375,10 +402,6 @@ try
 
     Log.Information("Application built successfully");
 
-    // Configure static files for SPA
-    app.UseDefaultFiles();
-    app.UseStaticFiles();
-
     // Configure the HTTP request pipeline.
     Log.Information("Configuring HTTP request pipeline...");
 
@@ -409,6 +432,31 @@ try
 
     app.UseCors("AllowReact");
     Log.Information("CORS policy 'AllowReact' configured");
+
+    // Configure static files AFTER CORS for cross-origin image requests
+    app.UseDefaultFiles();
+
+    if (app.Environment.IsDevelopment())
+    {
+        // Development: Disable caching for static files
+        app.UseStaticFiles(new StaticFileOptions
+        {
+            OnPrepareResponse = ctx =>
+            {
+                // Disable caching in development
+                ctx.Context.Response.Headers.Append("Cache-Control", "no-cache, no-store, must-revalidate");
+                ctx.Context.Response.Headers.Append("Pragma", "no-cache");
+                ctx.Context.Response.Headers.Append("Expires", "0");
+            }
+        });
+        Log.Information("Static files middleware configured (development - no cache)");
+    }
+    else
+    {
+        // Production: Enable caching
+        app.UseStaticFiles();
+        Log.Information("Static files middleware configured (production - with cache)");
+    }
 
     app.UseAuthentication();
     Log.Information("Authentication middleware configured");
@@ -461,18 +509,45 @@ try
 
     // SPA Fallback - serve index.html for all non-API routes
     // This ensures client-side routing works in production
-    app.MapFallback(context =>
+    app.MapFallback(async context =>
     {
+        var path = context.Request.Path.Value ?? "";
+
+        Log.Information("MapFallback triggered for: {Path}", path);
+
         // Don't fallback for API requests
         if (context.Request.Path.StartsWithSegments("/api"))
         {
+            Log.Information("MapFallback: Returning 404 for API path: {Path}", path);
             context.Response.StatusCode = 404;
-            return Task.CompletedTask;
+            return;
         }
 
-        // Serve index.html for all other routes (SPA routing)
+        // Don't fallback for static file paths (images, uploads, assets)
+        if (context.Request.Path.StartsWithSegments("/images") ||
+            context.Request.Path.StartsWithSegments("/uploads") ||
+            context.Request.Path.StartsWithSegments("/assets") ||
+            context.Request.Path.StartsWithSegments("/static"))
+        {
+            Log.Warning("MapFallback: Static file path reached fallback (file not found?): {Path}", path);
+            context.Response.StatusCode = 404;
+            return;
+        }
+
+        // Don't fallback for file extensions (css, js, jpg, png, etc.)
+        var extension = Path.GetExtension(path).ToLowerInvariant();
+        var staticExtensions = new[] { ".jpg", ".jpeg", ".png", ".gif", ".svg", ".ico", ".css", ".js", ".json", ".xml", ".txt", ".pdf", ".woff", ".woff2", ".ttf", ".eot" };
+        if (staticExtensions.Contains(extension))
+        {
+            Log.Warning("MapFallback: File with static extension reached fallback (file not found?): {Path}", path);
+            context.Response.StatusCode = 404;
+            return;
+        }
+
+        // Serve index.html for SPA routes (e.g., /products/1, /dashboard, etc.)
+        Log.Information("MapFallback: Serving index.html for SPA route: {Path}", path);
         context.Response.ContentType = "text/html";
-        return context.Response.SendFileAsync("wwwroot/index.html");
+        await context.Response.SendFileAsync("wwwroot/index.html");
     });
     Log.Information("SPA Fallback route configured");
 

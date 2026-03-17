@@ -9,6 +9,7 @@ export interface Product {
   description?: string;
   isActive: boolean;
   productUoMs: ProductUoM[];
+  productImages?: ProductImage[];
 }
 
 export type ProductUoM = {
@@ -21,6 +22,12 @@ export type ProductUoM = {
   conversionFactor: number;
   purchase_price: number;
   selling_price: number;
+}
+
+export type ProductImage = {
+  imageID: number;
+  imageUrl: string;
+  isPrimary: boolean;
 }
 
 export interface CreateProductUOMDto {

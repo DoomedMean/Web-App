@@ -9,5 +9,6 @@ namespace JC.Server.Modules.Master.Products
         Task ToggleStatusAsync(Product entity);
         Task<decimal> GetCFAsync(int productID, int uomID);
         Task<bool> ExistsByCodeAsync(string productCode, int? excludeProductId = null);
+        Task DeleteProductImageAsync(ProductImage image);
     }
 }

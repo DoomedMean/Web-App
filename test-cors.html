@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Test CORS - Store API</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 800px;
+            margin: 50px auto;
+            padding: 20px;
+        }
+        .test-section {
+            background: #f5f5f5;
+            padding: 20px;
+            margin: 20px 0;
+            border-radius: 5px;
+        }
+        button {
+            background: #007bff;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            cursor: pointer;
+            border-radius: 4px;
+            margin: 5px;
+        }
+        button:hover {
+            background: #0056b3;
+        }
+        .result {
+            background: white;
+            padding: 15px;
+            margin-top: 10px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            max-height: 400px;
+            overflow-y: auto;
+        }
+        .error {
+            color: red;
+        }
+        .success {
+            color: green;
+        }
+    </style>
+</head>
+<body>
+    <h1>🧪 Test CORS - JC.Server Store API</h1>
+    
+    <div class="test-section">
+        <h2>Configuration</h2>
+        <label>API Base URL:</label>
+        <input type="text" id="apiUrl" value="http://localhost:7017" style="width: 300px; padding: 5px;">
+        <p><small>Default: http://localhost:7017 (change if your API runs on different port)</small></p>
+    </div>
+
+    <div class="test-section">
+        <h2>Test 1: CORS Test Endpoint</h2>
+        <button onclick="testCors()">🔍 Test CORS</button>
+        <div id="corsResult" class="result"></div>
+    </div>
+
+    <div class="test-section">
+        <h2>Test 2: Get All Products</h2>
+        <button onclick="testGetProducts()">📦 Get Products</button>
+        <div id="productsResult" class="result"></div>
+    </div>
+
+    <div class="test-section">
+        <h2>Instructions</h2>
+        <ol>
+            <li>Make sure JC.Server is running</li>
+            <li>Open this file in browser from <code>http://localhost:3000</code> (or any Next.js dev server)</li>
+            <li>Click the test buttons above</li>
+            <li>Check results below each button</li>
+        </ol>
+        <p><strong>Expected Results:</strong></p>
+        <ul>
+            <li>✅ Both tests should succeed with green messages</li>
+            <li>❌ If you see CORS errors, check browser console (F12)</li>
+        </ul>
+    </div>
+
+    <script>
+        function getApiUrl() {
+            return document.getElementById('apiUrl').value.trim();
+        }
+
+        async function testCors() {
+            const resultDiv = document.getElementById('corsResult');
+            resultDiv.innerHTML = '<p>⏳ Testing CORS...</p>';
+            
+            try {
+                const response = await fetch(`${getApiUrl()}/api/store/product/test`, {
+                    method: 'GET',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    }
+                });
+
+                if (!response.ok) {
+                    throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+                }
+
+                const data = await response.json();
+                resultDiv.innerHTML = `
+                    <p class="success">✅ CORS is working!</p>
+                    <pre>${JSON.stringify(data, null, 2)}</pre>
+                    <p><strong>Response Headers:</strong></p>
+                    <pre>${[...response.headers].map(([k, v]) => `${k}: ${v}`).join('\n')}</pre>
+                `;
+            } catch (error) {
+                resultDiv.innerHTML = `
+                    <p class="error">❌ CORS Test Failed!</p>
+                    <p><strong>Error:</strong> ${error.message}</p>
+                    <p><strong>Possible causes:</strong></p>
+                    <ul>
+                        <li>JC.Server is not running</li>
+                        <li>CORS policy not configured correctly</li>
+                        <li>Check browser console (F12) for detailed error</li>
+                    </ul>
+                `;
+                console.error('CORS Test Error:', error);
+            }
+        }
+
+        async function testGetProducts() {
+            const resultDiv = document.getElementById('productsResult');
+            resultDiv.innerHTML = '<p>⏳ Fetching products...</p>';
+            
+            try {
+                const response = await fetch(`${getApiUrl()}/api/store/product`, {
+                    method: 'GET',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    }
+                });
+
+                if (!response.ok) {
+                    throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+                }
+
+                const data = await response.json();
+                
+                if (Array.isArray(data) && data.length === 0) {
+                    resultDiv.innerHTML = `
+                        <p class="success">✅ API call successful but no products found</p>
+                        <p>Add some active products in your database to see them here.</p>
+                    `;
+                } else if (Array.isArray(data)) {
+                    resultDiv.innerHTML = `
+                        <p class="success">✅ Successfully fetched ${data.length} products!</p>
+                        <pre>${JSON.stringify(data, null, 2)}</pre>
+                    `;
+                } else {
+                    resultDiv.innerHTML = `
+                        <p class="success">✅ API call successful</p>
+                        <pre>${JSON.stringify(data, null, 2)}</pre>
+                    `;
+                }
+            } catch (error) {
+                resultDiv.innerHTML = `
+                    <p class="error">❌ Get Products Failed!</p>
+                    <p><strong>Error:</strong> ${error.message}</p>
+                    <p><strong>Possible causes:</strong></p>
+                    <ul>
+                        <li>JC.Server is not running</li>
+                        <li>CORS policy not configured correctly</li>
+                        <li>Database connection issue</li>
+                        <li>Check browser console (F12) for detailed error</li>
+                    </ul>
+                `;
+                console.error('Get Products Error:', error);
+            }
+        }
+
+        // Auto-test on page load (optional)
+        window.addEventListener('load', () => {
+            console.log('CORS Test Page Loaded');
+            console.log('Current Origin:', window.location.origin);
+            console.log('Target API:', getApiUrl());
+        });
+    </script>
+</body>
+</html>

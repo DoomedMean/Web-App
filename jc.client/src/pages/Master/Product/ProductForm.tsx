@@ -14,10 +14,24 @@ import {
   DialogContentText,
   DialogActions,
   Container,
+  Box,
+  IconButton,
 } from "@mui/material";
-import { Add, Delete } from "@mui/icons-material";
+import {
+  Add,
+  Delete,
+  Close,
+  CloudUpload,
+  Star,
+  StarBorder,
+} from "@mui/icons-material";
 import { categoryAPI, uomAPI, productAPI } from "../../../services/master/api";
-import type { Category, Product, UoM } from "../../../types/master";
+import type {
+  Category,
+  Product,
+  UoM,
+  ProductImage,
+} from "../../../types/master";
 import { showNotification } from "../../../utils/notifications";
 
 interface ProductUoMForm {
@@ -41,6 +55,18 @@ export default function ProductForm({ mode, product }: Props) {
   const [uoms, setUoms] = useState<UoM[]>([]);
   const [uomList, setUomList] = useState<ProductUoMForm[]>([]);
   const [openSuccessDialog, setOpenSuccessDialog] = useState(false);
+
+  const MAX_FILE_SIZE = 2 * 1024 * 1024; // 2 MB
+
+  const [imageFiles, setImageFiles] = useState<File[]>([]);
+  const [imagePreviewUrls, setImagePreviewUrls] = useState<string[]>([]);
+  const [existingImages, setExistingImages] = useState<ProductImage[]>([]);
+  const [removedImageIDs, setRemovedImageIDs] = useState<number[]>([]);
+  const [primaryImage, setPrimaryImage] = useState<
+    | { type: "existing"; imageID: number }
+    | { type: "new"; index: number }
+    | null
+  >(null);
 
   const [form, setForm] = useState({
     productCode: "",
@@ -74,6 +100,12 @@ export default function ProductForm({ mode, product }: Props) {
         description: product.description || "",
         isActive: product.isActive,
       });
+      setExistingImages(product.productImages || []);
+
+      const primaryImg = product.productImages?.find((img) => img.isPrimary);
+      if (primaryImg) {
+        setPrimaryImage({ type: "existing", imageID: primaryImg.imageID });
+      }
 
       // mapping ProductUoMs from backend
       const mappedUoms: ProductUoMForm[] =
@@ -89,6 +121,69 @@ export default function ProductForm({ mode, product }: Props) {
       setUomList(mappedUoms);
     }
   }, [mode, product]);
+
+  useEffect(() => {
+    const urls = imageFiles.map((f) => URL.createObjectURL(f));
+    setImagePreviewUrls(urls);
+    return () => urls.forEach((url) => URL.revokeObjectURL(url));
+  }, [imageFiles]);
+
+  const handleImageChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const files = Array.from(e.target.files || []);
+    const validFiles: File[] = [];
+    const oversized: string[] = [];
+    files.forEach((file) => {
+      if (file.size > MAX_FILE_SIZE) {
+        oversized.push(file.name);
+      } else {
+        validFiles.push(file);
+      }
+    });
+    if (oversized.length > 0) {
+      showNotification({
+        title: "File Too Large",
+        message: `File berikut melebihi 2 MB: ${oversized.join(", ")}`,
+        type: "error",
+        allowDismiss: true,
+      });
+    }
+    if (validFiles.length > 0) {
+      setImageFiles((prev) => {
+        const newFiles = [...prev, ...validFiles];
+        // Set first uploaded image as primary if no primary is set yet
+        if (!primaryImage && newFiles.length === validFiles.length) {
+          setPrimaryImage({ type: "new", index: 0 });
+        }
+        return newFiles;
+      });
+    }
+    e.target.value = "";
+  };
+
+  const removeNewImage = (index: number) => {
+    setImageFiles((prev) => prev.filter((_, i) => i !== index));
+    // If removed image was primary, clear primary selection
+    if (primaryImage?.type === "new" && primaryImage.index === index) {
+      setPrimaryImage(null);
+    } else if (primaryImage?.type === "new" && primaryImage.index > index) {
+      // Adjust index if primary is after removed image
+      setPrimaryImage({ type: "new", index: primaryImage.index - 1 });
+    }
+  };
+
+  const removeExistingImage = (productImage: ProductImage) => {
+    setExistingImages((prev) =>
+      prev.filter((u) => u.imageID !== productImage.imageID),
+    );
+    setRemovedImageIDs((prev) => [...prev, productImage.imageID]);
+    // If removed image was primary, clear primary selection
+    if (
+      primaryImage?.type === "existing" &&
+      primaryImage.imageID === productImage.imageID
+    ) {
+      setPrimaryImage(null);
+    }
+  };
 
   const addUOM = () =>
     setUomList((p) => [
@@ -153,23 +248,58 @@ export default function ProductForm({ mode, product }: Props) {
       return;
     }
 
+    // Step 1: Prepare data payload (without images)
     const payload = {
       ...form,
       productUoMs: finalUoms,
     };
 
     try {
+      let productId: number;
+
+      // Step 1: Create or Update product data
       if (mode === "create") {
-        await productAPI.create(payload);
+        const createdProduct = await productAPI.create(payload);
+        productId = createdProduct.productID;
       } else {
         if (!product) return;
         await productAPI.update(product.productID, payload);
+        productId = product.productID;
       }
+
+      // Step 2: Upload images ONLY if product creation/update succeeded
+      const hasImageChanges =
+        imageFiles.length > 0 ||
+        removedImageIDs.length > 0 ||
+        primaryImage !== null;
+
+      if (hasImageChanges) {
+        try {
+          await productAPI.uploadImages(
+            productId,
+            imageFiles.length > 0 ? imageFiles : undefined,
+            removedImageIDs.length > 0 ? removedImageIDs : undefined,
+            primaryImage?.type === "existing"
+              ? primaryImage.imageID
+              : undefined,
+            primaryImage?.type === "new" ? primaryImage.index : undefined,
+          );
+        } catch (imageError: any) {
+          console.error("Image upload failed:", imageError);
+          showNotification({
+            title: "Warning",
+            message: `Product saved, but image upload failed: ${imageError.response?.data?.message || imageError.message}`,
+            type: "warning",
+            allowDismiss: true,
+          });
+        }
+      }
+
       setOpenSuccessDialog(true);
     } catch (err: any) {
       showNotification({
         title: "Error",
-        message: `Error ${err.response?.data?.traceId || ""}: ${err.message || "Failed to save product"}`,
+        message: `Error ${err.response?.data?.traceId || ""}: ${err.response?.data?.message || err.message || "Failed to save product"}`,
         type: "error",
         allowDismiss: false,
       });
@@ -266,6 +396,241 @@ export default function ProductForm({ mode, product }: Props) {
               }}
               disabled={isView}
             />
+          </Stack>
+        </Paper>
+
+        {/* IMAGES SECTION */}
+        <Paper variant="outlined" sx={{ p: 3 }}>
+          <Stack spacing={2}>
+            <Typography variant="h6">Product Images</Typography>
+
+            {(existingImages.length > 0 || imageFiles.length > 0) && (
+              <Box sx={{ display: "flex", flexWrap: "wrap", gap: 1.5 }}>
+                {existingImages.map((img) => (
+                  <Box
+                    key={`existing-${img.imageID}`}
+                    sx={{
+                      position: "relative",
+                      width: 120,
+                      height: 120,
+                      border: "1px solid",
+                      borderColor:
+                        primaryImage?.type === "existing" &&
+                        primaryImage.imageID === img.imageID
+                          ? "warning.main"
+                          : "divider",
+                      borderRadius: 1,
+                      overflow: "hidden",
+                      flexShrink: 0,
+                    }}
+                  >
+                    <img
+                      src={img.imageUrl}
+                      alt={`Product image ${img.imageID}`}
+                      style={{
+                        width: "100%",
+                        height: "100%",
+                        objectFit: "cover",
+                      }}
+                    />
+                    {primaryImage?.type === "existing" &&
+                      primaryImage.imageID === img.imageID && (
+                        <Typography
+                          variant="caption"
+                          sx={{
+                            position: "absolute",
+                            bottom: 0,
+                            left: 0,
+                            right: 0,
+                            bgcolor: "rgba(255,165,0,0.75)",
+                            color: "white",
+                            textAlign: "center",
+                            display: "block",
+                          }}
+                        >
+                          Primary
+                        </Typography>
+                      )}
+                    {!isView && (
+                      <>
+                        <IconButton
+                          size="small"
+                          sx={{
+                            position: "absolute",
+                            top: 2,
+                            left: 2,
+                            bgcolor:
+                              primaryImage?.type === "existing" &&
+                              primaryImage.imageID === img.imageID
+                                ? "rgba(255,165,0,0.75)"
+                                : "rgba(0,0,0,0.55)",
+                            color: "white",
+                            p: 0.25,
+                            "&:hover": {
+                              bgcolor:
+                                primaryImage?.type === "existing" &&
+                                primaryImage.imageID === img.imageID
+                                  ? "rgba(255,165,0,0.9)"
+                                  : "rgba(0,0,0,0.75)",
+                            },
+                          }}
+                          onClick={() =>
+                            setPrimaryImage({
+                              type: "existing",
+                              imageID: img.imageID,
+                            })
+                          }
+                          title="Set as Primary"
+                        >
+                          {primaryImage?.type === "existing" &&
+                          primaryImage.imageID === img.imageID ? (
+                            <Star fontSize="small" />
+                          ) : (
+                            <StarBorder fontSize="small" />
+                          )}
+                        </IconButton>
+                        <IconButton
+                          size="small"
+                          sx={{
+                            position: "absolute",
+                            top: 2,
+                            right: 2,
+                            bgcolor: "rgba(0,0,0,0.55)",
+                            color: "white",
+                            p: 0.25,
+                            "&:hover": { bgcolor: "rgba(0,0,0,0.75)" },
+                          }}
+                          onClick={() => removeExistingImage(img)}
+                        >
+                          <Close fontSize="small" />
+                        </IconButton>
+                      </>
+                    )}
+                  </Box>
+                ))}
+
+                {imageFiles.map((file, i) => (
+                  <Box
+                    key={`new-${i}`}
+                    sx={{
+                      position: "relative",
+                      width: 120,
+                      height: 120,
+                      border: "1px solid",
+                      borderColor:
+                        primaryImage?.type === "new" && primaryImage.index === i
+                          ? "warning.main"
+                          : "primary.main",
+                      borderRadius: 1,
+                      overflow: "hidden",
+                      flexShrink: 0,
+                    }}
+                  >
+                    <img
+                      src={imagePreviewUrls[i]}
+                      alt={file.name}
+                      style={{
+                        width: "100%",
+                        height: "100%",
+                        objectFit: "cover",
+                      }}
+                    />
+                    {primaryImage?.type === "new" &&
+                      primaryImage.index === i && (
+                        <Typography
+                          variant="caption"
+                          sx={{
+                            position: "absolute",
+                            bottom: 0,
+                            left: 0,
+                            right: 0,
+                            bgcolor: "rgba(255,165,0,0.75)",
+                            color: "white",
+                            textAlign: "center",
+                            display: "block",
+                          }}
+                        >
+                          Primary
+                        </Typography>
+                      )}
+                    {!isView && (
+                      <>
+                        <IconButton
+                          size="small"
+                          sx={{
+                            position: "absolute",
+                            top: 2,
+                            left: 2,
+                            bgcolor:
+                              primaryImage?.type === "new" &&
+                              primaryImage.index === i
+                                ? "rgba(255,165,0,0.75)"
+                                : "rgba(0,0,0,0.55)",
+                            color: "white",
+                            p: 0.25,
+                            "&:hover": {
+                              bgcolor:
+                                primaryImage?.type === "new" &&
+                                primaryImage.index === i
+                                  ? "rgba(255,165,0,0.9)"
+                                  : "rgba(0,0,0,0.75)",
+                            },
+                          }}
+                          onClick={() =>
+                            setPrimaryImage({ type: "new", index: i })
+                          }
+                          title="Set as Primary"
+                        >
+                          {primaryImage?.type === "new" &&
+                          primaryImage.index === i ? (
+                            <Star fontSize="small" />
+                          ) : (
+                            <StarBorder fontSize="small" />
+                          )}
+                        </IconButton>
+                        <IconButton
+                          size="small"
+                          sx={{
+                            position: "absolute",
+                            top: 2,
+                            right: 2,
+                            bgcolor: "rgba(0,0,0,0.55)",
+                            color: "white",
+                            p: 0.25,
+                            "&:hover": { bgcolor: "rgba(0,0,0,0.75)" },
+                          }}
+                          onClick={() => removeNewImage(i)}
+                        >
+                          <Close fontSize="small" />
+                        </IconButton>
+                      </>
+                    )}
+                  </Box>
+                ))}
+              </Box>
+            )}
+
+            {!isView && (
+              <>
+                <input
+                  type="file"
+                  multiple
+                  accept="image/*"
+                  id="product-image-input"
+                  style={{ display: "none" }}
+                  onChange={handleImageChange}
+                />
+                <label htmlFor="product-image-input">
+                  <Button
+                    component="span"
+                    variant="outlined"
+                    startIcon={<CloudUpload />}
+                  >
+                    Upload Images (max 2 MB per file)
+                  </Button>
+                </label>
+              </>
+            )}
           </Stack>
         </Paper>
 
@@ -401,7 +766,7 @@ export default function ProductForm({ mode, product }: Props) {
           <Button
             variant="contained"
             size="large"
-            onClick={() => navigate(`/products/edit/${product.productID}`)}
+            onClick={() => navigate(`/products/${product.productID}/edit`)}
           >
             Edit Product
           </Button>

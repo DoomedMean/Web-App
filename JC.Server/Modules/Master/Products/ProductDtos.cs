@@ -1,4 +1,5 @@
 using JC.Server.Models;
+using Microsoft.AspNetCore.Http;
 
 namespace JC.Server.Modules.Master.Products
 {
@@ -16,6 +17,7 @@ namespace JC.Server.Modules.Master.Products
         public string? Description { get; set; }
         public bool IsActive { get; set; }
         public List<ProductUomDto> ProductUoMs { get; set; } = new List<ProductUomDto>();
+        public List<ProductImageDto>? ProductImages { get; set; }
     }
 
     public class CreateProductDto
@@ -42,6 +44,14 @@ namespace JC.Server.Modules.Master.Products
         public List<ProductUomDto> ProductUoMs { get; set; } = new List<ProductUomDto>();
     }
 
+    public class ProductImageUploadDto
+    {
+        public List<IFormFile>? ImagesFiles { get; set; }
+        public List<int>? RemovedImageIDs { get; set; }
+        public int? PrimaryImageID { get; set; }
+        public int? PrimaryNewImageIndex { get; set; }
+    }
+
     public class ProductUomDto
     {
         public int UomID { get; set; }
@@ -50,5 +60,22 @@ namespace JC.Server.Modules.Master.Products
         public decimal ConversionFactor { get; set; }
         public decimal purchase_price { get; set; }
         public decimal selling_price { get; set; }
+    }
+
+    public class ProductImageDto
+    {
+        public int ImageID { get; set; }
+        public string ImageUrl { get; set; } = null!;
+        public bool IsPrimary { get; set; }
+    }
+
+    // DTO for public/customer access
+    public class PublicProductDto
+    {
+        public int ProductID { get; set; }
+        public string ProductName { get; set; } = null!;
+        public string? Description { get; set; }
+        public decimal SellingPrice { get; set; }
+        public List<string>? ImageUrl { get; set; }
     }
 }

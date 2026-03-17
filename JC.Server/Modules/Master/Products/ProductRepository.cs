@@ -25,6 +25,7 @@ namespace JC.Server.Modules.Master.Products
                                 .Include(p => p.BaseUom)
                                 .Include(p => p.ProductUoMs.Where(pu => pu.Uom.isActive))
                                     .ThenInclude(p => p.Uom)
+                                .Include(p => p.ProductImages.Where(pi => pi.isPrimary))
                                 .Where(p => p.isActive)
                                 .ToListAsync();
         }
@@ -42,6 +43,7 @@ namespace JC.Server.Modules.Master.Products
                 .Include(p => p.BaseUom)
                 .Include(p => p.ProductUoMs.Where(pu => pu.Uom.isActive))
                 .ThenInclude(pu => pu.Uom)
+                .Include(p => p.ProductImages)
                 .FirstOrDefaultAsync(p => p.ProductID == id);
             return product;
         }
@@ -81,13 +83,19 @@ namespace JC.Server.Modules.Master.Products
         public async Task<bool> ExistsByCodeAsync(string productCode, int? excludeProductId = null)
         {
             var query = _context.Products.Where(p => p.ProductCode.ToLower() == productCode.ToLower());
-            
+
             if (excludeProductId.HasValue)
             {
                 query = query.Where(p => p.ProductID != excludeProductId.Value);
             }
-            
+
             return await query.AnyAsync();
+        }
+
+        public async Task DeleteProductImageAsync(ProductImage image)
+        {
+            _context.ProductImages.Remove(image);
+            await _context.SaveChangesAsync();
         }
     }
 }

@@ -25,6 +25,17 @@ export default defineConfig({
         cookiePathRewrite: {
           '*': '/' // Ensure cookies are valid for root path
         },
+      },
+      // Proxy static files (images, uploads) to backend server
+      '/images': {
+        target: 'http://localhost:5142',
+        changeOrigin: false,
+        secure: false
+      },
+      '/uploads': {
+        target: 'http://localhost:5142',
+        changeOrigin: false,
+        secure: false
       }
     }
   },

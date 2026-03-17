@@ -6,5 +6,8 @@ namespace JC.Server.Modules.Master.Products
     {
         Task<IEnumerable<ProductDto>> GetAllListNameAsync();
         Task ToggleStatusAsync(int id);
+        Task UploadImagesAsync(int productId, ProductImageUploadDto dto);
+        Task<IEnumerable<PublicProductDto>> GetAllPublicAsync();
+        Task<PublicProductDto?> GetPublicByIdAsync(int id);
     }
 }

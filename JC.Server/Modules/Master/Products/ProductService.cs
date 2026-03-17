@@ -1,10 +1,11 @@
-﻿using JC.Server.Models;
+﻿using Azure.Core;
+using JC.Server.Models;
 using JC.Server.Modules.Master.Categories;
 using JC.Server.Modules.Master.UoMs;
+using JC.Server.Modules.Purchase.PurchaseOrders;
 using JC.Server.Services;
-using Microsoft.AspNetCore.Identity;
-using Microsoft.EntityFrameworkCore;
 using System.ComponentModel.DataAnnotations;
+using static JC.Server.Shared.DTOs.Pagination;
 
 namespace JC.Server.Modules.Master.Products
 {
@@ -26,6 +27,8 @@ namespace JC.Server.Modules.Master.Products
             _uomRepo = uomRepo;
             _currentUser = currentUser;
         }
+
+        #region Admin
 
         public async Task<IEnumerable<ProductDto>> GetAllAsync(bool isMasterPage = false)
         {
@@ -192,11 +195,136 @@ namespace JC.Server.Modules.Master.Products
             await _repo.UpdateAsync(product);
         }
 
+        public async Task UploadImagesAsync(int productId, ProductImageUploadDto dto)
+        {
+            var product = await _repo.GetByIdAsync(productId);
+            if (product == null)
+                throw new KeyNotFoundException("Product not found");
+
+            var now = DateTime.Now;
+            var currentUserName = _currentUser.GetCurrentUserName();
+
+            // ================================
+            // Remove Images
+            // ================================
+            if (dto.RemovedImageIDs != null && dto.RemovedImageIDs.Any())
+            {
+                var imagesToRemove = product.ProductImages
+                    .Where(img => dto.RemovedImageIDs.Contains(img.ProductImageID))
+                    .ToList();
+
+                foreach (var img in imagesToRemove)
+                {
+                    // Delete physical file
+                    var physicalPath = Path.Combine("wwwroot", img.ImageUrl.TrimStart('/'));
+                    if (File.Exists(physicalPath))
+                    {
+                        File.Delete(physicalPath);
+                    }
+
+                    // Remove from collection
+                    product.ProductImages.Remove(img);
+
+                    // Delete from database via repository
+                    await _repo.DeleteProductImageAsync(img);
+                }
+            }
+
+            // ================================
+            // Upload New Images
+            // ================================
+            var newImagesList = new List<ProductImage>();
+
+            if (dto.ImagesFiles != null && dto.ImagesFiles.Any())
+            {
+                var uploadPath = Path.Combine("wwwroot", "images", "products");
+
+                if (!Directory.Exists(uploadPath))
+                    Directory.CreateDirectory(uploadPath);
+
+                var imageIndex = 0;
+
+                foreach (var file in dto.ImagesFiles)
+                {
+                    if (file.Length == 0) continue;
+
+                    var fileName = $"{Guid.NewGuid()}{Path.GetExtension(file.FileName)}";
+                    var filePath = Path.Combine(uploadPath, fileName);
+
+                    using (var stream = new FileStream(filePath, FileMode.Create))
+                    {
+                        await file.CopyToAsync(stream);
+                    }
+
+                    var newImage = new ProductImage
+                    {
+                        ImageUrl = $"/images/products/{fileName}",
+                        isPrimary = false, // will be set later
+                        UpdatedAt = now,
+                        UpdatedBy = currentUserName
+                    };
+
+                    newImagesList.Add(newImage);
+                    product.ProductImages.Add(newImage);
+                    imageIndex++;
+                }
+            }
+
+            // ================================
+            // Set Primary Image
+            // ================================
+
+            // Reset all to non-primary first
+            foreach (var img in product.ProductImages)
+            {
+                img.isPrimary = false;
+            }
+
+            // Set primary based on PrimaryImageID (existing) or PrimaryNewImageIndex (new)
+            if (dto.PrimaryImageID.HasValue)
+            {
+                var primaryImage = product.ProductImages
+                    .FirstOrDefault(img => img.ProductImageID == dto.PrimaryImageID.Value);
+                if (primaryImage != null)
+                {
+                    primaryImage.isPrimary = true;
+                }
+            }
+            else if (dto.PrimaryNewImageIndex.HasValue && newImagesList.Any())
+            {
+                var primaryIndex = dto.PrimaryNewImageIndex.Value;
+                if (primaryIndex >= 0 && primaryIndex < newImagesList.Count)
+                {
+                    newImagesList[primaryIndex].isPrimary = true;
+                }
+            }
+            else if (product.ProductImages.Any())
+            {
+                // Fallback: set first image as primary if none specified
+                product.ProductImages.First().isPrimary = true;
+            }
+
+            await _repo.UpdateAsync(product);
+        }
+
         public async Task DeleteAsync(int id)
         {
             var product = await _repo.GetByIdAsync(id);
             if (product == null) 
                 throw new KeyNotFoundException("Product not found");
+
+            // Delete all product images from filesystem
+            if (product.ProductImages != null && product.ProductImages.Any())
+            {
+                foreach (var img in product.ProductImages.ToList())
+                {
+                    var physicalPath = Path.Combine("wwwroot", img.ImageUrl.TrimStart('/'));
+                    if (File.Exists(physicalPath))
+                    {
+                        File.Delete(physicalPath);
+                    }
+                }
+            }
 
             await _repo.DeleteAsync(product);
         }
@@ -235,8 +363,82 @@ namespace JC.Server.Modules.Master.Products
                     ConversionFactor = x.ConversionFactor,
                     purchase_price = x.purchase_price,
                     selling_price = x.selling_price
-                }).ToList() ?? new List<ProductUomDto>()
+                }).ToList() ?? new List<ProductUomDto>(),
+                ProductImages = p.ProductImages?.Select(x => new ProductImageDto
+                {
+                    ImageID = x.ProductImageID,
+                    // Normalize URL to lowercase for consistency
+                    ImageUrl = x.ImageUrl.Replace("/Images/", "/images/"),
+                    IsPrimary = x.isPrimary
+                }).ToList() ?? new List<ProductImageDto>()
             };
         }
+
+        #endregion
+
+        #region Public
+
+        public async Task<IEnumerable<PublicProductDto>> GetAllPublicAsync()
+        {
+            var products = await _repo.GetAllAsync(isMasterPage: false);
+            return products
+                .Where(p => p.isActive) // Only active products
+                .Select(p => new PublicProductDto
+                {
+                    ProductID = p.ProductID,
+                    ProductName = p.ProductName,
+                    Description = p.Description,
+                    SellingPrice = p.ProductUoMs
+                        .Where(u => u.UomID == p.BaseUomID)
+                        .Select(u => u.selling_price)
+                        .FirstOrDefault(),
+                    ImageUrl = p.ProductImages
+                        .Select(img => img.ImageUrl.Replace("/Images/", "/images/"))
+                        .ToList()
+                })
+                .ToList();
+        }
+
+        public async Task<PublicProductDto?> GetPublicByIdAsync(int id)
+        {
+            var product = await _repo.GetByIdAsync(id);
+            if (product == null || !product.isActive) return null;
+
+            return new PublicProductDto
+            {
+                ProductID = product.ProductID,
+                ProductName = product.ProductName,
+                Description = product.Description,
+                SellingPrice = product.ProductUoMs
+                    .Where(u => u.UomID == product.BaseUomID)
+                    .Select(u => u.selling_price)
+                    .FirstOrDefault(),
+                ImageUrl = product.ProductImages
+                    .OrderByDescending(img => img.isPrimary)
+                    .Select(img => img.ImageUrl.Replace("/Images/", "/images/"))
+                    .ToList()
+            };
+        }
+
+        //public async Task<PublicProductDto> GetByPageAsync(string? search, string? category)
+        //{
+        //    var purchaseOrders = await _repo.GetByPageAsync(
+        //        request.Page, request.PageSize, request.SearchTerm,
+        //        request.POTypeID, request.SupplierID, request.Status,
+        //        request.OrderDateFrom, request.OrderDateTo);
+
+        //    var product = await _repo.
+
+        //    var product
+        //    return new PaginationResult<PurchaseOrderDto>
+        //    {
+        //        Items = purchaseOrders.Items.Select(MapToDto).ToList(),
+        //        TotalCount = purchaseOrders.TotalCount,
+        //        Page = purchaseOrders.Page,
+        //        PageSize = purchaseOrders.PageSize
+        //    };
+        //}
+
+        #endregion
     }
 }
