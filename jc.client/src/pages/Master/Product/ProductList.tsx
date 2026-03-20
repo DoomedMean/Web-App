@@ -25,6 +25,10 @@ import {
   TableContainer,
   Card,
   CardContent,
+  Dialog,
+  DialogTitle,
+  DialogContent,
+  DialogActions,
 } from "@mui/material";
 import {
   Add,
@@ -33,11 +37,17 @@ import {
   Search as SearchIcon,
   Block as BlockIcon,
   CheckCircle as ActivateIcon,
+  Download as DownloadIcon,
+  Upload as UploadIcon,
+  Close as CloseIcon,
 } from "@mui/icons-material";
 import { useNavigate } from "react-router-dom";
 import { productAPI } from "../../../services/master/api";
+import { excelAPI } from "../../../services/shared.api";
 import type { Product } from "../../../types/master";
 import { usePermissions } from "../../../hooks/usePermissions";
+import { showNotification } from "../../../utils/notifications";
+import { downloadFile } from "../../../utils/Excel";
 
 type SortField =
   | "productName"
@@ -51,9 +61,9 @@ export default function ProductList() {
 
   // Permission checks
   const { canView, canAdd, canUpdate } = usePermissions();
-    const hasViewPermission = canView("MasterData");
-    const hasAddPermission = canAdd("MasterData");
-    const hasUpdatePermission = canUpdate("MasterData");
+  const hasViewPermission = canView("MasterData");
+  const hasAddPermission = canAdd("MasterData");
+  const hasUpdatePermission = canUpdate("MasterData");
 
   const [products, setProducts] = useState<Product[]>([]);
   const [search, setSearch] = useState("");
@@ -65,6 +75,24 @@ export default function ProductList() {
   const [filteredProducts, setFilteredProducts] = useState<Product[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+  const [showBulkUploadDialog, setShowBulkUploadDialog] = useState(false);
+  const [selectedFile, setSelectedFile] = useState<File | null>(null);
+  const [uploadError, setUploadError] = useState("");
+  const [uploading, setUploading] = useState(false);
+
+  // Check view permission before rendering
+  if (!hasViewPermission) {
+    return (
+      <Container maxWidth="lg" sx={{ py: 4 }}>
+        <Paper sx={{ p: 3 }}>
+          <Alert severity="error">
+            You don't have permission to view products. Please contact your
+            administrator.
+          </Alert>
+        </Paper>
+      </Container>
+    );
+  }
 
   useEffect(() => {
     loadProducts();
@@ -162,18 +190,84 @@ export default function ProductList() {
     }
   };
 
-  // Check view permission before rendering
-  if (!hasViewPermission) {
-    return (
-      <Container maxWidth="lg" sx={{ py: 4 }}>
-        <Paper sx={{ p: 3 }}>
-          <Alert severity="error">
-            You don't have permission to view products. Please contact your administrator.
-          </Alert>
-        </Paper>
-      </Container>
-    );
-  }
+  const handleBulkUpload = () => {
+    setShowBulkUploadDialog(true);
+    setSelectedFile(null);
+    setUploadError("");
+  };
+
+  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file) {
+      const allowedExtensions = [".xlsx", ".xls"];
+      const extension = file.name
+        .substring(file.name.lastIndexOf("."))
+        .toLowerCase();
+
+      if (!allowedExtensions.includes(extension)) {
+        setUploadError("Only Excel files (.xlsx, .xls) are allowed");
+        setSelectedFile(null);
+        return;
+      }
+
+      setSelectedFile(file);
+      setUploadError("");
+    }
+  };
+
+  const handleBulkUploadSubmit = async () => {
+    if (!selectedFile) {
+      setUploadError("Please select a file");
+      return;
+    }
+
+    setUploading(true);
+    setUploadError("");
+    try {
+      const result = await productAPI.bulkUpdate(selectedFile);
+      showNotification({
+        title: "Success",
+        message: result.message || "Bulk update completed successfully",
+        type: "success",
+        allowDismiss: true,
+      });
+      setShowBulkUploadDialog(false);
+      setSelectedFile(null);
+      await loadProducts();
+    } catch (error: any) {
+      if (error.isAxiosError) {
+        if (error.response?.status === 400) {
+          setUploadError(
+            error.response?.data?.message || "Invalid file format",
+          );
+        } else {
+          setUploadError(
+            error.response?.data?.message || "Failed to upload file",
+          );
+        }
+      } else {
+        setUploadError(
+          "Unexpected error occurred. Please contact IT Administrator.",
+        );
+      }
+    } finally {
+      setUploading(false);
+    }
+  };
+
+  const downloadTemplate = async () => {
+    try {
+      const response = await excelAPI.getTemplate();
+      downloadFile(response);
+    } catch (err: any) {
+      showNotification({
+        title: "Template Error",
+        message: `Error ${err.response?.data?.traceId || ""}: ${err.response?.data?.message || "Failed to download template"}`,
+        type: "error",
+        allowDismiss: false,
+      });
+    }
+  };
 
   return (
     <Container maxWidth="lg" sx={{ py: 4 }}>
@@ -191,6 +285,26 @@ export default function ProductList() {
           <Typography variant="h4" component="h1" sx={{ flex: { sm: 1 } }}>
             Product Master
           </Typography>
+          {hasUpdatePermission && (
+            <>
+              <Button
+                variant="outlined"
+                startIcon={<DownloadIcon />}
+                onClick={downloadTemplate}
+                sx={{ width: { xs: "100%", sm: "auto" } }}
+              >
+                Download Template
+              </Button>
+              <Button
+                variant="outlined"
+                startIcon={<UploadIcon />}
+                onClick={handleBulkUpload}
+                sx={{ width: { xs: "100%", sm: "auto" } }}
+              >
+                Bulk Update
+              </Button>
+            </>
+          )}
           {hasAddPermission && (
             <Button
               variant="contained"
@@ -352,23 +466,23 @@ export default function ProductList() {
                           >
                             <Visibility />
                           </IconButton>
-                                {hasUpdatePermission && (
-                              <>
-                            <IconButton
-                              color="primary"
-                              onClick={() =>
-                                navigate(`/products/${p.productID}/edit`)
-                              }
-                            >
-                              <EditIcon />
-                            </IconButton>
-                            <IconButton
-                              color={p.isActive ? "error" : "success"}
-                              onClick={() => handleToggleActive(p)}
-                              size="small"
-                            >
-                              {p.isActive ? <BlockIcon /> : <ActivateIcon />}
-                                        </IconButton>
+                          {hasUpdatePermission && (
+                            <>
+                              <IconButton
+                                color="primary"
+                                onClick={() =>
+                                  navigate(`/products/${p.productID}/edit`)
+                                }
+                              >
+                                <EditIcon />
+                              </IconButton>
+                              <IconButton
+                                color={p.isActive ? "error" : "success"}
+                                onClick={() => handleToggleActive(p)}
+                                size="small"
+                              >
+                                {p.isActive ? <BlockIcon /> : <ActivateIcon />}
+                              </IconButton>
                             </>
                           )}
                         </TableCell>
@@ -432,37 +546,37 @@ export default function ProductList() {
                           >
                             View Detail
                           </Button>
-                                  {hasAddPermission && (
-                              <>
-                            <Button
-                              variant="outlined"
-                              size="small"
-                              startIcon={<EditIcon />}
-                              onClick={() =>
-                                navigate(
-                                  `/products/edit/${product.productID}`,
-                                )
-                              }
-                              fullWidth
-                            >
-                              Edit
-                            </Button>
-                            <Button
-                              variant="outlined"
-                              color={product.isActive ? "error" : "success"}
-                              size="small"
-                              startIcon={
-                                product.isActive ? (
-                                  <BlockIcon />
-                                ) : (
-                                  <ActivateIcon />
-                                )
-                              }
-                              onClick={() => handleToggleActive(product)}
-                              fullWidth
-                            >
-                              {product.isActive ? "Deactivate" : "Activate"}
-                                          </Button>
+                          {hasAddPermission && (
+                            <>
+                              <Button
+                                variant="outlined"
+                                size="small"
+                                startIcon={<EditIcon />}
+                                onClick={() =>
+                                  navigate(
+                                    `/products/edit/${product.productID}`,
+                                  )
+                                }
+                                fullWidth
+                              >
+                                Edit
+                              </Button>
+                              <Button
+                                variant="outlined"
+                                color={product.isActive ? "error" : "success"}
+                                size="small"
+                                startIcon={
+                                  product.isActive ? (
+                                    <BlockIcon />
+                                  ) : (
+                                    <ActivateIcon />
+                                  )
+                                }
+                                onClick={() => handleToggleActive(product)}
+                                fullWidth
+                              >
+                                {product.isActive ? "Deactivate" : "Activate"}
+                              </Button>
                             </>
                           )}
                         </Box>
@@ -475,6 +589,85 @@ export default function ProductList() {
           </>
         )}
       </Paper>
+      {/* Bulk Upload Dialog */}
+      <Dialog
+        open={showBulkUploadDialog}
+        onClose={() => setShowBulkUploadDialog(false)}
+        maxWidth="sm"
+        fullWidth
+      >
+        <DialogTitle>
+          Bulk Update UoMs
+          <IconButton
+            aria-label="close"
+            onClick={() => setShowBulkUploadDialog(false)}
+            sx={{
+              position: "absolute",
+              right: 8,
+              top: 8,
+              color: (theme) => theme.palette.grey[500],
+            }}
+          >
+            <CloseIcon />
+          </IconButton>
+        </DialogTitle>
+        <DialogContent>
+          {uploadError && (
+            <Alert severity="error" sx={{ mb: 2 }}>
+              {uploadError}
+            </Alert>
+          )}
+          <Stack spacing={2}>
+            <Typography variant="body2" color="text.secondary">
+              Upload an Template Excel file or an Excel file (.xlsx or .xls)
+              containing UoM data. The file should have a sheet named "UoM" with
+              columns:
+            </Typography>
+            <Box sx={{ pl: 2 }}>
+              <Typography variant="body2" component="ul" sx={{ m: 0 }}>
+                <li>UoM Code (Column 1)</li>
+                <li>UoM Name (Column 2)</li>
+                <li>Description (Column 3)</li>
+                <li>Is Active (Column 4) - 1 for active, 0 for inactive</li>
+              </Typography>
+            </Box>
+            <Box>
+              <Button
+                variant="outlined"
+                component="label"
+                fullWidth
+                startIcon={<UploadIcon />}
+              >
+                {selectedFile ? selectedFile.name : "Select File"}
+                <input
+                  type="file"
+                  hidden
+                  accept=".xlsx,.xls"
+                  onChange={handleFileChange}
+                />
+              </Button>
+            </Box>
+          </Stack>
+        </DialogContent>
+        <DialogActions>
+          <Button
+            onClick={() => setShowBulkUploadDialog(false)}
+            disabled={uploading}
+          >
+            Cancel
+          </Button>
+          <Button
+            onClick={handleBulkUploadSubmit}
+            variant="contained"
+            disabled={!selectedFile || uploading}
+            startIcon={
+              uploading ? <CircularProgress size={20} /> : <UploadIcon />
+            }
+          >
+            {uploading ? "Uploading..." : "Upload"}
+          </Button>
+        </DialogActions>
+      </Dialog>
     </Container>
   );
 }

@@ -81,4 +81,15 @@ export const productAPI = {
     const response = await api.get<Product[]>('/api/master/Product/list', {});
     return response.data;
   },
+
+  bulkUpdate: async (file: File): Promise<{ message: string }> => {
+    const formData = new FormData();
+    formData.append('file', file);
+    const response = await api.post<{ message: string }>('/api/master/Product/bulk-update', formData, {
+      headers: {
+        'Content-Type': 'multipart/form-data',
+      },
+    });
+    return response.data;
+  },
 };

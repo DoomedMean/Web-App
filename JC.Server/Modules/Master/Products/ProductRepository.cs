@@ -7,7 +7,7 @@ namespace JC.Server.Modules.Master.Products
     public class ProductRepository : IProductRepository
     {
         protected readonly AppDbContext _context;
-        
+
         public ProductRepository(AppDbContext context)
         {
             _context = context;
@@ -15,11 +15,13 @@ namespace JC.Server.Modules.Master.Products
 
         public async Task<IEnumerable<Product>> GetAllAsync(bool isMasterPage = false)
         {
-            return isMasterPage ? 
+            return isMasterPage ?
                 await _context.Products.AsNoTracking()
                                 .Include(p => p.Category)
                                 .Include(p => p.BaseUom)
-                                .ToListAsync() 
+                                .Include(p => p.ProductUoMs.Where(pu => pu.Uom.isActive))
+                                    .ThenInclude(p => p.Uom)
+                                .ToListAsync()
                 : await _context.Products.AsNoTracking()
                                 .Include(p => p.Category)
                                 .Include(p => p.BaseUom)
@@ -51,24 +53,18 @@ namespace JC.Server.Modules.Master.Products
         public async Task AddAsync(Product entity)
         {
             await _context.Products.AddAsync(entity);
-            await _context.SaveChangesAsync();
         }
 
-        public async Task DeleteAsync(Product entity)
-        {
-            _context.Products.Remove(entity);
-            await _context.SaveChangesAsync();
-        }
-
-        public async Task UpdateAsync(Product entity)
+        public Task UpdateAsync(Product entity)
         {
             _context.Products.Update(entity);
-            await _context.SaveChangesAsync();
+            return Task.CompletedTask;
         }
 
-        public async Task ToggleStatusAsync(Product entity)
+        public Task DeleteAsync(Product entity)
         {
-            await _context.SaveChangesAsync();
+            _context.Products.Remove(entity);
+            return Task.CompletedTask;
         }
 
         public async Task<decimal> GetCFAsync(int productID, int uomID)
@@ -95,7 +91,12 @@ namespace JC.Server.Modules.Master.Products
         public async Task DeleteProductImageAsync(ProductImage image)
         {
             _context.ProductImages.Remove(image);
-            await _context.SaveChangesAsync();
+        }
+
+        public async Task<Product?> GetByCodeAsync(string code)
+        {
+            return await _context.Products
+                .FirstOrDefaultAsync(c => c.ProductCode.ToUpper() == code.ToUpper());
         }
     }
 }

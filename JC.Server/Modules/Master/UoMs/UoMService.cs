@@ -1,4 +1,5 @@
-﻿using JC.Server.Models;
+﻿using ClosedXML.Excel;
+using JC.Server.Models;
 using JC.Server.Services;
 using System.ComponentModel.DataAnnotations;
 
@@ -62,7 +63,7 @@ namespace JC.Server.Modules.Master.UoMs
             return MapToDto(uom);
         }
 
-        public async Task UpdateAsync(int id, UpdateUoMDto dto)
+        public async Task UpdateAsync(int id, UpdateCategoryDto dto)
         {
             var uom = await _repo.GetByIdAsync(id);
             if (uom == null) throw new KeyNotFoundException("UoM not found");
@@ -120,6 +121,115 @@ namespace JC.Server.Modules.Master.UoMs
                 Description = u.Description,
                 IsActive = u.isActive
             };
+        }
+
+        public async Task BulkUpdateAsync(Stream fileStream)
+        {
+            var list = new List<UpdateCategoryDto>();
+
+            using var workbook = new XLWorkbook(fileStream);
+
+            // Check if UoM sheet exists
+            if (!workbook.Worksheets.Contains("UoM"))
+            {
+                throw new InvalidOperationException("Excel file does not contain 'UoM' sheet");
+            }
+
+            var worksheet = workbook.Worksheet("UoM");
+            var range = worksheet.RangeUsed();
+
+            // Check if the worksheet has any used cells
+            if (range == null)
+            {
+                throw new InvalidOperationException("UoM sheet is empty");
+            }
+
+            var rows = range.RowsUsed().Skip(1); // Skip header row
+
+            foreach (var row in rows)
+            {
+                // Read cell values
+                var code = row.Cell(1).GetString().Trim();
+                var name = row.Cell(2).GetString().Trim();
+                var description = row.Cell(3).GetString().Trim();
+                var isActiveValue = row.Cell(4).GetString().Trim();
+
+                // Skip empty rows
+                if (string.IsNullOrWhiteSpace(code))
+                    continue;
+
+                // Parse isActive (1 = true, 0 = false)
+                bool? isActive = null;
+                if (!string.IsNullOrWhiteSpace(isActiveValue))
+                {
+                    if (int.TryParse(isActiveValue, out int activeInt))
+                    {
+                        isActive = activeInt == 1;
+                    }
+                }
+
+                // Create DTO
+                var dto = new UpdateCategoryDto
+                {
+                    UomCode = code,
+                    UomName = string.IsNullOrWhiteSpace(name) ? null : name,
+                    Description = string.IsNullOrWhiteSpace(description) ? null : description,
+                    IsActive = isActive
+                };
+
+                list.Add(dto);
+            }
+
+            var duplicates = list
+                                .GroupBy(x => x.UomCode?.Trim().ToUpperInvariant())
+                                .Where(g => !string.IsNullOrWhiteSpace(g.Key) && g.Count() > 1)
+                                .Select(g => g.Key)
+                                .ToList();
+
+            if (duplicates.Any())
+            {
+                throw new InvalidOperationException(
+                    $"Duplicate UoM codes found in Excel file: {string.Join(", ", duplicates)}");
+            }
+
+            var now = DateTime.UtcNow;
+            var currentUserName = _currentUser.GetCurrentUserName();
+
+            foreach (var row in list)
+            {
+                var code = row.UomCode?.Trim().ToUpperInvariant();
+
+                if (string.IsNullOrWhiteSpace(code)) continue;
+
+                var entity = await _repo.GetByCodeAsync(code);
+
+                if (entity != null)
+                {
+                    entity.UomName = row.UomName ?? entity.UomName;
+                    entity.Description = row.Description ?? entity.Description;
+                    entity.isActive = row.IsActive ?? entity.isActive;
+                    entity.UpdatedBy = currentUserName;
+                    entity.UpdatedAt = now;
+
+                    await _repo.UpdateAsync(entity);
+                }
+                else
+                {
+                    var newUom = new UoM()
+                    {
+                        UomCode = code,
+                        UomName = row.UomName ?? string.Empty,
+                        Description = row.Description,
+                        isActive = row.IsActive ?? true,
+                        CreatedAt = now,
+                        CreatedBy = currentUserName,
+                        UpdatedAt = now,
+                        UpdatedBy = currentUserName
+                    };
+
+                    await _repo.AddAsync(newUom);
+                }
+            }
         }
     }
 }

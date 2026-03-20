@@ -2,8 +2,8 @@ import { useState, useEffect } from "react";
 import type { FormEvent } from "react";
 import { useNavigate } from "react-router-dom";
 import { authAPI } from "../services/user/api";
-import { versionAPI } from "../services/version.api";
-import type { VersionInfo } from "../services/version.api";
+import { versionAPI } from "../services/shared.api";
+import type { VersionInfo } from "../services/shared.api";
 import axios from "axios";
 import {
   Box,

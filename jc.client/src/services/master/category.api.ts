@@ -32,4 +32,15 @@ export const categoryAPI = {
     const response = await api.patch<Category>(`/api/master/Category/${id}/status`);
     return response.data;
   },
+
+  bulkUpdate: async (file: File): Promise<{ message: string }> => {
+    const formData = new FormData();
+    formData.append('file', file);
+    const response = await api.post<{ message: string }>('/api/master/Category/bulk-update', formData, {
+      headers: {
+        'Content-Type': 'multipart/form-data',
+      },
+    });
+    return response.data;
+  },
 };

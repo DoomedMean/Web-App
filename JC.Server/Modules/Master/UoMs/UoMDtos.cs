@@ -19,7 +19,7 @@ namespace JC.Server.Modules.Master.UoMs
         public bool IsActive { get; set; } = true;
     }
 
-    public class UpdateUoMDto
+    public class UpdateCategoryDto
     {
         public string? UomCode { get; set; }
         public string? UomName { get; set; }

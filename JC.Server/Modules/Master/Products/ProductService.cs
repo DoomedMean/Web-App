@@ -1,27 +1,29 @@
-﻿using Azure.Core;
+﻿using ClosedXML.Excel;
+using JC.Server.Data;
 using JC.Server.Models;
 using JC.Server.Modules.Master.Categories;
 using JC.Server.Modules.Master.UoMs;
-using JC.Server.Modules.Purchase.PurchaseOrders;
 using JC.Server.Services;
 using System.ComponentModel.DataAnnotations;
-using static JC.Server.Shared.DTOs.Pagination;
 
 namespace JC.Server.Modules.Master.Products
 {
     public class ProductService : IProductService
     {
+        private readonly AppDbContext _context;
         private readonly IProductRepository _repo;
         private readonly IUoMRepository _uomRepo;
         private readonly ICategoryRepository _categoryRepo;
         private readonly ICurrentUserService _currentUser;
 
         public ProductService(
+            AppDbContext dbContext,
             IProductRepository repo, 
             ICategoryRepository categoryRepo, 
             IUoMRepository uomRepo,
             ICurrentUserService currentUser)
         {
+            _context = dbContext;
             _repo = repo;
             _categoryRepo = categoryRepo;
             _uomRepo = uomRepo;
@@ -115,7 +117,7 @@ namespace JC.Server.Modules.Master.Products
             };
 
             await _repo.AddAsync(product);
-
+            await _context.SaveChangesAsync();
             return MapToDto(product);
         }
 
@@ -193,6 +195,7 @@ namespace JC.Server.Modules.Master.Products
             }
 
             await _repo.UpdateAsync(product);
+            await _context.SaveChangesAsync();
         }
 
         public async Task UploadImagesAsync(int productId, ProductImageUploadDto dto)
@@ -204,107 +207,118 @@ namespace JC.Server.Modules.Master.Products
             var now = DateTime.Now;
             var currentUserName = _currentUser.GetCurrentUserName();
 
-            // ================================
-            // Remove Images
-            // ================================
-            if (dto.RemovedImageIDs != null && dto.RemovedImageIDs.Any())
-            {
-                var imagesToRemove = product.ProductImages
-                    .Where(img => dto.RemovedImageIDs.Contains(img.ProductImageID))
-                    .ToList();
+            using var transaction = await _context.Database.BeginTransactionAsync();
 
-                foreach (var img in imagesToRemove)
+            try
+            {
+                // ================================
+                // Remove Images
+                // ================================
+                if (dto.RemovedImageIDs != null && dto.RemovedImageIDs.Any())
                 {
-                    // Delete physical file
-                    var physicalPath = Path.Combine("wwwroot", img.ImageUrl.TrimStart('/'));
-                    if (File.Exists(physicalPath))
+                    var imagesToRemove = product.ProductImages
+                        .Where(img => dto.RemovedImageIDs.Contains(img.ProductImageID))
+                        .ToList();
+
+                    foreach (var img in imagesToRemove)
                     {
-                        File.Delete(physicalPath);
+                        // Delete physical file
+                        var physicalPath = Path.Combine("wwwroot", img.ImageUrl.TrimStart('/'));
+                        if (File.Exists(physicalPath))
+                        {
+                            File.Delete(physicalPath);
+                        }
+
+                        // Remove from collection
+                        product.ProductImages.Remove(img);
+
+                        // Delete from database via repository
+                        await _repo.DeleteProductImageAsync(img);
                     }
-
-                    // Remove from collection
-                    product.ProductImages.Remove(img);
-
-                    // Delete from database via repository
-                    await _repo.DeleteProductImageAsync(img);
                 }
-            }
 
-            // ================================
-            // Upload New Images
-            // ================================
-            var newImagesList = new List<ProductImage>();
+                // ================================
+                // Upload New Images
+                // ================================
+                var newImagesList = new List<ProductImage>();
 
-            if (dto.ImagesFiles != null && dto.ImagesFiles.Any())
-            {
-                var uploadPath = Path.Combine("wwwroot", "images", "products");
-
-                if (!Directory.Exists(uploadPath))
-                    Directory.CreateDirectory(uploadPath);
-
-                var imageIndex = 0;
-
-                foreach (var file in dto.ImagesFiles)
+                if (dto.ImagesFiles != null && dto.ImagesFiles.Any())
                 {
-                    if (file.Length == 0) continue;
+                    var uploadPath = Path.Combine("wwwroot", "images", "products");
 
-                    var fileName = $"{Guid.NewGuid()}{Path.GetExtension(file.FileName)}";
-                    var filePath = Path.Combine(uploadPath, fileName);
+                    if (!Directory.Exists(uploadPath))
+                        Directory.CreateDirectory(uploadPath);
 
-                    using (var stream = new FileStream(filePath, FileMode.Create))
+                    var imageIndex = 0;
+
+                    foreach (var file in dto.ImagesFiles)
                     {
-                        await file.CopyToAsync(stream);
+                        if (file.Length == 0) continue;
+
+                        var fileName = $"{Guid.NewGuid()}{Path.GetExtension(file.FileName)}";
+                        var filePath = Path.Combine(uploadPath, fileName);
+
+                        using (var stream = new FileStream(filePath, FileMode.Create))
+                        {
+                            await file.CopyToAsync(stream);
+                        }
+
+                        var newImage = new ProductImage
+                        {
+                            ImageUrl = $"/images/products/{fileName}",
+                            isPrimary = false, // will be set later
+                            UpdatedAt = now,
+                            UpdatedBy = currentUserName
+                        };
+
+                        newImagesList.Add(newImage);
+                        product.ProductImages.Add(newImage);
+                        imageIndex++;
                     }
+                }
 
-                    var newImage = new ProductImage
+                // ================================
+                // Set Primary Image
+                // ================================
+
+                // Reset all to non-primary first
+                foreach (var img in product.ProductImages)
+                {
+                    img.isPrimary = false;
+                }
+
+                // Set primary based on PrimaryImageID (existing) or PrimaryNewImageIndex (new)
+                if (dto.PrimaryImageID.HasValue)
+                {
+                    var primaryImage = product.ProductImages
+                        .FirstOrDefault(img => img.ProductImageID == dto.PrimaryImageID.Value);
+                    if (primaryImage != null)
                     {
-                        ImageUrl = $"/images/products/{fileName}",
-                        isPrimary = false, // will be set later
-                        UpdatedAt = now,
-                        UpdatedBy = currentUserName
-                    };
-
-                    newImagesList.Add(newImage);
-                    product.ProductImages.Add(newImage);
-                    imageIndex++;
+                        primaryImage.isPrimary = true;
+                    }
                 }
-            }
-
-            // ================================
-            // Set Primary Image
-            // ================================
-
-            // Reset all to non-primary first
-            foreach (var img in product.ProductImages)
-            {
-                img.isPrimary = false;
-            }
-
-            // Set primary based on PrimaryImageID (existing) or PrimaryNewImageIndex (new)
-            if (dto.PrimaryImageID.HasValue)
-            {
-                var primaryImage = product.ProductImages
-                    .FirstOrDefault(img => img.ProductImageID == dto.PrimaryImageID.Value);
-                if (primaryImage != null)
+                else if (dto.PrimaryNewImageIndex.HasValue && newImagesList.Any())
                 {
-                    primaryImage.isPrimary = true;
+                    var primaryIndex = dto.PrimaryNewImageIndex.Value;
+                    if (primaryIndex >= 0 && primaryIndex < newImagesList.Count)
+                    {
+                        newImagesList[primaryIndex].isPrimary = true;
+                    }
                 }
-            }
-            else if (dto.PrimaryNewImageIndex.HasValue && newImagesList.Any())
-            {
-                var primaryIndex = dto.PrimaryNewImageIndex.Value;
-                if (primaryIndex >= 0 && primaryIndex < newImagesList.Count)
+                else if (product.ProductImages.Any())
                 {
-                    newImagesList[primaryIndex].isPrimary = true;
+                    // Fallback: set first image as primary if none specified
+                    product.ProductImages.First().isPrimary = true;
                 }
+                await _repo.UpdateAsync(product);
+                await _context.SaveChangesAsync();
+                await transaction.CommitAsync();
             }
-            else if (product.ProductImages.Any())
+            catch(Exception ex)
             {
-                // Fallback: set first image as primary if none specified
-                product.ProductImages.First().isPrimary = true;
+                await transaction.RollbackAsync();
+                throw new InvalidOperationException("Update Image failed: " + ex.Message);
             }
-
-            await _repo.UpdateAsync(product);
         }
 
         public async Task DeleteAsync(int id)
@@ -327,6 +341,7 @@ namespace JC.Server.Modules.Master.Products
             }
 
             await _repo.DeleteAsync(product);
+            await _context.SaveChangesAsync();
         }
 
         public async Task ToggleStatusAsync(int id)
@@ -337,7 +352,7 @@ namespace JC.Server.Modules.Master.Products
 
             entity.isActive = !entity.isActive;
 
-            await _repo.ToggleStatusAsync(entity);
+            await _context.SaveChangesAsync();
         }
 
         private static ProductDto MapToDto(Product p)
@@ -374,6 +389,197 @@ namespace JC.Server.Modules.Master.Products
             };
         }
 
+        public async Task<List<dynamic>> BulkUpdateAsync(Stream fileStream)
+        {
+            #region Excel Processing
+            using var workbook = new XLWorkbook(fileStream);
+
+            // Check if Product sheet exists
+            if (!workbook.Worksheets.Contains("Product"))
+            {
+                throw new InvalidOperationException("Excel file does not contain 'Product' sheet");
+            }
+
+            var worksheet = workbook.Worksheet("Product");
+            var range = worksheet.RangeUsed();
+
+            // Check if the worksheet has any used cells
+            if (range == null)
+            {
+                throw new InvalidOperationException("Product sheet is empty");
+            }
+
+            var rows = range.RowsUsed().Skip(1); // Skip header row
+            var rawRows = new List<dynamic>();
+
+            foreach (var row in rows)
+            {
+                // Read cell values
+                var code = row.Cell(1).GetString().Trim().ToUpperInvariant();
+                var isActiveValue = row.Cell(3).GetString().Trim();
+
+                // Skip empty rows
+                if (string.IsNullOrWhiteSpace(code))
+                    continue;
+
+                // Parse isActive (1 = true, 0 = false)
+                bool? isActive = null;
+                if (!string.IsNullOrWhiteSpace(isActiveValue))
+                {
+                    if (int.TryParse(isActiveValue, out int activeInt))
+                    {
+                        isActive = activeInt == 1;
+                    }
+                }
+
+                rawRows.Add(new
+                {
+                    ProductCode = code,
+                    ProductName = row.Cell(2).GetString().Trim(),
+                    IsActive = isActive,
+                    CategoryCode = row.Cell(4).GetString().Trim(),
+                    Description = row.Cell(5).GetString().Trim(),
+                    UomCode = row.Cell(6).GetString().Trim(),
+                    ConversionFactor = row.Cell(7).GetValue<decimal>(),
+                    PurchasePrice = row.Cell(8).GetValue<decimal>(),
+                    SellingPrice = row.Cell(9).GetValue<decimal>()
+                });
+            }
+            #endregion
+
+            using var transaction = await _context.Database.BeginTransactionAsync();
+
+            var errors = new List<dynamic>();
+
+            var groupedProducts = rawRows
+                                    .GroupBy(x => x.ProductCode)
+                                    .ToList();
+
+            var now = DateTime.UtcNow;
+            var currentUserName = _currentUser.GetCurrentUserName();
+
+            var uomDict = (await _uomRepo.GetAllAsync(isMasterPage: false))
+                            .ToDictionary(x => x.UomCode, x => x);
+            var categoryDict = (await _categoryRepo.GetAllAsync(isMasterPage: false))
+                                .ToDictionary(x => x.CategoryCode, x => x);
+
+            try
+            {
+                foreach (var group in groupedProducts)
+                {
+                    var first = group.First();
+
+                    // CATEGORY VALIDATION
+                    if (!categoryDict.TryGetValue(first.CategoryCode, out Category category))
+                    {
+                        errors.Add(new
+                        {
+                            ProductCode = group.Key,
+                            Message = $"Category not found: {first.CategoryCode}"
+                        });
+                        continue; // ❗ skip 1 product full
+                    }
+
+                    var baseUomCode = group.FirstOrDefault(x => !string.IsNullOrWhiteSpace(x.UomCode) && x.ConversionFactor == 1)
+                                        ?.UomCode;
+
+                    if (!uomDict.TryGetValue(baseUomCode, out UoM baseUom))
+                    {
+                        errors.Add(new
+                        {
+                            ProductCode = group.Key,
+                            Message = $"UOM with CF 1 not found: {baseUomCode}"
+                        });
+                        continue; // ❗ skip 1 product full
+                    }
+
+                    Product entity = await _repo.GetByCodeAsync(first.ProductCode);
+
+                    if (entity != null)
+                    {
+                        entity.ProductName = first.ProductName ?? entity.ProductName;
+                        entity.CategoryID = category != null ? category.CategoryID : entity.CategoryID;
+                        entity.BaseUomID = baseUom != null ? baseUom.UomID : entity.BaseUomID;
+                        entity.Description = first.Description ?? entity.Description;
+                        entity.isActive = first.IsActive ?? entity.isActive;
+                        entity.UpdatedBy = currentUserName;
+                        entity.UpdatedAt = now;
+                    }
+                    else
+                    {
+                        entity = new Product()
+                        {
+                            ProductCode = first.ProductCode,
+                            ProductName = first.ProductName ?? string.Empty,
+                            CategoryID = category != null ? category.CategoryID : 0,
+                            BaseUomID = baseUom != null ? baseUom.UomID : 0,
+                            Description = first.Description,
+                            isActive = first.IsActive ?? true,
+                            CreatedAt = now,
+                            CreatedBy = currentUserName,
+                            UpdatedAt = now,
+                            UpdatedBy = currentUserName
+                        };
+                    }
+
+                    foreach (var item in group)
+                    {
+                        if (string.IsNullOrWhiteSpace(item.UomCode))
+                            continue;
+
+                        if (!uomDict.TryGetValue(item.UomCode, out UoM uom))
+                        {
+                            errors.Add(new
+                            {
+                                ProductCode = group.Key,
+                                Message = $"UOM not found: {item.UomCode}"
+                            });
+                            continue; // ❗ skip UOM ini saja
+                        }
+
+                        var existingUom = entity.ProductUoMs.FirstOrDefault(u => u.UomID == uom.UomID);
+
+                        if (existingUom == null)
+                        {
+                            entity.ProductUoMs.Add(new ProductUoM
+                            {
+                                ProductID = entity.ProductID,
+                                UomID = uom.UomID,
+                                ConversionFactor = item.ConversionFactor,
+                                purchase_price = item.PurchasePrice,
+                                selling_price = item.SellingPrice,
+                                CreatedAt = now,
+                                CreatedBy = currentUserName,
+                                UpdatedAt = now,
+                                UpdatedBy = currentUserName
+                            });
+                        }
+                        else
+                        {
+                            existingUom.ConversionFactor = item.ConversionFactor;
+                            existingUom.purchase_price = item.PurchasePrice;
+                            existingUom.selling_price = item.SellingPrice;
+                            existingUom.UpdatedAt = now;
+                            existingUom.UpdatedBy = currentUserName;
+                        }
+                    }
+
+                    if (entity.ProductID == 0)
+                        await _repo.AddAsync(entity);
+                    else
+                        await _repo.UpdateAsync(entity);
+                }
+                await _context.SaveChangesAsync();
+                await transaction.CommitAsync();
+                return errors;
+            }
+
+            catch (Exception ex)
+            {
+                await transaction.RollbackAsync();
+                throw new InvalidOperationException("Bulk update failed: " + ex.Message);
+            }
+        }
         #endregion
 
         #region Public

@@ -41,6 +41,8 @@ import type {
 import type { PurchaseOrder, PurchaseOrderDetail } from "../../types/purchase";
 
 import { showNotification } from "../../utils/notifications";
+import { excelAPI } from "../../services/shared.api";
+import { downloadFile } from "../../utils/Excel";
 
 interface PurchaseOrderItemForm {
   productID: number;
@@ -89,7 +91,7 @@ export default function PurchaseOrderForm({ mode, purchaseOrder }: Props) {
 
   useEffect(() => {
     supplierAPI.getAll().then(setSuppliers);
-    productAPI.GetAllListName().then(setProducts);
+    productAPI.getAll().then(setProducts);
     purchaseOrderTypeAPI.getAll().then(setTypes);
   }, []);
 
@@ -121,7 +123,7 @@ export default function PurchaseOrderForm({ mode, purchaseOrder }: Props) {
     const workbook = new ExcelJS.Workbook();
     await workbook.xlsx.load(buffer);
 
-    const sheet = workbook.getWorksheet("Products");
+    const sheet = workbook.getWorksheet("PO-SO");
     if (!sheet) {
       showNotification({
         title: "Import Error",
@@ -138,6 +140,9 @@ export default function PurchaseOrderForm({ mode, purchaseOrder }: Props) {
       String(headerRow.getCell(1).value ?? "")
         .trim()
         .toLowerCase(),
+      String(headerRow.getCell(2).value ?? "")
+        .trim()
+        .toLowerCase(),
       String(headerRow.getCell(3).value ?? "")
         .trim()
         .toLowerCase(),
@@ -147,14 +152,11 @@ export default function PurchaseOrderForm({ mode, purchaseOrder }: Props) {
       String(headerRow.getCell(5).value ?? "")
         .trim()
         .toLowerCase(),
-      String(headerRow.getCell(6).value ?? "")
-        .trim()
-        .toLowerCase(),
     ];
 
     for (const header of [
-      "product code",
-      "uomname",
+      "product name",
+      "uom name",
       "qty",
       "purchase price",
       "selling price",
@@ -170,58 +172,76 @@ export default function PurchaseOrderForm({ mode, purchaseOrder }: Props) {
       }
     }
 
-    const result: {
-      productID: number;
-      uomID: number;
-      uomName: string;
-      qtyOrdered: string;
-      pricePerUom: string;
-    }[] = [];
+    // const result: {
+    //   productID: number;
+    //   uomID: number;
+    //   uomName: string;
+    //   qtyOrdered: string;
+    //   pricePerUom: string;
+    // }[] = [];
 
-    const productIDImport: number[] = [];
+    // const productIDImport: number[] = []; // to track which product details need to be fetched for UoM mapping
+    const result: PurchaseOrderItemForm[] = [];
 
     sheet.eachRow((row, rowNumber) => {
       if (rowNumber === 1) return;
 
-      const productCode = String(row.getCell(1).value ?? "").trim();
-      const uomName = String(row.getCell(3).value ?? "").trim();
-      const qty = String(row.getCell(4).value ?? "0").trim();
-      const purchasePrice = String(row.getCell(5).value ?? "0").trim();
+      const productName = String(row.getCell(1).value ?? "").trim();
+      const uomName = String(row.getCell(2).value ?? "").trim();
+      const qty = String(row.getCell(3).value ?? "0").trim();
+      const purchasePrice = String(row.getCell(4).value ?? "0").trim();
 
-      const product = products.find((p) => p.productCode === productCode);
+      const product = productNameMap.get(productName.toLowerCase());
 
       if (!product || Number(qty) <= 0) return;
-      productIDImport.push(product.productID);
 
+      const uomID =
+        product.productUoMs.find(
+          (u) => u.uomName.toLowerCase() === uomName.trim().toLowerCase(),
+        )?.uomID || 0;
+
+      // const uomID =
+      //   uomList.find(
+      //     (u) => u.uomName.toLowerCase() === uomName.trim().toLowerCase(),
+      //   )?.uomID || 0;
+
+      // productIDImport.push(product.productID);
       result.push({
         productID: product.productID,
-        uomID: 0,
-        uomName: uomName,
+        uomID: uomID,
         qtyOrdered: qty,
-        pricePerUom: purchasePrice,
+        pricePerUom:
+          purchasePrice ??
+          (product.productUoMs
+            .find((u) => u.uomID === uomID)
+            ?.purchase_price?.toString() ||
+            "0"),
       });
     });
 
-    const productDetails = await Promise.all(
-      [...new Set(productIDImport)].map((id) => productAPI.getById(id)),
-    );
+    // fetch details for all imported products to get UoM info for mapping
+    // const productDetails = await Promise.all(
+    //   [...new Set(productIDImport)].map((id) => productAPI.getById(id)),
+    // );
 
-    setProducts((prev) =>
-      prev.map((p) => {
-        const found = productDetails.find((d) => d.productID === p.productID);
-        return found ? { ...p, productUoMs: found.productUoMs } : p;
-      }),
-    );
+    // update products state with imported product details to ensure UoM options are available for newly imported products
+    // setProducts((prev) =>
+    //   prev.map((p) => {
+    //     const found = productDetails.find((d) => d.productID === p.productID);
+    //     return found ? { ...p, productUoMs: found.productUoMs } : p;
+    //   }),
+    // );
 
-    result.forEach((item) => {
-      const product = productDetails.find(
-        (p) => p.productID === item.productID,
-      );
+    // map imported items to include correct uomID based on imported uomName and fetched product details, then merge with existing items in state (update if product already exists, add if new)
+    // result.forEach((item) => {
+    //   const product = productDetails.find(
+    //     (p) => p.productID === item.productID,
+    //   );
 
-      item.uomID =
-        product?.productUoMs.find((u) => u.uomName === item.uomName)?.uomID ||
-        0;
-    });
+    //   item.uomID =
+    //     product?.productUoMs.find((u) => u.uomName === item.uomName)?.uomID ||
+    //     0;
+    // });
 
     setItems((prev) => {
       const merged = [...prev];
@@ -242,18 +262,32 @@ export default function PurchaseOrderForm({ mode, purchaseOrder }: Props) {
     });
   };
 
+  // const downloadTemplate = async () => {
+  //   try {
+  //     const response = await fetch("/api/PurchaseOrder/excel-template");
+  //     if (!response.ok) throw new Error("Template Not Found");
+
+  //     const blob = await response.blob();
+  //     const url = window.URL.createObjectURL(blob);
+  //     const link = document.createElement("a");
+  //     link.href = url;
+  //     link.download = "Items_Template.xlsx";
+  //     link.click();
+  //     window.URL.revokeObjectURL(url);
+  //   } catch (err: any) {
+  //     showNotification({
+  //       title: "Template Error",
+  //       message: `Error ${err.response?.data?.traceId || ""}: ${err.response?.data?.message || "Failed to download template"}`,
+  //       type: "error",
+  //       allowDismiss: false,
+  //     });
+  //   }
+  // };
+
   const downloadTemplate = async () => {
     try {
-      const response = await fetch("/api/PurchaseOrder/excel-template");
-      if (!response.ok) throw new Error("Template Not Found");
-
-      const blob = await response.blob();
-      const url = window.URL.createObjectURL(blob);
-      const link = document.createElement("a");
-      link.href = url;
-      link.download = "Items_Template.xlsx";
-      link.click();
-      window.URL.revokeObjectURL(url);
+      const response = await excelAPI.getTemplate();
+      downloadFile(response);
     } catch (err: any) {
       showNotification({
         title: "Template Error",
@@ -275,6 +309,12 @@ export default function PurchaseOrderForm({ mode, purchaseOrder }: Props) {
     );
   }, [items]);
 
+  const productOptions = useMemo(() => {
+    return products.filter(
+      (p) => !items.some((it) => it.productID === p.productID),
+    );
+  }, [products]);
+
   /* ================= CRUD ================= */
 
   const handleSubmit = async () => {
@@ -294,6 +334,19 @@ export default function PurchaseOrderForm({ mode, purchaseOrder }: Props) {
         allowDismiss: false,
       });
 
+    for (const item in items) {
+      if (items[item].productID <= 0 || items[item].uomID <= 0) {
+        let productName =
+          productMap.get(items[item].productID)?.productName || "N/A";
+        return showNotification({
+          title: "Validation",
+          message: `Product, UoM, Qty and Price are required for all items.\n (${productName})`,
+          type: "error",
+          allowDismiss: false,
+        });
+      }
+    }
+
     let cleanedDetails = items
       .filter((u) => u.uomID > 0 && u.productID > 0)
       .map((u) => ({
@@ -307,6 +360,7 @@ export default function PurchaseOrderForm({ mode, purchaseOrder }: Props) {
       ...form,
       details: cleanedDetails,
     };
+    console.log("Payload", payload);
 
     try {
       let response;
@@ -384,9 +438,28 @@ export default function PurchaseOrderForm({ mode, purchaseOrder }: Props) {
   const removeItem = (i: number) =>
     setItems((p) => p.filter((_, idx) => idx !== i));
 
+  const productMap = useMemo(() => {
+    return new Map(products.map((p) => [p.productID, p]));
+  }, [products]);
+
+  const productNameMap = useMemo(() => {
+    return new Map(products.map((p) => [p.productName.toLowerCase(), p]));
+  }, [products]);
+
+  const uomMap = useMemo(() => {
+    const map = new Map<number, Map<number, ProductUoM>>();
+
+    products.forEach((p) => {
+      map.set(p.productID, new Map(p.productUoMs.map((u) => [u.uomID, u])));
+    });
+
+    return map;
+  }, [products]);
+
   /* ================= UI ================= */
 
   return (
+    //#region UI
     <Container maxWidth="lg" sx={{ py: 4 }}>
       <Stack spacing={3}>
         <Typography variant="h4">
@@ -552,13 +625,17 @@ export default function PurchaseOrderForm({ mode, purchaseOrder }: Props) {
               <Paper key={i} variant="outlined" sx={{ p: 2 }}>
                 <Stack spacing={2}>
                   <Autocomplete
-                    options={products.filter(
-                      (p) => !items.some((it) => it.productID === p.productID),
-                    )}
+                    options={productOptions}
                     getOptionLabel={(o: Product) => o.productName}
-                    value={
-                      products.find((p) => p.productID === item.productID) ||
-                      null
+                    value={productMap.get(item.productID) || null}
+                    filterOptions={(options, state) =>
+                      options
+                        .filter((o) =>
+                          o.productName
+                            .toLowerCase()
+                            .includes(state.inputValue.toLowerCase()),
+                        )
+                        .slice(0, 50)
                     }
                     onChange={(_, v) => {
                       if (!v) return;
@@ -574,28 +651,28 @@ export default function PurchaseOrderForm({ mode, purchaseOrder }: Props) {
                             : x,
                         ),
                       );
-                      productAPI.getById(v.productID).then((data) => {
-                        setProducts((p) =>
-                          p.map((x) =>
-                            x.productID === v.productID
-                              ? { ...x, productUoMs: data.productUoMs }
-                              : x,
-                          ),
-                        );
-                        setItems((p) =>
-                          p.map((x) =>
-                            x.productID === v.productID
-                              ? {
-                                  ...x,
-                                  pricePerUom:
-                                    data.productUoMs
-                                      .find((u) => u.uomID === v.baseUomID)
-                                      ?.purchase_price?.toString() || "0",
-                                }
-                              : x,
-                          ),
-                        );
-                      });
+                      // productAPI.getById(v.productID).then((data) => {
+                      //   setProducts((p) =>
+                      //     p.map((x) =>
+                      //       x.productID === v.productID
+                      //         ? { ...x, productUoMs: data.productUoMs }
+                      //         : x,
+                      //     ),
+                      //   );
+                      //   setItems((p) =>
+                      //     p.map((x) =>
+                      //       x.productID === v.productID
+                      //         ? {
+                      //             ...x,
+                      //             pricePerUom:
+                      //               data.productUoMs
+                      //                 .find((u) => u.uomID === v.baseUomID)
+                      //                 ?.purchase_price?.toString() || "0",
+                      //           }
+                      //         : x,
+                      //     ),
+                      //   );
+                      // });
                     }}
                     renderInput={(p) => <TextField {...p} label="Product" />}
                     disabled={isView}
@@ -614,16 +691,11 @@ export default function PurchaseOrderForm({ mode, purchaseOrder }: Props) {
                   ) : (
                     <Autocomplete
                       options={
-                        products.find((p) => p.productID === item.productID)
-                          ?.productUoMs || []
+                        productMap.get(item.productID)?.productUoMs || []
                       }
                       getOptionLabel={(o) => o.uomName}
                       value={
-                        products
-                          .find((p: Product) => p.productID === item.productID)
-                          ?.productUoMs.find(
-                            (u: ProductUoM) => u.uomID === item.uomID,
-                          ) || null
+                        uomMap.get(item.productID)?.get(item.uomID) || null
                       }
                       onChange={(_, v) =>
                         setItems((prev) =>
@@ -872,4 +944,5 @@ export default function PurchaseOrderForm({ mode, purchaseOrder }: Props) {
       </Dialog>
     </Container>
   );
+  //#endregion
 }

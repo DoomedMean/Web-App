@@ -167,28 +167,28 @@ namespace JC.Server.Controllers.Admin
         private void ClearAuthCookies()
         {
             var isDevelopment = Environment.GetEnvironmentVariable("ASPNETCORE_ENVIRONMENT") == "Development";
-            
+
             // Detect if running behind a proxy (like ngrok)
             var isSecure = HttpContext.Request.IsHttps || 
                            HttpContext.Request.Headers["X-Forwarded-Proto"].ToString().Equals("https", StringComparison.OrdinalIgnoreCase);
-            
+
+            // In development: use Lax (works on HTTP), in production: use None with Secure (for cross-origin)
+            var sameSiteMode = isDevelopment ? SameSiteMode.Lax : SameSiteMode.None;
+            var secureFlag = isDevelopment ? false : isSecure;
+
             Response.Cookies.Delete("token", new CookieOptions
             {
                 HttpOnly = true,
-                //Secure = !isDevelopment,
-                //SameSite = SameSiteMode.Lax,
-                Secure = isSecure,
-                SameSite = SameSiteMode.None, // Match the setting used when cookie was created
+                Secure = secureFlag,
+                SameSite = sameSiteMode, // Must match the setting used when cookie was created
                 Path = "/"
             });
-            
+
             Response.Cookies.Delete("refreshToken", new CookieOptions
             {
                 HttpOnly = true,
-                //Secure = !isDevelopment,
-                //SameSite = SameSiteMode.Lax,
-                Secure = isSecure,
-                SameSite = SameSiteMode.None, // Match the setting used when cookie was created
+                Secure = secureFlag,
+                SameSite = sameSiteMode, // Must match the setting used when cookie was created
                 Path = "/"
             });
         }

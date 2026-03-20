@@ -1,5 +1,7 @@
+using ClosedXML.Excel;
 using JC.Server.Attributes;
 using JC.Server.Models;
+using JC.Server.Modules.Master.UoMs;
 using JC.Server.Modules.Purchase.PurchaseOrders;
 using JC.Server.Services;
 using JC.Server.Shared.Classes;
@@ -82,9 +84,9 @@ namespace JC.Server.Modules.Master.Categories
                 category.CategoryCode = newCategoryCode;
             }
 
-            category.CategoryName = dto.CategoryName.Trim();
-            category.Description = dto.Description?.Trim();
-            category.isActive = dto.isActive;
+            category.CategoryName = dto.CategoryName?.Trim() ?? category.CategoryName;
+            category.Description = dto.Description?.Trim() ?? category.Description;
+            category.isActive = dto.isActive ?? category.isActive;
             category.UpdatedAt = DateTime.UtcNow;
             category.UpdatedBy = _currentUser.GetCurrentUserName();
 
@@ -121,5 +123,113 @@ namespace JC.Server.Modules.Master.Categories
                 isActive = c.isActive,
             };
         }
+
+        public async Task BulkUpdateAsync(Stream fileStream)
+        {
+            var list = new List<UpdateCategoryDto>();
+
+            using var workbook = new XLWorkbook(fileStream);
+
+            // Check if Category sheet exists
+            if (!workbook.Worksheets.Contains("Category"))
+            {
+                throw new InvalidOperationException("Excel file does not contain 'Category' sheet");
+            }
+
+            var worksheet = workbook.Worksheet("Category");
+            var range = worksheet.RangeUsed();
+
+            // Check if the worksheet has any used cells
+            if (range == null)
+            {
+                throw new InvalidOperationException("Category sheet is empty");
+            }
+
+            var rows = range.RowsUsed().Skip(1); // Skip header row
+
+            foreach (var row in rows)
+            {
+                // Read cell values
+                var code = row.Cell(1).GetString().Trim();
+                var name = row.Cell(2).GetString().Trim();
+                var description = row.Cell(3).GetString().Trim();
+                var isActiveValue = row.Cell(4).GetString().Trim();
+
+                // Skip empty rows
+                if (string.IsNullOrWhiteSpace(code))
+                    continue;
+
+                // Parse isActive (1 = true, 0 = false)
+                bool? isActive = null;
+                if (!string.IsNullOrWhiteSpace(isActiveValue))
+                {
+                    if (int.TryParse(isActiveValue, out int activeInt))
+                    {
+                        isActive = activeInt == 1;
+                    }
+                }
+
+                // Create DTO
+                var dto = new UpdateCategoryDto
+                {
+                    CategoryCode = code,
+                    CategoryName = string.IsNullOrWhiteSpace(name) ? null : name,
+                    Description = string.IsNullOrWhiteSpace(description) ? null : description,
+                    isActive = isActive
+                };
+
+                list.Add(dto);
+            }
+
+            var duplicates = list
+                    .GroupBy(x => x.CategoryCode?.Trim().ToUpperInvariant())
+                    .Where(g => !string.IsNullOrWhiteSpace(g.Key) && g.Count() > 1)
+                    .Select(g => g.Key)
+                    .ToList();
+
+            if (duplicates.Any())
+            {
+                throw new InvalidOperationException(
+                    $"Duplicate Category codes found in Excel file: {string.Join(", ", duplicates)}");
+            }
+
+            var now = DateTime.UtcNow;
+            var currentUserName = _currentUser.GetCurrentUserName();
+
+            foreach (var row in list)
+            {
+                var code = row.CategoryCode?.Trim().ToUpperInvariant();
+
+                if (string.IsNullOrWhiteSpace(code)) continue;
+
+                var entity = await _repo.GetByCodeAsync(code);
+
+                if (entity != null)
+                {
+                    entity.CategoryName = row.CategoryName ?? entity.CategoryName;
+                    entity.Description = row.Description ?? entity.Description;
+                    entity.isActive = row.isActive ?? entity.isActive;
+                    entity.UpdatedBy = currentUserName;
+                    entity.UpdatedAt = now;
+
+                    await _repo.UpdateAsync(entity);
+                }
+                else
+                {
+                    var newCategory = new Category()
+                    {
+                        CategoryCode = code,
+                        CategoryName = row.CategoryName ?? string.Empty,
+                        Description = row.Description,
+                        isActive = row.isActive ?? true,
+                        UpdatedAt = now,
+                        UpdatedBy = currentUserName
+                    };
+
+                    await _repo.AddAsync(newCategory);
+                }
+            }
+        }
+
     }
 }

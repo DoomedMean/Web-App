@@ -175,6 +175,20 @@ function Layout({ children }: LayoutProps) {
                 >
                   Products
                 </Link>
+                <Link
+                  to="/categories"
+                  className="dropdown-item"
+                  onClick={closeMobileMenu}
+                >
+                  Categories
+                </Link>
+                <Link
+                  to="/uoms"
+                  className="dropdown-item"
+                  onClick={closeMobileMenu}
+                >
+                  Unit of Measures (UoM)
+                </Link>
                 {/* <Link
                   to="/bins"
                   className="dropdown-item"
@@ -205,25 +219,11 @@ function Layout({ children }: LayoutProps) {
                   Locations
                 </Link>
                 <Link
-                  to="/categories"
-                  className="dropdown-item"
-                  onClick={closeMobileMenu}
-                >
-                  Categories
-                </Link>
-                <Link
                   to="/reasons"
                   className="dropdown-item"
                   onClick={closeMobileMenu}
                 >
                   Reasons
-                </Link>
-                <Link
-                  to="/uoms"
-                  className="dropdown-item"
-                  onClick={closeMobileMenu}
-                >
-                  Unit of Measures (UoM)
                 </Link>
                 <div className="dropdown-divider"></div>
                 <Link

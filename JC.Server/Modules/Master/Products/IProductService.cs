@@ -9,5 +9,6 @@ namespace JC.Server.Modules.Master.Products
         Task UploadImagesAsync(int productId, ProductImageUploadDto dto);
         Task<IEnumerable<PublicProductDto>> GetAllPublicAsync();
         Task<PublicProductDto?> GetPublicByIdAsync(int id);
+        Task<List<dynamic>> BulkUpdateAsync(Stream fileStream);
     }
 }

@@ -42,7 +42,13 @@ import {
   Search as SearchIcon,
   Block as BlockIcon,
   CheckCircle as ActivateIcon,
+  Upload as UploadIcon,
+  Close as CloseIcon,
+  Download as DownloadIcon,
 } from "@mui/icons-material";
+import { showNotification } from "../../utils/notifications";
+import { excelAPI } from "../../services/shared.api";
+import { downloadFile } from "../../utils/Excel";
 
 type SortField = "uomCode" | "uomName" | "status";
 type SortDirection = "asc" | "desc";
@@ -72,6 +78,10 @@ function UoMMaster() {
     description: "",
     isActive: true,
   });
+  const [showBulkUploadDialog, setShowBulkUploadDialog] = useState(false);
+  const [selectedFile, setSelectedFile] = useState<File | null>(null);
+  const [uploadError, setUploadError] = useState("");
+  const [uploading, setUploading] = useState(false);
 
   if (!hasViewPermission) {
     return (
@@ -243,6 +253,80 @@ function UoMMaster() {
     }
   };
 
+  const handleBulkUpload = () => {
+    setShowBulkUploadDialog(true);
+    setSelectedFile(null);
+    setUploadError("");
+  };
+
+  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file) {
+      const allowedExtensions = [".xlsx", ".xls"];
+      const extension = file.name
+        .substring(file.name.lastIndexOf("."))
+        .toLowerCase();
+
+      if (!allowedExtensions.includes(extension)) {
+        setUploadError("Only Excel files (.xlsx, .xls) are allowed");
+        setSelectedFile(null);
+        return;
+      }
+
+      setSelectedFile(file);
+      setUploadError("");
+    }
+  };
+
+  const handleBulkUploadSubmit = async () => {
+    if (!selectedFile) {
+      setUploadError("Please select a file");
+      return;
+    }
+
+    setUploading(true);
+    setUploadError("");
+    try {
+      const result = await uomAPI.bulkUpdate(selectedFile);
+      setSuccess(result.message || "Bulk update completed successfully");
+      setShowBulkUploadDialog(false);
+      setSelectedFile(null);
+      await loadUoMs();
+    } catch (error: any) {
+      if (error.isAxiosError) {
+        if (error.response?.status === 400) {
+          setUploadError(
+            error.response?.data?.message || "Invalid file format",
+          );
+        } else {
+          setUploadError(
+            error.response?.data?.message || "Failed to upload file",
+          );
+        }
+      } else {
+        setUploadError(
+          "Unexpected error occurred. Please contact IT Administrator.",
+        );
+      }
+    } finally {
+      setUploading(false);
+    }
+  };
+
+  const downloadTemplate = async () => {
+    try {
+      const response = await excelAPI.getTemplate();
+      downloadFile(response);
+    } catch (err: any) {
+      showNotification({
+        title: "Template Error",
+        message: `Error ${err.response?.data?.traceId || ""}: ${err.response?.data?.message || "Failed to download template"}`,
+        type: "error",
+        allowDismiss: false,
+      });
+    }
+  };
+
   return (
     <Container maxWidth="lg" sx={{ mt: 4, mb: 4 }}>
       <Paper sx={{ p: 3 }}>
@@ -260,14 +344,40 @@ function UoMMaster() {
             UoM Master
           </Typography>
           {hasAddPermission && (
-            <Button
-              variant="contained"
-              startIcon={<AddIcon />}
-              onClick={handleCreate}
+            <Stack
+              direction={{ xs: "column", sm: "row" }}
+              spacing={1}
               sx={{ width: { xs: "100%", sm: "auto" } }}
             >
-              Create UoM
-            </Button>
+              {hasUpdatePermission && (
+                <>
+                  <Button
+                    variant="outlined"
+                    startIcon={<DownloadIcon />}
+                    onClick={downloadTemplate}
+                    sx={{ width: { xs: "100%", sm: "auto" } }}
+                  >
+                    Download Template
+                  </Button>
+                  <Button
+                    variant="outlined"
+                    startIcon={<UploadIcon />}
+                    onClick={handleBulkUpload}
+                    sx={{ width: { xs: "100%", sm: "auto" } }}
+                  >
+                    Bulk Update
+                  </Button>
+                </>
+              )}
+              <Button
+                variant="contained"
+                startIcon={<AddIcon />}
+                onClick={handleCreate}
+                sx={{ width: { xs: "100%", sm: "auto" } }}
+              >
+                Create UoM
+              </Button>
+            </Stack>
           )}
         </Toolbar>
         {pageError && (
@@ -601,6 +711,86 @@ function UoMMaster() {
             </Button>
           </DialogActions>
         </form>
+      </Dialog>
+
+      {/* Bulk Upload Dialog */}
+      <Dialog
+        open={showBulkUploadDialog}
+        onClose={() => setShowBulkUploadDialog(false)}
+        maxWidth="sm"
+        fullWidth
+      >
+        <DialogTitle>
+          Bulk Update UoMs
+          <IconButton
+            aria-label="close"
+            onClick={() => setShowBulkUploadDialog(false)}
+            sx={{
+              position: "absolute",
+              right: 8,
+              top: 8,
+              color: (theme) => theme.palette.grey[500],
+            }}
+          >
+            <CloseIcon />
+          </IconButton>
+        </DialogTitle>
+        <DialogContent>
+          {uploadError && (
+            <Alert severity="error" sx={{ mb: 2 }}>
+              {uploadError}
+            </Alert>
+          )}
+          <Stack spacing={2}>
+            <Typography variant="body2" color="text.secondary">
+              Upload an Template Excel file or an Excel file (.xlsx or .xls)
+              containing UoM data. The file should have a sheet named "UoM" with
+              columns:
+            </Typography>
+            <Box sx={{ pl: 2 }}>
+              <Typography variant="body2" component="ul" sx={{ m: 0 }}>
+                <li>UoM Code (Column 1)</li>
+                <li>UoM Name (Column 2)</li>
+                <li>Description (Column 3)</li>
+                <li>Is Active (Column 4) - 1 for active, 0 for inactive</li>
+              </Typography>
+            </Box>
+            <Box>
+              <Button
+                variant="outlined"
+                component="label"
+                fullWidth
+                startIcon={<UploadIcon />}
+              >
+                {selectedFile ? selectedFile.name : "Select File"}
+                <input
+                  type="file"
+                  hidden
+                  accept=".xlsx,.xls"
+                  onChange={handleFileChange}
+                />
+              </Button>
+            </Box>
+          </Stack>
+        </DialogContent>
+        <DialogActions>
+          <Button
+            onClick={() => setShowBulkUploadDialog(false)}
+            disabled={uploading}
+          >
+            Cancel
+          </Button>
+          <Button
+            onClick={handleBulkUploadSubmit}
+            variant="contained"
+            disabled={!selectedFile || uploading}
+            startIcon={
+              uploading ? <CircularProgress size={20} /> : <UploadIcon />
+            }
+          >
+            {uploading ? "Uploading..." : "Upload"}
+          </Button>
+        </DialogActions>
       </Dialog>
     </Container>
   );

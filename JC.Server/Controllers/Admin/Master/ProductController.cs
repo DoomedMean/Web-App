@@ -88,5 +88,40 @@ namespace JC.Server.Controllers.Admin.Master
             var products = await _service.GetAllListNameAsync();
             return Ok(products);
         }
+
+        [HttpPost("bulk-update")]
+        [RequirePermission(AppEnum.Module.MasterData, AppEnum.Permission.Update)]
+        public async Task<IActionResult> BulkUpdate(IFormFile file)
+        {
+            try
+            {
+                if (file == null || file.Length == 0)
+                    return BadRequest(new { message = "File is required" });
+
+                // Validate file extension
+                var allowedExtensions = new[] { ".xlsx", ".xls" };
+                var extension = Path.GetExtension(file.FileName).ToLowerInvariant();
+
+                if (!allowedExtensions.Contains(extension))
+                    return BadRequest(new { message = "Only Excel files (.xlsx, .xls) are allowed" });
+
+                using var stream = file.OpenReadStream();
+                var errors = await _service.BulkUpdateAsync(stream);
+
+                if (errors == null || !errors.Any())
+                {
+                    return Ok(new { message = "Bulk update completed successfully" });
+                }
+                return Ok(new { message = $"Bulk update completed with {errors.Count()} errors", errors });
+        }
+            catch (InvalidOperationException ex)
+            {
+                return BadRequest(new { message = ex.Message });
+            }
+            catch (Exception ex)
+            {
+                return StatusCode(500, new { message = ex.Message });
+            }
+        }
     }
 }

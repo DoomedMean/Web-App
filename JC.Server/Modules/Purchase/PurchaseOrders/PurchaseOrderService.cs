@@ -308,7 +308,7 @@ namespace JC.Server.Modules.Purchase.PurchaseOrders
                     item.SellingPrice
                 });
 
-            return excelBytes;
+            return await excelBytes;
         }
     }
 }
