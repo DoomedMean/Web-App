@@ -25,6 +25,7 @@ namespace JC.Server.Modules.Auths
             _configuration = configuration;
         }
 
+        #region Admin
         public async Task<LoginResponseDto?> LoginAsync(LoginRequestDto dto, string? ipAddress, string? deviceId = null)
         {
             var user = await _repo.GetByNameAsync(dto.userName);
@@ -223,5 +224,147 @@ namespace JC.Server.Modules.Auths
 
             return CryptographicOperations.FixedTimeEquals(attempted, key);
         }
+        #endregion
+
+        #region Store
+        public async Task<StoreLoginResponseDto?> StoreLoginAsync(StoreLoginRequestDto dto, string? ipAddress, string? deviceId = null, string? deviceName = null, string? userAgent = null)
+        {
+            // Get user by email or username
+            StoreCustomerAccount? user = string.IsNullOrWhiteSpace(dto.Email?.Trim()) ?
+                            await _repo.GetByStoreCustomerAccountByPassswordAsync(dto.UserName!) :
+                            await _repo.GetByStoreCustomerAccountByEmailAsync(dto.Email);
+
+            if (user == null || (!string.IsNullOrWhiteSpace(dto.Password) && !VerifyPassword(user.Password, dto.Password)))
+            {
+                return null;
+            }
+
+            // For multi-device login (like Lazada, Tokopedia, Shopee)
+            // We DON'T revoke existing tokens, just create a new one
+            // This allows same account to login on laptop, mobile, tablet simultaneously
+
+            // Generate new refresh token
+            var refreshTokenString = _jwtTokenService.GenerateRefreshToken();
+
+            // Get expiration days from config
+            var jwtSettings = _configuration.GetSection("JwtSettings");
+            var refreshTokenExpirationDays = int.Parse(jwtSettings["RefreshTokenExpirationDays"] ?? "7");
+
+            // Create new StoreRefreshToken entity
+            var refreshToken = new StoreRefreshToken
+            {
+                StoreCustomerID = user.StoreCustomerID,
+                Token = refreshTokenString,
+                DeviceId = deviceId,
+                DeviceName = deviceName,
+                IPAddress = ipAddress,
+                UserAgent = userAgent,
+                ExpiresAt = DateTime.UtcNow.AddDays(refreshTokenExpirationDays),
+                CreatedAt = DateTime.UtcNow,
+                IsRevoked = false
+            };
+
+            // Save new refresh token (NO revocation of old tokens - multi-device support)
+            await _refreshTokenRepo.AddStoreTokenAsync(refreshToken);
+
+            // Generate access token
+            var accessToken = _jwtTokenService.GenerateAccessToken(
+                user.StoreCustomerID,
+                user.StoreCustomerName,
+                0, // Store customers don't have roleID
+                "StoreCustomer",
+                refreshToken.Token,
+                ipAddress,
+                deviceId
+            );
+
+            return new StoreLoginResponseDto
+            {
+                StoreCustomerID = user.StoreCustomerID,
+                StoreCustomerName = user.StoreCustomerName,
+                Email = user.Email,
+                IsActive = user.IsActive,
+                Token = accessToken,
+                RefreshToken = refreshTokenString
+            };
+        }
+
+        public async Task<StoreLoginResponseDto?> StoreRefreshTokenAsync(string refreshToken, string? ipAddress, string? deviceId = null)
+        {
+            // Get refresh token from database
+            var token = await _refreshTokenRepo.GetStoreTokenByTokenAsync(refreshToken);
+
+            // Validate refresh token
+            if (token == null || token.IsRevoked || token.ExpiresAt <= DateTime.UtcNow)
+            {
+                return null;
+            }
+
+            // Get user
+            var user = token.StoreCustomer;
+            if (user == null || !user.IsActive)
+            {
+                return null;
+            }
+
+            // Generate new refresh token (rotation)
+            var newRefreshTokenString = _jwtTokenService.GenerateRefreshToken();
+
+            // Get expiration days from config
+            var jwtSettings = _configuration.GetSection("JwtSettings");
+            var refreshTokenExpirationDays = int.Parse(jwtSettings["RefreshTokenExpirationDays"] ?? "7");
+
+            // Create new refresh token
+            var newRefreshToken = new StoreRefreshToken
+            {
+                StoreCustomerID = user.StoreCustomerID,
+                Token = newRefreshTokenString,
+                DeviceId = deviceId ?? token.DeviceId,
+                DeviceName = token.DeviceName,
+                IPAddress = ipAddress,
+                UserAgent = token.UserAgent,
+                ExpiresAt = DateTime.UtcNow.AddDays(refreshTokenExpirationDays),
+                CreatedAt = DateTime.UtcNow,
+                IsRevoked = false
+            };
+
+            // Revoke old refresh token and replace with new one
+            token.IsRevoked = true;
+            token.RevokedAt = DateTime.UtcNow;
+            token.ReplacedByToken = newRefreshTokenString;
+            token.RevokedReason = "ROTATION";
+            await _refreshTokenRepo.UpdateStoreTokenAsync(token);
+
+            // Save new refresh token
+            await _refreshTokenRepo.AddStoreTokenAsync(newRefreshToken);
+
+            // Generate new access token
+            var newAccessToken = _jwtTokenService.GenerateAccessToken(
+                user.StoreCustomerID,
+                user.StoreCustomerName,
+                0,
+                "StoreCustomer",
+                newRefreshToken.Token,
+                ipAddress,
+                newRefreshToken.DeviceId
+            );
+
+            return new StoreLoginResponseDto
+            {
+                StoreCustomerID = user.StoreCustomerID,
+                StoreCustomerName = user.StoreCustomerName,
+                Email = user.Email,
+                IsActive = user.IsActive,
+                Token = newAccessToken,
+                RefreshToken = newRefreshTokenString
+            };
+        }
+
+        public async Task RevokeStoreTokenAsync(string refreshToken, string? revokedReason = null)
+        {
+            await _refreshTokenRepo.RevokeStoreTokenAsync(refreshToken, revokedReason);
+        }
+
+        #endregion
     }
 }

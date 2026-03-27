@@ -6,5 +6,10 @@ namespace JC.Server.Modules.Users
     public interface IUserRepository : IGenericMasterRepository<User>
     {
         Task<bool> ExistsByNameAsync(string userName, int? excludeUserId = null);
+
+        #region Store
+        Task AddStoreAccountAsync(StoreCustomerAccount entity);
+        Task UpdateStoreAccountAsync(StoreCustomerAccount entity);
+        #endregion
     }
 }

@@ -98,5 +98,35 @@ namespace JC.Server.Modules.Master.Products
             return await _context.Products
                 .FirstOrDefaultAsync(c => c.ProductCode.ToUpper() == code.ToUpper());
         }
+
+        public async Task<IEnumerable<Product>> GetProductByPageAsync(int page = 1, int pageSize = 20, string? search = null, int? categoryID = null)
+        {
+            var query = _context.Products.AsNoTracking()
+                .Include(p => p.Category)
+                .Include(p => p.ProductUoMs.Where(pu => pu.Uom.isActive))
+                    .ThenInclude(p => p.Uom)
+                .Include(p => p.ProductImages.Where(pi => pi.isPrimary))
+                .Where(p => p.isActive);
+
+            // Filter by category
+            if (categoryID != null && categoryID > 0)
+            {
+                query = query.Where(p => p.Category.CategoryID == categoryID);
+            }
+
+            // Filter by search (product code or name)
+            if (!string.IsNullOrWhiteSpace(search))
+            {
+                query = query.Where(p => p.ProductName.Contains(search));
+            }
+
+            // Apply pagination
+            var products = await query
+                .Skip((page - 1) * pageSize)
+                .Take(pageSize)
+                .ToListAsync();
+
+            return products;
+        }
     }
 }

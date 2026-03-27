@@ -12,6 +12,8 @@ namespace JC.Server.Modules.Users
             _context = context;
         }
 
+        #region Admin
+
         public async Task<IEnumerable<User>> GetAllAsync(bool isMasterPage = false)
         {
             return isMasterPage ? await _context.Users.ToListAsync() : await _context.Users.Where(u => u.isActive).ToListAsync();
@@ -53,5 +55,20 @@ namespace JC.Server.Modules.Users
             
             return await query.AnyAsync();
         }
+        #endregion
+
+        #region Store
+        public async Task AddStoreAccountAsync(StoreCustomerAccount entity)
+        {
+            await _context.StoreCustomerAccounts.AddAsync(entity);
+            await _context.SaveChangesAsync();
+        }
+
+        public async Task UpdateStoreAccountAsync(StoreCustomerAccount entity)
+        {
+            _context.StoreCustomerAccounts.Update(entity);
+            await _context.SaveChangesAsync();
+        }
+        #endregion
     }
 }

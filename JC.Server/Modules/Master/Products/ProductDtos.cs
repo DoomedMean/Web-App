@@ -75,7 +75,11 @@ namespace JC.Server.Modules.Master.Products
         public int ProductID { get; set; }
         public string ProductName { get; set; } = null!;
         public string? Description { get; set; }
-        public decimal SellingPrice { get; set; }
+        public decimal MinSellingPrice { get; set; }
+        public decimal MaxSellingPrice { get; set; }
+        public bool HasMultipleUoms { get; set; }
+        public List<ProductUomDto> UomOptions { get; set; } = new(); 
         public List<string>? ImageUrl { get; set; }
+        public int Stock { get; set; }
     }
 }

@@ -1,7 +1,11 @@
 ﻿using JC.Server.Models;
 using JC.Server.Services;
 using Konscious.Security.Cryptography;
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Http.HttpResults;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using System.Runtime.CompilerServices;
 using System.Security.Cryptography;
 using System.Text;
 
@@ -11,13 +15,18 @@ namespace JC.Server.Modules.Users
     {
         private readonly IUserRepository _repo;
         private readonly ICurrentUserService _currentUser;
+        private readonly IWebHostEnvironment _environment;
+        private readonly IHttpClientFactory _httpClientFactory;
 
-        public UserService(IUserRepository repo, ICurrentUserService currentUser)
+        public UserService(IUserRepository repo, ICurrentUserService currentUser, IWebHostEnvironment environment, IHttpClientFactory httpClientFactory)
         {
             _repo = repo;
             _currentUser = currentUser;
+            _environment = environment;
+            _httpClientFactory = httpClientFactory;
         }
 
+        #region Admin
         public async Task<IEnumerable<UserDto>> GetAllAsync(bool isMasterPage)
         {
             var users = await _repo.GetAllAsync(isMasterPage);
@@ -34,7 +43,7 @@ namespace JC.Server.Modules.Users
         public async Task<UserDto> CreateAsync(CreateUserDto dto)
         {
             var userName = dto.UserName.Trim().ToLowerInvariant();
-            
+
             // Check if username already exists
             if (await _repo.ExistsByNameAsync(userName))
             {
@@ -146,7 +155,7 @@ namespace JC.Server.Modules.Users
             // Get the user by username
             var users = await _repo.GetAllAsync();
             var user = users.FirstOrDefault(u => u.UserName.Equals(dto.UserName, StringComparison.OrdinalIgnoreCase));
-            
+
             if (user == null)
             {
                 throw new KeyNotFoundException("User not found");
@@ -229,5 +238,189 @@ namespace JC.Server.Modules.Users
 
             return CryptographicOperations.FixedTimeEquals(attempted, key);
         }
+        #endregion
+
+        #region Store
+        public async Task CreateAccountAsync(StoreUserCreateDto dto)
+        {
+            // Create user account first to get UserID
+            var newStoreCustomerAccount = new StoreCustomerAccount
+            {
+                StoreCustomerName = dto.Name,
+                Password = HashPassword(dto.Password),
+                Sex = dto.Gender == "L" ? true : false,
+                BirthPlace = dto.BirthPlace,
+                BirthDate = dto.BirthDate,
+                Email = dto.Email,
+                Address = dto.Address,
+                PhoneNumber = dto.Phone,
+                ImageUrl = null, // Will be set after processing profile picture
+                GoogleID = dto.GoogleId,
+                IsActive = true,
+                CreatedAt = DateTime.Now,
+                StoreCustomerAddresses = new List<StoreCustomerAddress>
+                {
+                    new StoreCustomerAddress
+                    {
+                        Address = dto.Address,
+                        isActive = true,
+                        UpdatedAt = DateTime.Now 
+                    }
+                }
+            };
+
+            // Save to database to get UserID
+            await _repo.AddStoreAccountAsync(newStoreCustomerAccount);
+
+            // Handle profile picture - both local upload and Google URL
+            string? imageUrl = null;
+
+            if (dto.ProfilePicture != null)
+            {
+                // Save uploaded file with UserID as filename
+                imageUrl = await SaveProfilePictureAsync(dto.ProfilePicture, newStoreCustomerAccount.StoreCustomerID);
+            }
+            else if (!string.IsNullOrWhiteSpace(dto.ProfilePictureUrl))
+            {
+                // Download Google profile picture and save with UserID
+                imageUrl = await DownloadAndSaveProfilePictureAsync(dto.ProfilePictureUrl, newStoreCustomerAccount.StoreCustomerID);
+            }
+
+            // Update ImageUrl if profile picture was processed
+            if (!string.IsNullOrWhiteSpace(imageUrl))
+            {
+                newStoreCustomerAccount.ImageUrl = imageUrl;
+                await _repo.UpdateStoreAccountAsync(newStoreCustomerAccount);
+            }
+        }
+
+        private async Task<string> SaveProfilePictureAsync(IFormFile file, int userId)
+        {
+            try
+            {
+                // Validate file type
+                var allowedExtensions = new[] { ".jpg", ".jpeg", ".png", ".gif" };
+                var extension = Path.GetExtension(file.FileName).ToLowerInvariant();
+
+                if (!allowedExtensions.Contains(extension))
+                {
+                    throw new InvalidOperationException("Only image files (jpg, jpeg, png, gif) are allowed");
+                }
+
+                // Validate file size (max 5MB)
+                if (file.Length > 5 * 1024 * 1024)
+                {
+                    throw new InvalidOperationException("File size must not exceed 5MB");
+                }
+
+                // Create uploads directory if it doesn't exist
+                var uploadsPath = Path.Combine("wwwroot", "images", "profiles");
+                if (!Directory.Exists(uploadsPath))
+                {
+                    Directory.CreateDirectory(uploadsPath);
+                }
+
+                // Use UserID as filename
+                var uniqueFileName = $"{userId}{extension}";
+                var filePath = Path.Combine(uploadsPath, uniqueFileName);
+
+                // Delete old file if exists
+                if (File.Exists(filePath))
+                {
+                    File.Delete(filePath);
+                }
+
+                // Save file
+                using (var stream = new FileStream(filePath, FileMode.Create))
+                {
+                    await file.CopyToAsync(stream);
+                }
+
+                // Return relative URL
+                return $"/images/profiles/{uniqueFileName}";
+            }
+            catch (Exception ex)
+            {
+                throw new InvalidOperationException($"Error saving profile picture: {ex.Message}");
+            }
+        }
+
+        private async Task<string> DownloadAndSaveProfilePictureAsync(string imageUrl, int userId)
+        {
+            try
+            {
+                // Create HttpClient
+                using var httpClient = _httpClientFactory.CreateClient();
+                httpClient.Timeout = TimeSpan.FromSeconds(30);
+
+                // Download image from URL
+                var response = await httpClient.GetAsync(imageUrl);
+
+                if (!response.IsSuccessStatusCode)
+                {
+                    throw new InvalidOperationException($"Failed to download image from URL. Status: {response.StatusCode}");
+                }
+
+                // Get content type to determine extension
+                var contentType = response.Content.Headers.ContentType?.MediaType?.ToLowerInvariant();
+                var extension = contentType switch
+                {
+                    "image/jpeg" => ".jpg",
+                    "image/jpg" => ".jpg",
+                    "image/png" => ".png",
+                    _ => ".jpg" // Default to jpg
+                };
+
+                // Read image bytes
+                var imageBytes = await response.Content.ReadAsByteArrayAsync();
+
+                // Validate file size (max 5MB)
+                if (imageBytes.Length > 5 * 1024 * 1024)
+                {
+                    throw new InvalidOperationException("Downloaded image size exceeds 5MB");
+                }
+
+                // Create uploads directory if it doesn't exist
+                var uploadsPath = Path.Combine("wwwroot", "images", "profiles");
+                if (!Directory.Exists(uploadsPath))
+                {
+                    Directory.CreateDirectory(uploadsPath);
+                }
+
+                // Use UserID as filename
+                var uniqueFileName = $"{userId}{extension}";
+                var filePath = Path.Combine(uploadsPath, uniqueFileName);
+
+                // Delete old file if exists (different extension)
+                var allExtensions = new[] { ".jpg", ".jpeg", ".png", ".gif" };
+                foreach (var ext in allExtensions)
+                {
+                    var oldFilePath = Path.Combine(uploadsPath, $"{userId}{ext}");
+                    if (File.Exists(oldFilePath))
+                    {
+                        File.Delete(oldFilePath);
+                    }
+                }
+
+                // Save file
+                await File.WriteAllBytesAsync(filePath, imageBytes);
+
+                // Return relative URL
+                return $"/images/profiles/{uniqueFileName}";
+            }
+            catch (HttpRequestException ex)
+            {
+                throw new InvalidOperationException($"Failed to download image from Google: {ex.Message}");
+            }
+            catch (TaskCanceledException)
+            {
+                throw new InvalidOperationException("Image download timeout. Please try again.");
+            }
+            catch (Exception ex)
+            {
+                throw new InvalidOperationException($"Error downloading and saving profile picture: {ex.Message}");
+            }
+        }
+        #endregion
     }
 }

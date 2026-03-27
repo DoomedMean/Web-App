@@ -9,5 +9,8 @@
         Task DeleteAsync(int id);
         Task ChangePasswordAsync(int userId, ChangePasswordDto dto);
         Task ResetPasswordAsync(ResetPasswordDto dto);
+        #region Store
+        Task CreateAccountAsync(StoreUserCreateDto dto);
+        #endregion
     }
 }

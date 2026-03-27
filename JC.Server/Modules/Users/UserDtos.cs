@@ -1,4 +1,6 @@
 using System;
+using System.ComponentModel.DataAnnotations;
+using Microsoft.AspNetCore.Http;
 
 namespace JC.Server.Modules.Users
 {
@@ -42,4 +44,39 @@ namespace JC.Server.Modules.Users
         public string NewPassword { get; set; } = null!;
         public string ConfirmPassword { get; set; } = null!;
     }
+
+    #region Store
+    public class StoreUserCreateDto
+    {
+        [Required(ErrorMessage = "Name is required")]
+        public string Name { get; set; } = null!;
+
+        [Required(ErrorMessage = "Email is required")]
+        [EmailAddress(ErrorMessage = "Invalid email format")]
+        public string Email { get; set; } = null!;
+
+        [Required(ErrorMessage = "Password is required")]
+        [MinLength(6, ErrorMessage = "Password must be at least 8 characters")]
+        public string Password { get; set; } = null!;
+
+        [Required(ErrorMessage = "Phone is required")]
+        public string Phone { get; set; } = null!;
+
+        [Required(ErrorMessage = "Birth place is required")]
+        public string BirthPlace { get; set; } = null!;
+
+        [Required(ErrorMessage = "Birth date is required")]
+        public DateTime BirthDate { get; set; }
+
+        [Required(ErrorMessage = "Address is required")]
+        public string Address { get; set; } = null!;
+
+        [Required(ErrorMessage = "Gender is required")]
+        public string Gender { get; set; } = null!;
+
+        public string GoogleId { get; set; }
+        public IFormFile? ProfilePicture { get; set; }
+        public string? ProfilePictureUrl { get; set; }
+    }
+    #endregion
 }

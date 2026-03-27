@@ -7,5 +7,7 @@ namespace JC.Server.Modules.Auths
     {
         Task<User?> GetByNameAsync(string userName);
         Task<User?> GetByIdAsync(int userId);
+        Task<StoreCustomerAccount?> GetByStoreCustomerAccountByPassswordAsync(string StoreCustomerName);
+        Task<StoreCustomerAccount?> GetByStoreCustomerAccountByEmailAsync(string CustomerEmail);
     }
 }

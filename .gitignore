@@ -83,3 +83,4 @@ agent_docs/
 appsettings.Development.json
 [Dd]ocs
 *.sql
+wwwroot

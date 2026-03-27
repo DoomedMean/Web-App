@@ -10,5 +10,9 @@ namespace JC.Server.Modules.Master.Products
         Task<bool> ExistsByCodeAsync(string productCode, int? excludeProductId = null);
         Task DeleteProductImageAsync(ProductImage image);
         Task<Product?> GetByCodeAsync(string code);
+
+        #region Store
+        Task<IEnumerable<Product>> GetProductByPageAsync(int page, int pageSize, string? search = null, int? categoryID = null);
+        #endregion
     }
 }

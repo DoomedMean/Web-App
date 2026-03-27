@@ -3,6 +3,7 @@ using JC.Server.Data;
 using JC.Server.Models;
 using JC.Server.Modules.Master.Categories;
 using JC.Server.Modules.Master.UoMs;
+using JC.Server.Modules.Stock.StockInformation;
 using JC.Server.Services;
 using System.ComponentModel.DataAnnotations;
 
@@ -15,19 +16,22 @@ namespace JC.Server.Modules.Master.Products
         private readonly IUoMRepository _uomRepo;
         private readonly ICategoryRepository _categoryRepo;
         private readonly ICurrentUserService _currentUser;
+        private readonly IStockInformationRepository _stockInformationRepo;
 
         public ProductService(
             AppDbContext dbContext,
             IProductRepository repo, 
             ICategoryRepository categoryRepo, 
             IUoMRepository uomRepo,
-            ICurrentUserService currentUser)
+            ICurrentUserService currentUser,
+            IStockInformationRepository stockInformation)
         {
             _context = dbContext;
             _repo = repo;
             _categoryRepo = categoryRepo;
             _uomRepo = uomRepo;
             _currentUser = currentUser;
+            _stockInformationRepo = stockInformation;
         }
 
         #region Admin
@@ -587,20 +591,39 @@ namespace JC.Server.Modules.Master.Products
         public async Task<IEnumerable<PublicProductDto>> GetAllPublicAsync()
         {
             var products = await _repo.GetAllAsync(isMasterPage: false);
+
             return products
-                .Where(p => p.isActive) // Only active products
-                .Select(p => new PublicProductDto
+                .Select(p =>
                 {
-                    ProductID = p.ProductID,
-                    ProductName = p.ProductName,
-                    Description = p.Description,
-                    SellingPrice = p.ProductUoMs
-                        .Where(u => u.UomID == p.BaseUomID)
-                        .Select(u => u.selling_price)
-                        .FirstOrDefault(),
-                    ImageUrl = p.ProductImages
+                    var uomOptions = p.ProductUoMs
+                    .Select(u => new ProductUomDto
+                    {
+                        UomID = u.UomID,
+                        UomCode = u.Uom?.UomCode,
+                        UomName = u.Uom?.UomName,
+                        ConversionFactor = u.ConversionFactor,
+                        selling_price = u.selling_price
+                    })
+                    .OrderBy(u => u.UomName)
+                    .ToList();
+
+                    var prices = uomOptions.Select(u => u.selling_price).ToList();
+                    var minPrice = prices.Any() ? prices.Min() : 0;
+                    var maxPrice = prices.Any() ? prices.Max() : 0;
+
+                    return new PublicProductDto
+                    {
+                        ProductID = p.ProductID,
+                        ProductName = p.ProductName,
+                        Description = p.Description,
+                        MinSellingPrice = minPrice,
+                        MaxSellingPrice = maxPrice,
+                        HasMultipleUoms = uomOptions.Count > 1,
+                        UomOptions = uomOptions,
+                        ImageUrl = p.ProductImages
                         .Select(img => img.ImageUrl.Replace("/Images/", "/images/"))
                         .ToList()
+                    };
                 })
                 .ToList();
         }
@@ -610,41 +633,81 @@ namespace JC.Server.Modules.Master.Products
             var product = await _repo.GetByIdAsync(id);
             if (product == null || !product.isActive) return null;
 
+            // Get stock for locationID = 1
+            var stock = await _stockInformationRepo.GetAvailableStockAsync(1, id);
+
+            var uomOptions = product.ProductUoMs
+                                .Select(u => new ProductUomDto
+                                {
+                                    UomID = u.UomID,
+                                    UomCode = u.Uom?.UomCode,
+                                    UomName = u.Uom?.UomName,
+                                    ConversionFactor = u.ConversionFactor,
+                                    selling_price = u.selling_price
+                                })
+                                .OrderBy(u => u.selling_price)
+                                .ToList();
+
+            var prices = uomOptions.Select(u => u.selling_price).ToList();
+            var minPrice = prices.Any() ? prices.Min() : 0;
+            var maxPrice = prices.Any() ? prices.Max() : 0;
+
             return new PublicProductDto
             {
                 ProductID = product.ProductID,
                 ProductName = product.ProductName,
                 Description = product.Description,
-                SellingPrice = product.ProductUoMs
-                    .Where(u => u.UomID == product.BaseUomID)
-                    .Select(u => u.selling_price)
-                    .FirstOrDefault(),
+                MinSellingPrice = minPrice,
+                MaxSellingPrice = maxPrice,
+                HasMultipleUoms = uomOptions.Count > 1,
+                UomOptions = uomOptions,
                 ImageUrl = product.ProductImages
                     .OrderByDescending(img => img.isPrimary)
                     .Select(img => img.ImageUrl.Replace("/Images/", "/images/"))
-                    .ToList()
+                    .ToList(),
+                Stock = stock?.Stock ?? 0
             };
         }
 
-        //public async Task<PublicProductDto> GetByPageAsync(string? search, string? category)
-        //{
-        //    var purchaseOrders = await _repo.GetByPageAsync(
-        //        request.Page, request.PageSize, request.SearchTerm,
-        //        request.POTypeID, request.SupplierID, request.Status,
-        //        request.OrderDateFrom, request.OrderDateTo);
+        public async Task<IEnumerable<PublicProductDto>> GetProductByPageAsync(int page, int pageSize, string? search, int? categoryID)
+        {
+            var products = await _repo.GetProductByPageAsync(page, pageSize, search, categoryID);
 
-        //    var product = await _repo.
+            return products
+                    .Select(p =>
+                    {
+                        var uomOptions = p.ProductUoMs
+                        .Select(u => new ProductUomDto
+                        {
+                            UomID = u.UomID,
+                            UomCode = u.Uom?.UomCode,
+                            UomName = u.Uom?.UomName,
+                            ConversionFactor = u.ConversionFactor,
+                            selling_price = u.selling_price
+                        })
+                        .OrderBy(u => u.UomName)
+                        .ToList();
 
-        //    var product
-        //    return new PaginationResult<PurchaseOrderDto>
-        //    {
-        //        Items = purchaseOrders.Items.Select(MapToDto).ToList(),
-        //        TotalCount = purchaseOrders.TotalCount,
-        //        Page = purchaseOrders.Page,
-        //        PageSize = purchaseOrders.PageSize
-        //    };
-        //}
+                        var prices = uomOptions.Select(u => u.selling_price).ToList();
+                        var minPrice = prices.Any() ? prices.Min() : 0;
+                        var maxPrice = prices.Any() ? prices.Max() : 0;
 
+                        return new PublicProductDto
+                        {
+                            ProductID = p.ProductID,
+                            ProductName = p.ProductName,
+                            Description = p.Description,
+                            MinSellingPrice = minPrice,
+                            MaxSellingPrice = maxPrice,
+                            HasMultipleUoms = uomOptions.Count > 1,
+                            UomOptions = uomOptions,
+                            ImageUrl = p.ProductImages
+                            .Select(img => img.ImageUrl.Replace("/Images/", "/images/"))
+                            .ToList()
+                        };
+                    })
+                    .ToList();
+        }
         #endregion
     }
 }

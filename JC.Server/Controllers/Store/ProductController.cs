@@ -1,6 +1,5 @@
-﻿using JC.Server.Attributes;
+﻿using DocumentFormat.OpenXml.Wordprocessing;
 using JC.Server.Modules.Master.Products;
-using JC.Server.Shared.Classes;
 using Microsoft.AspNetCore.Cors;
 using Microsoft.AspNetCore.Mvc;
 
@@ -42,7 +41,7 @@ namespace JC.Server.Controllers.Store
         /// Returns only product name and selling price for active products
         /// No authentication required
         /// </summary>
-        [HttpGet]
+        [HttpGet("all-list")]
         public async Task<IActionResult> GetAll()
         {
             _logger.LogInformation("Store/Product GetAll called from {Origin}", 
@@ -62,26 +61,11 @@ namespace JC.Server.Controllers.Store
         }
 
         // GET: api/store/Product/search?q=keyword&category=Electronics
-        //[HttpGet("search")]
-        //public async Task<IActionResult> Search([FromQuery] string? search, [FromQuery] string? category)
-        //{
-        //    var products = await _service.GetAllPublicAsync();
-
-        //    if (!string.IsNullOrWhiteSpace(q))
-        //    {
-        //        var lower = q.ToLower();
-        //        products = products.Where(p =>
-        //            p.ProductName.ToLower().Contains(lower) ||
-        //            (p.Description != null && p.Description.ToLower().Contains(lower))
-        //        ).ToList();
-        //    }
-
-        //    if (!string.IsNullOrWhiteSpace(category))
-        //    {
-        //        products = products.Where(p => p.Category == category).ToList();
-        //    }
-
-        //    return Ok(products);
-        //}
+        [HttpGet]
+        public async Task<IActionResult> GetProductByFilter([FromQuery] int pageNumber, [FromQuery] int pageSize,[FromQuery] string? search, [FromQuery] int? category)
+        {
+            var products = await _service.GetProductByPageAsync(pageNumber, pageSize, search, category);
+            return Ok(products);
+        }
     }
 }

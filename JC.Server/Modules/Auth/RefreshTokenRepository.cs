@@ -13,6 +13,8 @@ namespace JC.Server.Modules.Auths
             _context = context;
         }
 
+        #region Admin
+
         public async Task<RefreshToken?> GetByTokenAsync(string token)
         {
             return await _context.RefreshTokens
@@ -116,5 +118,65 @@ namespace JC.Server.Modules.Auths
                 await _context.SaveChangesAsync();
             }
         }
+        #endregion
+
+        #region Store
+        public async Task<StoreRefreshToken?> GetStoreTokenByTokenAsync(string token)
+        {
+            return await _context.StoreRefreshTokens
+                .Include(rt => rt.StoreCustomer)
+                .FirstOrDefaultAsync(rt => rt.Token == token);
+        }
+
+        public async Task<IEnumerable<StoreRefreshToken>> GetActiveStoreTokensByCustomerIdAsync(int storeCustomerId)
+        {
+            return await _context.StoreRefreshTokens
+                .Where(rt => rt.StoreCustomerID == storeCustomerId && !rt.IsRevoked && rt.ExpiresAt > DateTime.UtcNow)
+                .OrderByDescending(rt => rt.CreatedAt)
+                .ToListAsync();
+        }
+
+        public async Task AddStoreTokenAsync(StoreRefreshToken refreshToken)
+        {
+            await _context.StoreRefreshTokens.AddAsync(refreshToken);
+            await _context.SaveChangesAsync();
+        }
+
+        public async Task UpdateStoreTokenAsync(StoreRefreshToken refreshToken)
+        {
+            _context.StoreRefreshTokens.Update(refreshToken);
+            await _context.SaveChangesAsync();
+        }
+
+        public async Task RevokeStoreTokenAsync(string token, string? revokedReason = null)
+        {
+            var refreshToken = await GetStoreTokenByTokenAsync(token);
+            if (refreshToken != null && !refreshToken.IsRevoked)
+            {
+                refreshToken.IsRevoked = true;
+                refreshToken.RevokedAt = DateTime.UtcNow;
+                refreshToken.RevokedReason = revokedReason ?? "MANUAL_REVOKE";
+                await UpdateStoreTokenAsync(refreshToken);
+            }
+        }
+
+        public async Task DeleteExpiredStoreTokensAsync()
+        {
+            var cutoffDate = DateTime.UtcNow.AddDays(-30);
+
+            var tokensToDelete = await _context.StoreRefreshTokens
+                .Where(rt => 
+                    rt.ExpiresAt < DateTime.UtcNow ||
+                    (rt.IsRevoked && rt.RevokedAt != null && rt.RevokedAt < cutoffDate)
+                )
+                .ToListAsync();
+
+            if (tokensToDelete.Count > 0)
+            {
+                _context.StoreRefreshTokens.RemoveRange(tokensToDelete);
+                await _context.SaveChangesAsync();
+            }
+        }
+        #endregion
     }
 }

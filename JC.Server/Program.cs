@@ -292,6 +292,9 @@ try
     //builder.Services.AddScoped<JC.Server.Modules.Roles.IRoleRepository, JC.Server.Modules.Roles.RoleRepository>();
     //builder.Services.AddScoped<JC.Server.Modules.Roles.IRoleService, JC.Server.Modules.Roles.RoleService>();
 
+    // Register HttpClient for downloading images from external URLs
+    builder.Services.AddHttpClient();
+
     builder.Services.AddModuleServices();
     builder.Services.AddScoped<SqlAction>();
 

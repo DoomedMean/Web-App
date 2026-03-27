@@ -27,5 +27,19 @@ namespace JC.Server.Modules.Auths
                 .FirstOrDefaultAsync(u => u.UserName == UserName);
             return user;
         }
+
+        public async Task<StoreCustomerAccount?> GetByStoreCustomerAccountByPassswordAsync(string StoreCustomerName)
+        {
+            var entity = await _context.StoreCustomerAccounts
+                .FirstOrDefaultAsync(u => u.StoreCustomerName == StoreCustomerName);
+            return entity;
+        }
+
+        public async Task<StoreCustomerAccount?> GetByStoreCustomerAccountByEmailAsync(string CustomerEmail)
+        {
+            var entity = await _context.StoreCustomerAccounts
+                .FirstOrDefaultAsync(u => u.Email == CustomerEmail);
+            return entity;
+        }
     }
 }

@@ -1,55 +1,25 @@
-import { useEffect, useMemo, useState } from "react";
+import { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import {
-  Container,
-  Button,
-  Stack,
-  Typography,
-  Paper,
-  Autocomplete,
-  TextField,
-  Box,
-  Dialog,
-  DialogTitle,
-  DialogContent,
-  DialogContentText,
-  DialogActions,
-  useTheme,
-  useMediaQuery,
-  IconButton,
-  Tooltip,
-} from "@mui/material";
-import { Add, Delete, Download, UploadFile } from "@mui/icons-material";
-import ExcelJS from "exceljs";
+import { Container, Button, Stack, Typography, useMediaQuery, useTheme } from "@mui/material";
 
-import {
-  supplierAPI,
-  productAPI,
-  purchaseOrderTypeAPI,
-  reasonAPI,
-} from "../../services/master/api";
 import { purchaseOrderAPI } from "../../services/purchase/api";
 import { usePermissions } from "../../hooks/usePermissions";
-
-import type {
-  Supplier,
-  Product,
-  PurchaseOrderType,
-  ProductUoM,
-  Reason,
-} from "../../types/master";
-import type { PurchaseOrder, PurchaseOrderDetail } from "../../types/purchase";
-
 import { showNotification } from "../../utils/notifications";
-import { excelAPI } from "../../services/shared.api";
-import { downloadFile } from "../../utils/Excel";
 
-interface PurchaseOrderItemForm {
-  productID: number;
-  uomID: number;
-  qtyOrdered: string;
-  pricePerUom: string;
-}
+import type { PurchaseOrder } from "../../types/purchase";
+
+// Import custom hooks
+import { usePurchaseOrderData } from "./hooks/usePurchaseOrderData";
+import { usePurchaseOrderForm } from "./hooks/usePurchaseOrderForm";
+import { useItemsManagement } from "./hooks/useItemsManagement";
+import { useExcelImport } from "./hooks/useExcelImport";
+
+// Import components
+import PurchaseOrderHeader from "./components/PurchaseOrderHeader";
+import PurchaseOrderItemsList from "./components/PurchaseOrderItemsList";
+import SuccessDialog from "./components/SuccessDialog";
+import VoidDialog from "./components/VoidDialog";
+
 
 interface Props {
   mode: "create" | "edit" | "view";
@@ -57,6 +27,7 @@ interface Props {
 }
 
 export default function PurchaseOrderForm({ mode, purchaseOrder }: Props) {
+  //#region HOOKS & STATE
   const navigate = useNavigate();
   const isView = mode === "view";
   const theme = useTheme();
@@ -67,255 +38,44 @@ export default function PurchaseOrderForm({ mode, purchaseOrder }: Props) {
   const hasAddPermission = canAdd("PurchaseOrder");
   const hasUpdatePermission = canUpdate("PurchaseOrder");
 
-  const [suppliers, setSuppliers] = useState<Supplier[]>([]);
-  const [products, setProducts] = useState<Product[]>([]);
-  const [types, setTypes] = useState<PurchaseOrderType[]>([]);
-  const [items, setItems] = useState<PurchaseOrderItemForm[]>([]);
+  // Data fetching hook
+  const { suppliers, products, types, reasons } = usePurchaseOrderData();
+
+  // Form state hook
+  const { form, updateForm } = usePurchaseOrderForm();
+
+  // Items management hook
+  const {
+    items,
+    addItem,
+    removeItem,
+    updateItem,
+    productMap,
+    productNameMap,
+    uomMap,
+    productOptions,
+    totalAmount,
+    setItems,
+  } = useItemsManagement({ mode, purchaseOrder, products });
+
+  // Excel import hook
+  const { importItemsFromExcel, downloadTemplate } = useExcelImport({
+    productNameMap,
+    setItems,
+  });
+
+  // Dialog states
   const [openSuccess, setOpenSuccess] = useState(false);
   const [id, setId] = useState<number | null>(null);
-  const [reasons, setReason] = useState<Reason[]>([]);
   const [voidConfirmation, setVoidConfirmation] = useState(false);
   const [voidForm, setVoidForm] = useState({
     reasonID: 0,
     description: "",
   });
+  //#endregion
 
-  const [form, setForm] = useState({
-    supplierID: 0,
-    purchaseOrderTypeID: 0,
-    orderDate: new Date().toISOString().split("T")[0],
-    status: "Approve",
-  });
+  //#region BUSINESS LOGIC
 
-  /* ================= LOAD DATA ================= */
-
-  useEffect(() => {
-    supplierAPI.getAll().then(setSuppliers);
-    productAPI.getAll().then(setProducts);
-    purchaseOrderTypeAPI.getAll().then(setTypes);
-  }, []);
-
-  useEffect(() => {
-    if (
-      (mode === "edit" || mode === "view") &&
-      purchaseOrder &&
-      products.length > 0
-    ) {
-      const mappedItems: PurchaseOrderItemForm[] =
-        purchaseOrder.details?.map((d: PurchaseOrderDetail) => {
-          return {
-            productID: d.productID,
-            uomID: d.uomOrderID,
-            qtyOrdered: d.qtyOrdered?.toString() || "0",
-            pricePerUom: d.pricePerUom?.toString() || "0",
-          };
-        }) || [];
-      reasonAPI.getAll().then(setReason);
-
-      setItems(mappedItems);
-    }
-  }, [mode, purchaseOrder, products]);
-
-  /* ================= EXCEL IMPORT ================= */
-
-  const importItemsFromExcel = async (file: File) => {
-    const buffer = await file.arrayBuffer();
-    const workbook = new ExcelJS.Workbook();
-    await workbook.xlsx.load(buffer);
-
-    const sheet = workbook.getWorksheet("PO-SO");
-    if (!sheet) {
-      showNotification({
-        title: "Import Error",
-        message: "Please ensure the Excel file is using the provided template.",
-        type: "error",
-        allowDismiss: false,
-      });
-      return;
-    }
-
-    const headerRow = sheet.getRow(1);
-
-    const headers = [
-      String(headerRow.getCell(1).value ?? "")
-        .trim()
-        .toLowerCase(),
-      String(headerRow.getCell(2).value ?? "")
-        .trim()
-        .toLowerCase(),
-      String(headerRow.getCell(3).value ?? "")
-        .trim()
-        .toLowerCase(),
-      String(headerRow.getCell(4).value ?? "")
-        .trim()
-        .toLowerCase(),
-      String(headerRow.getCell(5).value ?? "")
-        .trim()
-        .toLowerCase(),
-    ];
-
-    for (const header of [
-      "product name",
-      "uom name",
-      "qty",
-      "purchase price",
-      "selling price",
-    ]) {
-      if (!headers.includes(header)) {
-        showNotification({
-          title: "Import Error",
-          message: `Please ensure the Excel file is using the provided template.`,
-          type: "error",
-          allowDismiss: false,
-        });
-        return;
-      }
-    }
-
-    // const result: {
-    //   productID: number;
-    //   uomID: number;
-    //   uomName: string;
-    //   qtyOrdered: string;
-    //   pricePerUom: string;
-    // }[] = [];
-
-    // const productIDImport: number[] = []; // to track which product details need to be fetched for UoM mapping
-    const result: PurchaseOrderItemForm[] = [];
-
-    sheet.eachRow((row, rowNumber) => {
-      if (rowNumber === 1) return;
-
-      const productName = String(row.getCell(1).value ?? "").trim();
-      const uomName = String(row.getCell(2).value ?? "").trim();
-      const qty = String(row.getCell(3).value ?? "0").trim();
-      const purchasePrice = String(row.getCell(4).value ?? "0").trim();
-
-      const product = productNameMap.get(productName.toLowerCase());
-
-      if (!product || Number(qty) <= 0) return;
-
-      const uomID =
-        product.productUoMs.find(
-          (u) => u.uomName.toLowerCase() === uomName.trim().toLowerCase(),
-        )?.uomID || 0;
-
-      // const uomID =
-      //   uomList.find(
-      //     (u) => u.uomName.toLowerCase() === uomName.trim().toLowerCase(),
-      //   )?.uomID || 0;
-
-      // productIDImport.push(product.productID);
-      result.push({
-        productID: product.productID,
-        uomID: uomID,
-        qtyOrdered: qty,
-        pricePerUom:
-          purchasePrice ??
-          (product.productUoMs
-            .find((u) => u.uomID === uomID)
-            ?.purchase_price?.toString() ||
-            "0"),
-      });
-    });
-
-    // fetch details for all imported products to get UoM info for mapping
-    // const productDetails = await Promise.all(
-    //   [...new Set(productIDImport)].map((id) => productAPI.getById(id)),
-    // );
-
-    // update products state with imported product details to ensure UoM options are available for newly imported products
-    // setProducts((prev) =>
-    //   prev.map((p) => {
-    //     const found = productDetails.find((d) => d.productID === p.productID);
-    //     return found ? { ...p, productUoMs: found.productUoMs } : p;
-    //   }),
-    // );
-
-    // map imported items to include correct uomID based on imported uomName and fetched product details, then merge with existing items in state (update if product already exists, add if new)
-    // result.forEach((item) => {
-    //   const product = productDetails.find(
-    //     (p) => p.productID === item.productID,
-    //   );
-
-    //   item.uomID =
-    //     product?.productUoMs.find((u) => u.uomName === item.uomName)?.uomID ||
-    //     0;
-    // });
-
-    setItems((prev) => {
-      const merged = [...prev];
-
-      result.forEach((newItem) => {
-        const index = merged.findIndex(
-          (i) => i.productID === newItem.productID,
-        );
-
-        if (index !== -1) {
-          merged[index] = newItem;
-        } else {
-          merged.push(newItem);
-        }
-      });
-
-      return merged;
-    });
-  };
-
-  // const downloadTemplate = async () => {
-  //   try {
-  //     const response = await fetch("/api/PurchaseOrder/excel-template");
-  //     if (!response.ok) throw new Error("Template Not Found");
-
-  //     const blob = await response.blob();
-  //     const url = window.URL.createObjectURL(blob);
-  //     const link = document.createElement("a");
-  //     link.href = url;
-  //     link.download = "Items_Template.xlsx";
-  //     link.click();
-  //     window.URL.revokeObjectURL(url);
-  //   } catch (err: any) {
-  //     showNotification({
-  //       title: "Template Error",
-  //       message: `Error ${err.response?.data?.traceId || ""}: ${err.response?.data?.message || "Failed to download template"}`,
-  //       type: "error",
-  //       allowDismiss: false,
-  //     });
-  //   }
-  // };
-
-  const downloadTemplate = async () => {
-    try {
-      const response = await excelAPI.getTemplate();
-      downloadFile(response);
-    } catch (err: any) {
-      showNotification({
-        title: "Template Error",
-        message: `Error ${err.response?.data?.traceId || ""}: ${err.response?.data?.message || "Failed to download template"}`,
-        type: "error",
-        allowDismiss: false,
-      });
-    }
-  };
-
-  /* ================= CALCULATION ================= */
-
-  const totalAmount = useMemo(() => {
-    return items.reduce(
-      (sum, i) =>
-        sum +
-        (parseFloat(i.qtyOrdered) || 0) * (parseFloat(i.pricePerUom) || 0),
-      0,
-    );
-  }, [items]);
-
-  const productOptions = useMemo(() => {
-    return products.filter(
-      (p) => !items.some((it) => it.productID === p.productID),
-    );
-  }, [products]);
-
-  /* ================= CRUD ================= */
 
   const handleSubmit = async () => {
     if (form.supplierID <= 0)
@@ -334,10 +94,10 @@ export default function PurchaseOrderForm({ mode, purchaseOrder }: Props) {
         allowDismiss: false,
       });
 
-    for (const item in items) {
-      if (items[item].productID <= 0 || items[item].uomID <= 0) {
-        let productName =
-          productMap.get(items[item].productID)?.productName || "N/A";
+    for (const item of items) {
+      if (item.productID <= 0 || item.uomID <= 0) {
+        const productName =
+          productMap.get(item.productID)?.productName || "N/A";
         return showNotification({
           title: "Validation",
           message: `Product, UoM, Qty and Price are required for all items.\n (${productName})`,
@@ -347,7 +107,7 @@ export default function PurchaseOrderForm({ mode, purchaseOrder }: Props) {
       }
     }
 
-    let cleanedDetails = items
+    const cleanedDetails = items
       .filter((u) => u.uomID > 0 && u.productID > 0)
       .map((u) => ({
         ...u,
@@ -423,43 +183,11 @@ export default function PurchaseOrderForm({ mode, purchaseOrder }: Props) {
       });
     }
   };
+  //#endregion
 
-  const addItem = () =>
-    setItems((p) => [
-      ...p,
-      {
-        productID: 0,
-        uomID: 0,
-        qtyOrdered: "1",
-        pricePerUom: "0",
-      },
-    ]);
-
-  const removeItem = (i: number) =>
-    setItems((p) => p.filter((_, idx) => idx !== i));
-
-  const productMap = useMemo(() => {
-    return new Map(products.map((p) => [p.productID, p]));
-  }, [products]);
-
-  const productNameMap = useMemo(() => {
-    return new Map(products.map((p) => [p.productName.toLowerCase(), p]));
-  }, [products]);
-
-  const uomMap = useMemo(() => {
-    const map = new Map<number, Map<number, ProductUoM>>();
-
-    products.forEach((p) => {
-      map.set(p.productID, new Map(p.productUoMs.map((u) => [u.uomID, u])));
-    });
-
-    return map;
-  }, [products]);
-
-  /* ================= UI ================= */
+  //#region UI RENDER
 
   return (
-    //#region UI
     <Container maxWidth="lg" sx={{ py: 4 }}>
       <Stack spacing={3}>
         <Typography variant="h4">
@@ -471,358 +199,32 @@ export default function PurchaseOrderForm({ mode, purchaseOrder }: Props) {
         </Typography>
 
         {/* HEADER */}
-        <Paper variant="outlined" sx={{ p: 3 }}>
-          <Stack spacing={2}>
-            {mode !== "create" && (
-              <TextField
-                type="text"
-                label="Purchase Order No."
-                value={purchaseOrder?.purchaseOrderNo}
-                disabled={true}
-              />
-            )}
-
-            {isView ? (
-              <>
-                <TextField
-                  label="Supplier"
-                  value={purchaseOrder?.supplierName || ""}
-                  disabled
-                />
-
-                <TextField
-                  label="PO Type"
-                  value={purchaseOrder?.purchaseOrderTypeName || ""}
-                  disabled
-                />
-              </>
-            ) : (
-              <>
-                <Autocomplete
-                  options={suppliers}
-                  getOptionLabel={(o) => o.supplierName}
-                  value={
-                    suppliers.find((s) => s.supplierID === form.supplierID) ||
-                    null
-                  }
-                  onChange={(_, v) =>
-                    setForm({ ...form, supplierID: v?.supplierID || 0 })
-                  }
-                  renderInput={(p) => <TextField {...p} label="Supplier" />}
-                  disabled={isView}
-                />
-                <Autocomplete
-                  options={types}
-                  getOptionLabel={(o) => o.purchaseOrderTypeName}
-                  value={
-                    types.find(
-                      (t) => t.purchaseOrderTypeID === form.purchaseOrderTypeID,
-                    ) || null
-                  }
-                  onChange={(_, v) =>
-                    setForm({
-                      ...form,
-                      purchaseOrderTypeID: v?.purchaseOrderTypeID || 0,
-                    })
-                  }
-                  renderInput={(p) => <TextField {...p} label="PO Type" />}
-                  disabled={isView}
-                />
-              </>
-            )}
-
-            <TextField
-              type="date"
-              label="Order Date"
-              value={form.orderDate}
-              onChange={(e) => setForm({ ...form, orderDate: e.target.value })}
-              slotProps={{
-                inputLabel: {
-                  shrink: true,
-                },
-              }}
-              disabled={isView}
-            />
-          </Stack>
-        </Paper>
+        <PurchaseOrderHeader
+          mode={mode}
+          purchaseOrder={purchaseOrder}
+          suppliers={suppliers}
+          types={types}
+          form={form}
+          onFormChange={updateForm}
+        />
 
         {/* ITEMS */}
-        <Paper variant="outlined" sx={{ p: 3 }}>
-          <Stack spacing={2}>
-            <Box display="flex" justifyContent="space-between">
-              <Typography variant="h6">Items</Typography>
+        <PurchaseOrderItemsList
+          mode={mode}
+          purchaseOrder={purchaseOrder}
+          items={items}
+          productOptions={productOptions}
+          productMap={productMap}
+          uomMap={uomMap}
+          totalAmount={totalAmount}
+          onAddItem={addItem}
+          onRemoveItem={removeItem}
+          onUpdateItem={updateItem}
+          onDownloadTemplate={downloadTemplate}
+          onImportExcel={importItemsFromExcel}
+        />
 
-              {!isView && (
-                <Stack direction="row" spacing={1}>
-                  {isMobile ? (
-                    <>
-                      <Tooltip title="Download Template">
-                        <IconButton color="primary" onClick={downloadTemplate}>
-                          <Download />
-                        </IconButton>
-                      </Tooltip>
-                      <Tooltip title="Import from Excel">
-                        <IconButton
-                          color="primary"
-                          disabled={isView}
-                          component="label"
-                        >
-                          <UploadFile />
-                          <input
-                            hidden
-                            type="file"
-                            accept=".xlsx"
-                            onChange={async (e) => {
-                              const file = e.target.files?.[0];
-                              if (!file) return;
-                              await importItemsFromExcel(file);
-                              e.target.value = ""; // reset input
-                            }}
-                          />
-                        </IconButton>
-                      </Tooltip>
-                      <Tooltip title="Add Item">
-                        <IconButton color="primary" onClick={addItem}>
-                          <Add />
-                        </IconButton>
-                      </Tooltip>
-                    </>
-                  ) : (
-                    <>
-                      <Button onClick={downloadTemplate}>
-                        Download Template
-                      </Button>
-
-                      <Button
-                        component="label"
-                        variant="outlined"
-                        disabled={isView}
-                      >
-                        Import Excel
-                        <input
-                          hidden
-                          type="file"
-                          accept=".xlsx"
-                          onChange={async (e) => {
-                            const file = e.target.files?.[0];
-                            if (!file) return;
-                            await importItemsFromExcel(file);
-                            e.target.value = ""; // reset input
-                          }}
-                        />
-                      </Button>
-
-                      <Button startIcon={<Add />} onClick={addItem}>
-                        Add Item
-                      </Button>
-                    </>
-                  )}
-                </Stack>
-              )}
-            </Box>
-
-            {items.map((item, i) => (
-              <Paper key={i} variant="outlined" sx={{ p: 2 }}>
-                <Stack spacing={2}>
-                  <Autocomplete
-                    options={productOptions}
-                    getOptionLabel={(o: Product) => o.productName}
-                    value={productMap.get(item.productID) || null}
-                    filterOptions={(options, state) =>
-                      options
-                        .filter((o) =>
-                          o.productName
-                            .toLowerCase()
-                            .includes(state.inputValue.toLowerCase()),
-                        )
-                        .slice(0, 50)
-                    }
-                    onChange={(_, v) => {
-                      if (!v) return;
-                      setItems((p) =>
-                        p.map((x, idx) =>
-                          idx === i
-                            ? {
-                                ...x,
-                                productID: v?.productID || 0,
-                                uomID: v?.baseUomID || 0,
-                                pricePerUom: "0",
-                              }
-                            : x,
-                        ),
-                      );
-                      // productAPI.getById(v.productID).then((data) => {
-                      //   setProducts((p) =>
-                      //     p.map((x) =>
-                      //       x.productID === v.productID
-                      //         ? { ...x, productUoMs: data.productUoMs }
-                      //         : x,
-                      //     ),
-                      //   );
-                      //   setItems((p) =>
-                      //     p.map((x) =>
-                      //       x.productID === v.productID
-                      //         ? {
-                      //             ...x,
-                      //             pricePerUom:
-                      //               data.productUoMs
-                      //                 .find((u) => u.uomID === v.baseUomID)
-                      //                 ?.purchase_price?.toString() || "0",
-                      //           }
-                      //         : x,
-                      //     ),
-                      //   );
-                      // });
-                    }}
-                    renderInput={(p) => <TextField {...p} label="Product" />}
-                    disabled={isView}
-                  />
-
-                  {isView ? (
-                    <TextField
-                      label="UoM"
-                      value={
-                        purchaseOrder?.details?.find(
-                          (d) => d.productID === item.productID,
-                        )?.uomOrderName || ""
-                      }
-                      disabled
-                    />
-                  ) : (
-                    <Autocomplete
-                      options={
-                        productMap.get(item.productID)?.productUoMs || []
-                      }
-                      getOptionLabel={(o) => o.uomName}
-                      value={
-                        uomMap.get(item.productID)?.get(item.uomID) || null
-                      }
-                      onChange={(_, v) =>
-                        setItems((prev) =>
-                          prev.map((x, idx) =>
-                            idx === i
-                              ? {
-                                  ...x,
-                                  uomID: v?.uomID || 0,
-                                  pricePerUom:
-                                    v?.purchase_price?.toString() || "0",
-                                }
-                              : x,
-                          ),
-                        )
-                      }
-                      renderInput={(p) => <TextField {...p} label="UoM" />}
-                      disabled={!item.productID}
-                      sx={{
-                        display: item.productID ? "block" : "none",
-                      }}
-                    />
-                  )}
-
-                  <Stack direction="row" spacing={2}>
-                    <TextField
-                      label="Qty"
-                      type="text"
-                      inputMode="numeric"
-                      slotProps={{
-                        htmlInput: {
-                          maxLength: 18,
-                        },
-                      }}
-                      fullWidth
-                      value={item.qtyOrdered}
-                      disabled={isView}
-                      onKeyDown={(e) => {
-                        if (["e", "E", "+", "-", ","].includes(e.key)) {
-                          e.preventDefault();
-                        }
-                      }}
-                      onChange={(e) => {
-                        const value = e.target.value.replace(/[^\d.]/g, "");
-
-                        setItems((p) =>
-                          p.map((x, idx) =>
-                            idx === i
-                              ? {
-                                  ...x,
-                                  qtyOrdered: value,
-                                }
-                              : x,
-                          ),
-                        );
-                      }}
-                      sx={{
-                        display: item.productID ? "block" : "none",
-                      }}
-                    />
-
-                    <TextField
-                      label="Price (@UoM)"
-                      type="text"
-                      inputMode="numeric"
-                      slotProps={{
-                        htmlInput: {
-                          maxLength: 18,
-                        },
-                      }}
-                      fullWidth
-                      value={item.pricePerUom}
-                      disabled={isView}
-                      onKeyDown={(e) => {
-                        if (["e", "E", "+", "-", ","].includes(e.key)) {
-                          e.preventDefault();
-                        }
-                      }}
-                      onChange={(e) => {
-                        const value = e.target.value.replace(/[^\d.]/g, "");
-                        setItems((p) =>
-                          p.map((x, idx) =>
-                            idx === i
-                              ? {
-                                  ...x,
-                                  pricePerUom: value,
-                                }
-                              : x,
-                          ),
-                        );
-                      }}
-                      sx={{
-                        display: item.productID ? "block" : "none",
-                      }}
-                    />
-                  </Stack>
-
-                  {isView ? (
-                    <TextField
-                      label="Qty Received"
-                      value={
-                        purchaseOrder?.details?.find(
-                          (d) => d.productID === item.productID,
-                        )?.qtyReceipt || 0
-                      }
-                      disabled
-                    />
-                  ) : null}
-
-                  {!isView && (
-                    <Button
-                      color="error"
-                      startIcon={<Delete />}
-                      onClick={() => removeItem(i)}
-                    >
-                      Remove
-                    </Button>
-                  )}
-                </Stack>
-              </Paper>
-            ))}
-
-            <Typography variant="h6">
-              Total: Rp {totalAmount.toLocaleString("en-ID")}
-            </Typography>
-          </Stack>
-        </Paper>
-
+        {/* ACTIONS */}
         {!isView ? (
           <Button variant="contained" size="large" onClick={handleSubmit}>
             Save Purchase Order
@@ -837,11 +239,7 @@ export default function PurchaseOrderForm({ mode, purchaseOrder }: Props) {
                 color="error"
                 disabled={purchaseOrder?.status !== "Approve"}
                 onClick={() => {
-                  setVoidForm({
-                    ...voidForm,
-                    reasonID: 0,
-                    description: "",
-                  });
+                  setVoidForm({ reasonID: 0, description: "" });
                   setVoidConfirmation(true);
                 }}
               >
@@ -871,77 +269,21 @@ export default function PurchaseOrderForm({ mode, purchaseOrder }: Props) {
         </Button>
       </Stack>
 
-      <Dialog open={openSuccess} onClose={() => setOpenSuccess(false)}>
-        <DialogTitle>Success</DialogTitle>
-        <DialogContent>
-          <DialogContentText>
-            Purchase Order saved successfully.
-          </DialogContentText>
-        </DialogContent>
-        <DialogActions>
-          <Button
-            onClick={() => {
-              setOpenSuccess(false);
-              navigate(`/purchase-orders/${id}`);
-            }}
-          >
-            Stay
-          </Button>
-          <Button
-            variant="contained"
-            onClick={() => navigate("/purchase-orders")}
-          >
-            Go to List
-          </Button>
-        </DialogActions>
-      </Dialog>
+      {/* DIALOGS */}
+      <SuccessDialog
+        open={openSuccess}
+        onClose={() => setOpenSuccess(false)}
+        purchaseOrderId={id}
+      />
 
-      <Dialog
+      <VoidDialog
         open={voidConfirmation}
         onClose={() => setVoidConfirmation(false)}
-      >
-        <DialogTitle>Void Transaction</DialogTitle>
-        <DialogContent>
-          <Stack spacing={2} mt={2}>
-            <Autocomplete
-              options={reasons}
-              getOptionLabel={(o: Reason) => o.reasonName}
-              value={
-                reasons.find((r) => r.reasonID === voidForm?.reasonID) || null
-              }
-              onChange={(_, v) => {
-                if (!v) return;
-                setVoidForm({
-                  ...voidForm,
-                  reasonID: v.reasonID!,
-                });
-              }}
-              renderInput={(p) => <TextField {...p} label="Reason" />}
-            />
-            <TextField
-              label="Description"
-              value={voidForm.description}
-              onChange={(e) =>
-                setVoidForm({
-                  ...voidForm,
-                  description: e.target.value,
-                })
-              }
-            />
-          </Stack>
-        </DialogContent>
-        <DialogActions>
-          <Button
-            variant="contained"
-            color="error"
-            disabled={!voidForm.reasonID}
-            onClick={handleVoid}
-          >
-            Void
-          </Button>
-          <Button onClick={() => setVoidConfirmation(false)}>Cancel</Button>
-        </DialogActions>
-      </Dialog>
+        reasons={reasons}
+        voidForm={voidForm}
+        onVoidFormChange={(updates) => setVoidForm({ ...voidForm, ...updates })}
+        onVoid={handleVoid}
+      />
     </Container>
   );
   //#endregion
