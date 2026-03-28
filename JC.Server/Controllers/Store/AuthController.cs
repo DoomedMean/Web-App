@@ -48,7 +48,7 @@ namespace JC.Server.Controllers.Store
                 loginResult.StoreCustomerID,
                 loginResult.StoreCustomerName,
                 loginResult.Email,
-                loginResult.IsActive
+                loginResult.ProfilePictureUrl
             });
         }
 
@@ -87,7 +87,7 @@ namespace JC.Server.Controllers.Store
                 loginResult.StoreCustomerID,
                 loginResult.StoreCustomerName,
                 loginResult.Email,
-                loginResult.IsActive
+                loginResult.ProfilePictureUrl
             });
         }
 
@@ -117,7 +117,7 @@ namespace JC.Server.Controllers.Store
                 result.StoreCustomerID,
                 result.StoreCustomerName,
                 result.Email,
-                result.IsActive
+                result.ProfilePictureUrl
             });
         }
 

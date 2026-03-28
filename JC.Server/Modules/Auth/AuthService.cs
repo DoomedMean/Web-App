@@ -3,6 +3,7 @@ using System.Text;
 using JC.Server.Models;
 using JC.Server.Services;
 using Konscious.Security.Cryptography;
+using Microsoft.AspNetCore.Http;
 
 namespace JC.Server.Modules.Auths
 {
@@ -12,17 +13,20 @@ namespace JC.Server.Modules.Auths
         private readonly IJwtTokenService _jwtTokenService;
         private readonly IRefreshTokenRepository _refreshTokenRepo;
         private readonly IConfiguration _configuration;
+        private readonly IHttpContextAccessor _httpContextAccessor;
 
         public AuthService(
             IAuthRepository repo, 
             IJwtTokenService jwtTokenService,
             IRefreshTokenRepository refreshTokenRepo,
-            IConfiguration configuration)
+            IConfiguration configuration,
+            IHttpContextAccessor httpContextAccessor)
         {
             _repo = repo;
             _jwtTokenService = jwtTokenService;
             _refreshTokenRepo = refreshTokenRepo;
             _configuration = configuration;
+            _httpContextAccessor = httpContextAccessor;
         }
 
         #region Admin
@@ -278,6 +282,9 @@ namespace JC.Server.Modules.Auths
                 deviceId
             );
 
+            // Build full profile picture URL with server base URL
+            var profilePictureUrl = GetFullImageUrl(user.ImageUrl);
+
             return new StoreLoginResponseDto
             {
                 StoreCustomerID = user.StoreCustomerID,
@@ -285,7 +292,8 @@ namespace JC.Server.Modules.Auths
                 Email = user.Email,
                 IsActive = user.IsActive,
                 Token = accessToken,
-                RefreshToken = refreshTokenString
+                RefreshToken = refreshTokenString,
+                ProfilePictureUrl = profilePictureUrl
             };
         }
 
@@ -349,6 +357,9 @@ namespace JC.Server.Modules.Auths
                 newRefreshToken.DeviceId
             );
 
+            // Build full profile picture URL with server base URL
+            var profilePictureUrl = GetFullImageUrl(user.ImageUrl);
+
             return new StoreLoginResponseDto
             {
                 StoreCustomerID = user.StoreCustomerID,
@@ -356,7 +367,8 @@ namespace JC.Server.Modules.Auths
                 Email = user.Email,
                 IsActive = user.IsActive,
                 Token = newAccessToken,
-                RefreshToken = newRefreshTokenString
+                RefreshToken = newRefreshTokenString,
+                ProfilePictureUrl = profilePictureUrl
             };
         }
 
@@ -365,6 +377,34 @@ namespace JC.Server.Modules.Auths
             await _refreshTokenRepo.RevokeStoreTokenAsync(refreshToken, revokedReason);
         }
 
+        #endregion
+
+        #region Helper Methods
+        private string? GetFullImageUrl(string? imageUrl)
+        {
+            if (string.IsNullOrWhiteSpace(imageUrl))
+                return null;
+
+            // If already a full URL, return as is
+            if (imageUrl.StartsWith("http://", StringComparison.OrdinalIgnoreCase) ||
+                imageUrl.StartsWith("https://", StringComparison.OrdinalIgnoreCase))
+            {
+                return imageUrl;
+            }
+
+            // Build base URL from current request
+            var httpContext = _httpContextAccessor.HttpContext;
+            if (httpContext == null)
+                return imageUrl;
+
+            var request = httpContext.Request;
+            var baseUrl = $"{request.Scheme}://{request.Host}";
+
+            // Ensure imageUrl starts with /
+            var url = imageUrl.StartsWith("/") ? imageUrl : $"/{imageUrl}";
+
+            return $"{baseUrl}{url}";
+        }
         #endregion
     }
 }

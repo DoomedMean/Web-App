@@ -32,6 +32,7 @@ namespace JC.Server.Modules.Auths
         public bool IsActive { get; set; }
         public string Token { get; set; } = null!;
         public string? RefreshToken { get; set; }
+        public string? ProfilePictureUrl { get; set; }
     }
     #endregion
 }
