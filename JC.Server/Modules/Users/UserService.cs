@@ -237,6 +237,31 @@ namespace JC.Server.Modules.Users
         #endregion
 
         #region Store
+        public async Task<StoreCustomerAccountDto?> GetStoreCustomerAccountByIdAsync(string id)
+        {
+            Guid.TryParse(id, out Guid StoreCustomerID);
+            var user = await _repo.GetStoreCustomerAccountByIdAsync(StoreCustomerID);
+            if (user == null) return null;
+
+            return new StoreCustomerAccountDto {
+                StoreCustomerAccountID = user.StoreCustomerAccountID.ToString(),
+                StoreCustomerAccountName = user.StoreCustomerAccountName,
+                Sex = user.Sex,
+                BirthPlace = user.BirthPlace,
+                BirthDate = user.BirthDate,
+                Email = user.Email,
+                PhoneNumber = user.PhoneNumber,
+                ImageUrl = user.ImageUrl,
+                storeCustomerAddresses = user.StoreCustomerAddresses?
+                .Select(p =>  new StoreCustomerAddressDto
+                {
+                    StoreCustomerAddressID = p.StoreCustomerAddressID,
+                    Address = p.Address,
+                    IsActive = p.isActive
+                }).ToList()
+            };
+        }
+
         public async Task CreateAccountAsync(StoreUserCreateDto dto)
         {
             // Create user account first to get UserID
@@ -249,7 +274,7 @@ namespace JC.Server.Modules.Users
                 BirthDate = dto.BirthDate,
                 Email = dto.Email,
                 Address = dto.Address,
-                PhoneNumber = dto.Phone,
+                PhoneNumber = dto.PhoneNumber,
                 ImageUrl = null, // Will be set after processing profile picture
                 GoogleID = dto.GoogleId,
                 IsActive = true,
@@ -416,6 +441,51 @@ namespace JC.Server.Modules.Users
             {
                 throw new InvalidOperationException($"Error downloading and saving profile picture: {ex.Message}");
             }
+        }
+        public async Task<StoreCustomerAddressDto> UpdateStoreCustomerAddressAsync(StoreCustomerAddressDto dto, string action)
+        {
+            Guid.TryParse(dto.StoreCustomerAccountID, out Guid userid);
+            var user = await _repo.GetStoreAccountByIDAsync(userid);
+            if (user == null) throw new KeyNotFoundException("User Not found");
+
+            StoreCustomerAddress? affectedAddress = null;
+
+            if (action == "ADD")
+            {
+                var newAddress = new StoreCustomerAddress
+                {
+                    Address = dto.Address ?? string.Empty,
+                    isActive = false,
+                    UpdatedAt = DateTime.Now
+                };
+                user.StoreCustomerAddresses.Add(newAddress);
+                affectedAddress = newAddress;
+            }
+            else
+            {
+                var row = user.StoreCustomerAddresses.FirstOrDefault(p => p.StoreCustomerAddressID == dto.StoreCustomerAddressID);
+                if (row != null)
+                {
+                    affectedAddress = row;
+                    user.StoreCustomerAddresses.Remove(row);
+                }
+            }
+            await _repo.UpdateStoreAccountAsync(user);
+
+            // Return the affected address DTO
+            if (affectedAddress != null)
+            {
+                return new StoreCustomerAddressDto
+                {
+                    StoreCustomerAccountID = dto.StoreCustomerAccountID,
+                    StoreCustomerAddressID = affectedAddress.StoreCustomerAddressID,
+                    Address = affectedAddress.Address,
+                    IsActive = affectedAddress.isActive
+                };
+            }
+
+            // Return dto as fallback (should not happen in normal flow)
+            return dto;
         }
         #endregion
     }

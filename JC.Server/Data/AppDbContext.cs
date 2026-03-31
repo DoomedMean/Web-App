@@ -668,7 +668,6 @@ public partial class AppDbContext : DbContext
 
         modelBuilder.Entity<StoreCustomerAddress>(entity =>
         {
-            entity.Property(e => e.StoreCustomerAddressID).ValueGeneratedNever();
             entity.Property(e => e.UpdatedAt).HasDefaultValueSql("(sysdatetime())", "DF_StoreCustomerAddress_UpdatedAt");
 
             entity.HasOne(d => d.StoreCustomer).WithMany(p => p.StoreCustomerAddresses)

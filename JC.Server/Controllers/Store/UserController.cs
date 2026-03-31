@@ -18,7 +18,7 @@ namespace JC.Server.Controllers.Store.User
             _service = service;
         }
 
-        // POST: api/User/register
+        // POST: api/store/User/register
         [HttpPost("register")]
         public async Task<IActionResult> RegisterAccount([FromForm] StoreUserCreateDto dto)
         {
@@ -37,13 +37,43 @@ namespace JC.Server.Controllers.Store.User
             }
         }
 
-        // GET: api/User/{id}
+        // GET: api/store/User/{id}
         [HttpGet("{id}")]
-        public async Task<IActionResult> GetById(int id)
+        public async Task<IActionResult> GetStoreCustomerAccountById(string id)
         {
-            var user = await _service.GetByIdAsync(id);
+            var user = await _service.GetStoreCustomerAccountByIdAsync(id);
             if (user == null) return NotFound();
             return Ok(user);
+        }
+
+        // DELETE: api/store/User/address-delete
+        [HttpDelete("address-delete")]
+        public async Task<IActionResult> RemoveStoreCustomerAddress([FromBody] StoreCustomerAddressDto dto)
+        {
+            try
+            {
+                var result = await _service.UpdateStoreCustomerAddressAsync(dto, "DELETE");
+                return Ok(result);
+            }
+            catch (KeyNotFoundException)
+            {
+                return NotFound();
+            }
+        }
+
+        // POST: api/store/User/address-add
+        [HttpPost("address-add")]
+        public async Task<IActionResult> AddStoreCustomerAddress([FromBody] StoreCustomerAddressDto dto)
+        {
+            try
+            {
+                var result = await _service.UpdateStoreCustomerAddressAsync(dto, "ADD");
+                return Ok(result);
+            }
+            catch (KeyNotFoundException)
+            {
+                return NotFound();
+            }
         }
 
         [HttpPut("{id}")]

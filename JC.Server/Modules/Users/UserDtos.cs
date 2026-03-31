@@ -46,6 +46,26 @@ namespace JC.Server.Modules.Users
     }
 
     #region Store
+    public class StoreCustomerAccountDto
+    {
+        public string StoreCustomerAccountID { get; set; } = null!;
+        public string StoreCustomerAccountName { get; set; } = null!;
+        public bool Sex { get; set; }
+        public string BirthPlace { get; set; } = null!;
+        public DateTime? BirthDate { get; set; } = null!;
+        public string Email { get; set; } = null!;
+        public string PhoneNumber { get; set; } = null!;
+        public string? ImageUrl { get; set; }
+        public List<StoreCustomerAddressDto>? storeCustomerAddresses { get; set; }
+    }
+    public class StoreCustomerAddressDto
+    {
+        public string? StoreCustomerAccountID { get; set; }
+        public int StoreCustomerAddressID { get; set; }
+        public string? Address { get; set; }
+        public bool IsActive { get; set; }
+    }
+
     public class StoreUserCreateDto
     {
         [Required(ErrorMessage = "Name is required")]
@@ -59,8 +79,8 @@ namespace JC.Server.Modules.Users
         [MinLength(6, ErrorMessage = "Password must be at least 8 characters")]
         public string Password { get; set; } = null!;
 
-        [Required(ErrorMessage = "Phone is required")]
-        public string Phone { get; set; } = null!;
+        [Required(ErrorMessage = "Phone Number is required")]
+        public string PhoneNumber { get; set; } = null!;
 
         [Required(ErrorMessage = "Birth place is required")]
         public string BirthPlace { get; set; } = null!;

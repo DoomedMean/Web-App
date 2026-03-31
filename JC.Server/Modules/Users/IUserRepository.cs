@@ -8,9 +8,11 @@ namespace JC.Server.Modules.Users
         Task<bool> ExistsByNameAsync(string userName, int? excludeUserId = null);
 
         #region Store
+        Task<StoreCustomerAccount?> GetStoreCustomerAccountByIdAsync(Guid id);
         Task AddStoreAccountAsync(StoreCustomerAccount entity);
         Task UpdateStoreAccountAsync(StoreCustomerAccount entity);
         Task<StoreCustomerAccount?> GetStoreAccountByIDAsync(Guid StoreCustomerAccountID);
+        Task<StoreCustomerAddress?> GetStoreCustomerAddressByIdAsync(int id);
         #endregion
     }
 }

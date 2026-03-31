@@ -58,6 +58,12 @@ namespace JC.Server.Modules.Users
         #endregion
 
         #region Store
+        public async Task<StoreCustomerAccount?> GetStoreCustomerAccountByIdAsync(Guid id)
+        {
+            return await _context.StoreCustomerAccounts
+                .Include(u => u.StoreCustomerAddresses)
+                .FirstOrDefaultAsync(u => u.StoreCustomerAccountID == id);
+        }
         public async Task AddStoreAccountAsync(StoreCustomerAccount entity)
         {
             await _context.StoreCustomerAccounts.AddAsync(entity);
@@ -74,6 +80,11 @@ namespace JC.Server.Modules.Users
         {
             return await _context.StoreCustomerAccounts
                 .FirstOrDefaultAsync(a => a.StoreCustomerAccountID == StoreCustomerIAccountD);
+        }
+        public async Task<StoreCustomerAddress?> GetStoreCustomerAddressByIdAsync(int id)
+        {
+            return await _context.StoreCustomerAddresses
+                .FirstOrDefaultAsync(a => a.StoreCustomerAddressID == id);
         }
         #endregion
     }
