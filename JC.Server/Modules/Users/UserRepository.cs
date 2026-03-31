@@ -69,6 +69,12 @@ namespace JC.Server.Modules.Users
             _context.StoreCustomerAccounts.Update(entity);
             await _context.SaveChangesAsync();
         }
+
+        public async Task<StoreCustomerAccount?> GetStoreAccountByIDAsync(Guid StoreCustomerIAccountD)
+        {
+            return await _context.StoreCustomerAccounts
+                .FirstOrDefaultAsync(a => a.StoreCustomerAccountID == StoreCustomerIAccountD);
+        }
         #endregion
     }
 }

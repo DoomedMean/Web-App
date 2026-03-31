@@ -31,7 +31,7 @@ namespace JC.Server.Modules.Auths
         public async Task<StoreCustomerAccount?> GetByStoreCustomerAccountByPassswordAsync(string StoreCustomerName)
         {
             var entity = await _context.StoreCustomerAccounts
-                .FirstOrDefaultAsync(u => u.StoreCustomerName == StoreCustomerName);
+                .FirstOrDefaultAsync(u => u.StoreCustomerAccountName == StoreCustomerName);
             return entity;
         }
 

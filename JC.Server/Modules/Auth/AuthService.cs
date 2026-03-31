@@ -273,8 +273,8 @@ namespace JC.Server.Modules.Auths
 
             // Generate access token
             var accessToken = _jwtTokenService.GenerateAccessToken(
-                user.StoreCustomerID,
-                user.StoreCustomerName,
+                user.StoreCustomerAccountID,
+                user.StoreCustomerAccountName,
                 0, // Store customers don't have roleID
                 "StoreCustomer",
                 refreshToken.Token,
@@ -287,8 +287,8 @@ namespace JC.Server.Modules.Auths
 
             return new StoreLoginResponseDto
             {
-                StoreCustomerID = user.StoreCustomerID,
-                StoreCustomerName = user.StoreCustomerName,
+                StoreCustomerID = user.StoreCustomerAccountID,
+                StoreCustomerName = user.StoreCustomerAccountName,
                 Email = user.Email,
                 IsActive = user.IsActive,
                 Token = accessToken,
@@ -348,8 +348,8 @@ namespace JC.Server.Modules.Auths
 
             // Generate new access token
             var newAccessToken = _jwtTokenService.GenerateAccessToken(
-                user.StoreCustomerID,
-                user.StoreCustomerName,
+                user.StoreCustomerAccountID,
+                user.StoreCustomerAccountName,
                 0,
                 "StoreCustomer",
                 newRefreshToken.Token,
@@ -362,8 +362,8 @@ namespace JC.Server.Modules.Auths
 
             return new StoreLoginResponseDto
             {
-                StoreCustomerID = user.StoreCustomerID,
-                StoreCustomerName = user.StoreCustomerName,
+                StoreCustomerID = user.StoreCustomerAccountID,
+                StoreCustomerName = user.StoreCustomerAccountName,
                 Email = user.Email,
                 IsActive = user.IsActive,
                 Token = newAccessToken,

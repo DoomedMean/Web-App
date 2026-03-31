@@ -26,7 +26,7 @@ namespace JC.Server.Modules.Auths
 
     public class StoreLoginResponseDto
     {
-        public int StoreCustomerID { get; set; }
+        public Guid StoreCustomerID { get; set; }
         public string StoreCustomerName { get; set; } = null!;
         public string Email { get; set; } = null!;
         public bool IsActive { get; set; }

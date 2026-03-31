@@ -41,5 +41,13 @@
             Add,
             Update,
         }
+
+        public enum StoreStatusOrder
+        {
+            Active,
+            WaitingPayment,
+            Shipping,
+            Completed
+        }
     }
 }

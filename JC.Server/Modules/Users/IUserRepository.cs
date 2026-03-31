@@ -10,6 +10,7 @@ namespace JC.Server.Modules.Users
         #region Store
         Task AddStoreAccountAsync(StoreCustomerAccount entity);
         Task UpdateStoreAccountAsync(StoreCustomerAccount entity);
+        Task<StoreCustomerAccount?> GetStoreAccountByIDAsync(Guid StoreCustomerAccountID);
         #endregion
     }
 }

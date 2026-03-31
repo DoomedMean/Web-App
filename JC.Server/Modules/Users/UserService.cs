@@ -1,11 +1,7 @@
 ﻿using JC.Server.Models;
 using JC.Server.Services;
 using Konscious.Security.Cryptography;
-using Microsoft.AspNetCore.Hosting;
-using Microsoft.AspNetCore.Http.HttpResults;
-using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
-using System.Runtime.CompilerServices;
 using System.Security.Cryptography;
 using System.Text;
 
@@ -246,7 +242,7 @@ namespace JC.Server.Modules.Users
             // Create user account first to get UserID
             var newStoreCustomerAccount = new StoreCustomerAccount
             {
-                StoreCustomerName = dto.Name,
+                StoreCustomerAccountName = dto.Name,
                 Password = HashPassword(dto.Password),
                 Sex = dto.Gender == "L" ? true : false,
                 BirthPlace = dto.BirthPlace,

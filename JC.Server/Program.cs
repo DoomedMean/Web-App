@@ -296,6 +296,7 @@ try
     builder.Services.AddHttpClient();
 
     builder.Services.AddModuleServices();
+    builder.Services.AddScoped<JC.Server.Shared.Interfaces.IUnitOfWork, JC.Server.Data.UnitOfWork>();
     builder.Services.AddScoped<SqlAction>();
 
     builder.Services.AddCors(options =>

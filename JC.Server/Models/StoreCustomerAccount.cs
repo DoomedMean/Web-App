@@ -12,9 +12,11 @@ public partial class StoreCustomerAccount
     [Key]
     public int StoreCustomerID { get; set; }
 
+    public Guid StoreCustomerAccountID { get; set; }
+
     [StringLength(150)]
     [Unicode(false)]
-    public string StoreCustomerName { get; set; } = null!;
+    public string StoreCustomerAccountName { get; set; } = null!;
 
     [StringLength(255)]
     [Unicode(false)]
@@ -56,6 +58,12 @@ public partial class StoreCustomerAccount
 
     [Precision(3)]
     public DateTime UpdatedAt { get; set; }
+
+    [InverseProperty("StoreCustomer")]
+    public virtual StoreCartSummary? StoreCartSummary { get; set; }
+
+    [InverseProperty("StoreCustomer")]
+    public virtual ICollection<StoreCart> StoreCarts { get; set; } = new List<StoreCart>();
 
     [InverseProperty("StoreCustomer")]
     public virtual ICollection<StoreCustomerAddress> StoreCustomerAddresses { get; set; } = new List<StoreCustomerAddress>();

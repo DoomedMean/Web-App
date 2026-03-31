@@ -96,7 +96,12 @@ namespace JC.Server.Modules.Master.Products
         public async Task<Product?> GetByCodeAsync(string code)
         {
             return await _context.Products
-                .FirstOrDefaultAsync(c => c.ProductCode.ToUpper() == code.ToUpper());
+                    .Include(p => p.Category)
+                    .Include(p => p.BaseUom)
+                    .Include(p => p.ProductUoMs.Where(pu => pu.Uom.isActive))
+                    .ThenInclude(pu => pu.Uom)
+                    .Include(p => p.ProductImages)
+                    .FirstOrDefaultAsync(c => c.ProductCode.ToUpper() == code.ToUpper());
         }
 
         public async Task<IEnumerable<Product>> GetProductByPageAsync(int page = 1, int pageSize = 20, string? search = null, int? categoryID = null)

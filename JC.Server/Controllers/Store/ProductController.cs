@@ -51,11 +51,11 @@ namespace JC.Server.Controllers.Store
             return Ok(products);
         }
 
-        // GET: api/store/Product/{id}
-        [HttpGet("{id}")]
-        public async Task<IActionResult> GetById(int id)
+        // GET: api/store/Product/{ProductCode}
+        [HttpGet("{ProductCode}")]
+        public async Task<IActionResult> GetById(string ProductCode)
         {
-            var product = await _service.GetPublicByIdAsync(id);
+            var product = await _service.GetPublicByCodeAsync(ProductCode);
             if (product == null) return NotFound();
             return Ok(product);
         }

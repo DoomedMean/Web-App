@@ -9,7 +9,7 @@ namespace JC.Server.Modules.Master.Products
         Task ToggleStatusAsync(int id);
         Task UploadImagesAsync(int productId, ProductImageUploadDto dto);
         Task<IEnumerable<PublicProductDto>> GetAllPublicAsync();
-        Task<PublicProductDto?> GetPublicByIdAsync(int id);
+        Task<PublicProductDto?> GetPublicByCodeAsync(string productCode);
         Task<List<dynamic>> BulkUpdateAsync(Stream fileStream);
 
         #region Store

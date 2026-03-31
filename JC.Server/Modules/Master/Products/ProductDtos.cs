@@ -72,7 +72,7 @@ namespace JC.Server.Modules.Master.Products
     // DTO for public/customer access
     public class PublicProductDto
     {
-        public int ProductID { get; set; }
+        public string ProductCode { get; set; } = null!;
         public string ProductName { get; set; } = null!;
         public string? Description { get; set; }
         public decimal MinSellingPrice { get; set; }

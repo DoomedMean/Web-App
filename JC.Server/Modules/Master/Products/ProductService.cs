@@ -613,7 +613,7 @@ namespace JC.Server.Modules.Master.Products
 
                     return new PublicProductDto
                     {
-                        ProductID = p.ProductID,
+                        ProductCode = p.ProductCode,
                         ProductName = p.ProductName,
                         Description = p.Description,
                         MinSellingPrice = minPrice,
@@ -628,13 +628,13 @@ namespace JC.Server.Modules.Master.Products
                 .ToList();
         }
 
-        public async Task<PublicProductDto?> GetPublicByIdAsync(int id)
+        public async Task<PublicProductDto?> GetPublicByCodeAsync(string ProductCode)
         {
-            var product = await _repo.GetByIdAsync(id);
+            var product = await _repo.GetByCodeAsync(ProductCode);
             if (product == null || !product.isActive) return null;
 
             // Get stock for locationID = 1
-            var stock = await _stockInformationRepo.GetAvailableStockAsync(1, id);
+            var stock = await _stockInformationRepo.GetAvailableStockAsync(1, product.ProductID);
 
             var uomOptions = product.ProductUoMs
                                 .Select(u => new ProductUomDto
@@ -654,7 +654,7 @@ namespace JC.Server.Modules.Master.Products
 
             return new PublicProductDto
             {
-                ProductID = product.ProductID,
+                ProductCode = ProductCode,
                 ProductName = product.ProductName,
                 Description = product.Description,
                 MinSellingPrice = minPrice,
@@ -694,7 +694,7 @@ namespace JC.Server.Modules.Master.Products
 
                         return new PublicProductDto
                         {
-                            ProductID = p.ProductID,
+                            ProductCode = p.ProductCode,
                             ProductName = p.ProductName,
                             Description = p.Description,
                             MinSellingPrice = minPrice,

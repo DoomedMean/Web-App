@@ -61,4 +61,7 @@ public partial class UoM
 
     [InverseProperty("UoMReturn")]
     public virtual ICollection<SalesReturnDetail> SalesReturnDetails { get; set; } = new List<SalesReturnDetail>();
+
+    [InverseProperty("Uom")]
+    public virtual ICollection<StoreCart> StoreCarts { get; set; } = new List<StoreCart>();
 }

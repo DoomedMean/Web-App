@@ -94,4 +94,7 @@ public partial class Product
 
     [InverseProperty("Product")]
     public virtual ICollection<StockPlacement> StockPlacements { get; set; } = new List<StockPlacement>();
+
+    [InverseProperty("Product")]
+    public virtual ICollection<StoreCart> StoreCarts { get; set; } = new List<StoreCart>();
 }

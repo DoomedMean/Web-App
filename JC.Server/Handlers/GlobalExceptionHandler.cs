@@ -20,7 +20,26 @@ namespace JC.Server.Handlers
             CancellationToken cancellationToken)
         {
             var traceId = httpContext.TraceIdentifier;
-            var userName = httpContext.RequestServices.GetService<ICurrentUserService>()?.GetCurrentUserName();
+            var currentUserService = httpContext.RequestServices.GetService<ICurrentUserService>();
+
+            // For store operations, use StoreCustomerID from route; for warehouse, use authenticated user
+            string userName;
+            if (httpContext.Request.Path.StartsWithSegments("/api/store"))
+            {
+                // Extract StoreCustomerID from route if available
+                var routeValues = httpContext.Request.RouteValues;
+                userName = routeValues.TryGetValue("StoreCustomerID", out var customerId) 
+                    ? $"Customer:{customerId}" 
+                    : "Anonymous";
+            }
+            else
+            {
+                // Warehouse management - use authenticated user
+                userName = currentUserService?.IsAuthenticated == true 
+                    ? currentUserService.GetCurrentUserName() 
+                    : "Anonymous";
+            }
+
             var timeStamp = DateTime.Now;
 
             var statusCode = exception switch

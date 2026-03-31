@@ -20,10 +20,6 @@ public partial class AppDbContext : DbContext
 
     public virtual DbSet<Bin> Bins { get; set; }
 
-    public virtual DbSet<Cart> Carts { get; set; }
-
-    public virtual DbSet<CartItem> CartItems { get; set; }
-
     public virtual DbSet<Category> Categories { get; set; }
 
     public virtual DbSet<Customer> Customers { get; set; }
@@ -96,6 +92,10 @@ public partial class AppDbContext : DbContext
 
     public virtual DbSet<StockPlacement> StockPlacements { get; set; }
 
+    public virtual DbSet<StoreCart> StoreCarts { get; set; }
+
+    public virtual DbSet<StoreCartSummary> StoreCartSummaries { get; set; }
+
     public virtual DbSet<StoreCustomerAccount> StoreCustomerAccounts { get; set; }
 
     public virtual DbSet<StoreCustomerAddress> StoreCustomerAddresses { get; set; }
@@ -129,17 +129,6 @@ public partial class AppDbContext : DbContext
             entity.HasOne(d => d.Location).WithMany(p => p.Bins)
                 .OnDelete(DeleteBehavior.ClientSetNull)
                 .HasConstraintName("FK_Bin_Location");
-        });
-
-        modelBuilder.Entity<Cart>(entity =>
-        {
-            entity.Property(e => e.CreatedAt).HasDefaultValueSql("(sysdatetime())", "DF_Cart_CreatedAt");
-            entity.Property(e => e.UpdatedAt).HasDefaultValueSql("(sysdatetime())", "DF_Cart_UpdatedAt");
-        });
-
-        modelBuilder.Entity<CartItem>(entity =>
-        {
-            entity.HasOne(d => d.Cart).WithMany(p => p.CartItems).HasConstraintName("FK_CartItems_Cart");
         });
 
         modelBuilder.Entity<Category>(entity =>
@@ -636,10 +625,44 @@ public partial class AppDbContext : DbContext
                 .HasConstraintName("FK_StockPlacement_Product");
         });
 
+        modelBuilder.Entity<StoreCart>(entity =>
+        {
+            entity.HasKey(e => new { e.StoreCustomerID, e.Status, e.ProductID }).HasName("PK_StoreCart_1");
+
+            entity.Property(e => e.CreatedAt).HasDefaultValueSql("(sysdatetime())", "DF_StoreCart_CreatedAt");
+            entity.Property(e => e.Qty).HasDefaultValue(1, "DF_StoreCart_Qty");
+            entity.Property(e => e.UpdatedAt).HasDefaultValueSql("(sysdatetime())", "DF_StoreCart_UpdatedAt");
+
+            entity.HasOne(d => d.Product).WithMany(p => p.StoreCarts)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("FK_StoreCart_Product");
+
+            entity.HasOne(d => d.StoreCustomer).WithMany(p => p.StoreCarts)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("FK_StoreCart_StoreCustomerAccount");
+
+            entity.HasOne(d => d.Uom).WithMany(p => p.StoreCarts)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("FK_StoreCart_UoM");
+        });
+
+        modelBuilder.Entity<StoreCartSummary>(entity =>
+        {
+            entity.Property(e => e.StoreCustomerID).ValueGeneratedNever();
+            entity.Property(e => e.UpdatedAt).HasDefaultValueSql("(sysdatetime())", "DF_StoreCartSummary_UpdatedAt");
+
+            entity.HasOne(d => d.StoreCustomer).WithOne(p => p.StoreCartSummary)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("FK_StoreCartSummary_StoreCustomerAccount");
+        });
+
         modelBuilder.Entity<StoreCustomerAccount>(entity =>
         {
+            entity.HasKey(e => e.StoreCustomerID).HasName("PK_StoreCustomerAccount_1");
+
             entity.Property(e => e.CreatedAt).HasDefaultValueSql("(sysdatetime())", "DF_StoreCustomerAccount_CreatedAt");
             entity.Property(e => e.IsActive).HasDefaultValue(true, "DF_StoreCustomerAccount_IsActive");
+            entity.Property(e => e.StoreCustomerAccountID).HasDefaultValueSql("(newid())", "DF_StoreCustomerAccount_StoreCustomerID");
             entity.Property(e => e.UpdatedAt).HasDefaultValueSql("(sysdatetime())", "DF_StoreCustomerAccount_UpdatedAt");
         });
 
