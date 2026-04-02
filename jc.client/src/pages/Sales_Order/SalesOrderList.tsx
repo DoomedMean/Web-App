@@ -178,7 +178,8 @@ function SalesOrderList() {
       <Container maxWidth="lg" sx={{ mt: 4, mb: 4 }}>
         <Paper sx={{ p: 3 }}>
           <Alert severity="error">
-            You don't have permission to view. Please contact your administrator.
+            You don't have permission to view. Please contact your
+            administrator.
           </Alert>
         </Paper>
       </Container>
@@ -436,7 +437,7 @@ function SalesOrderList() {
                 <Table>
                   <TableHead>
                     <TableRow>
-                      <TableCell>SO Number</TableCell>
+                      <TableCell>Transaction Number</TableCell>
                       <TableCell>Customer</TableCell>
                       <TableCell>Order Date</TableCell>
                       <TableCell align="right">Total</TableCell>
@@ -477,7 +478,10 @@ function SalesOrderList() {
                               color={getStatusColor(so.status)}
                             />
                           </TableCell>
-                          <TableCell align="right" sx={{ whiteSpace: "nowrap" }}>
+                          <TableCell
+                            align="right"
+                            sx={{ whiteSpace: "nowrap" }}
+                          >
                             <IconButton
                               color="primary"
                               onClick={() =>

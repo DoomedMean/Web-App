@@ -2,6 +2,7 @@ using JC.Server.Models;
 using JC.Server.Modules.Master.Customers;
 using JC.Server.Modules.Master.Locations;
 using JC.Server.Modules.Master.Products;
+using JC.Server.Modules.Sales.CustomerOrders;
 using JC.Server.Services;
 using JC.Server.Shared.Classes;
 using JC.Server.Shared.DTOs;
@@ -15,6 +16,7 @@ namespace JC.Server.Modules.Sales.SalesOrders
         private readonly IProductRepository _productRepo;
         private readonly ICustomerRepository _customerRepo;
         private readonly ILocationRepository _locationRepo;
+        private readonly ICustomerOrderRepository _customerOrderRepo;
         private readonly ICurrentUserService _currentUser;
 
         public SalesOrderService(
@@ -22,18 +24,21 @@ namespace JC.Server.Modules.Sales.SalesOrders
             IProductRepository productRepo,
             ICustomerRepository customerRepo,
             ILocationRepository locationRepo,
+            ICustomerOrderRepository customerOrderRepo,
             ICurrentUserService currentUser)
         {
             _repo = repo;
             _productRepo = productRepo;
             _customerRepo = customerRepo;
             _locationRepo = locationRepo;
+            _customerOrderRepo = customerOrderRepo;
             _currentUser = currentUser;
         }
 
         public async Task<IEnumerable<SalesOrderDto>> GetAllAsync()
         {
             var entity = await _repo.GetAllAsync();
+            var ecoEntity = await _customerOrderRepo.GetAllOrderAsync();
             return entity.Select(MapToDto);
         }
 

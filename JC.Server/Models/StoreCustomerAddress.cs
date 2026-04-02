@@ -26,4 +26,7 @@ public partial class StoreCustomerAddress
     [ForeignKey("StoreCustomerID")]
     [InverseProperty("StoreCustomerAddresses")]
     public virtual StoreCustomerAccount StoreCustomer { get; set; } = null!;
+
+    [InverseProperty("StoreCustomerAddress")]
+    public virtual ICollection<StoreCustomerOrder> StoreCustomerOrders { get; set; } = new List<StoreCustomerOrder>();
 }

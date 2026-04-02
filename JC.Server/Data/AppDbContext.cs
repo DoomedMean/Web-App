@@ -100,6 +100,10 @@ public partial class AppDbContext : DbContext
 
     public virtual DbSet<StoreCustomerAddress> StoreCustomerAddresses { get; set; }
 
+    public virtual DbSet<StoreCustomerOrder> StoreCustomerOrders { get; set; }
+
+    public virtual DbSet<StoreCustomerOrderDetail> StoreCustomerOrderDetails { get; set; }
+
     public virtual DbSet<StoreRefreshToken> StoreRefreshTokens { get; set; }
 
     public virtual DbSet<Supplier> Suppliers { get; set; }
@@ -673,6 +677,29 @@ public partial class AppDbContext : DbContext
             entity.HasOne(d => d.StoreCustomer).WithMany(p => p.StoreCustomerAddresses)
                 .OnDelete(DeleteBehavior.ClientSetNull)
                 .HasConstraintName("FK_StoreCustomerAddress_StoreCustomerAccount");
+        });
+
+        modelBuilder.Entity<StoreCustomerOrder>(entity =>
+        {
+            entity.Property(e => e.CreatedAt).HasDefaultValueSql("(sysdatetime())", "DF_StoreCustomerOrder_CreatedAt");
+            entity.Property(e => e.UpdatedAt).HasDefaultValueSql("(sysdatetime())", "DF_StoreCustomerOrder_UpdatedAt");
+
+            entity.HasOne(d => d.StoreCustomerAddress).WithMany(p => p.StoreCustomerOrders)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("FK_StoreCustomerOrder_StoreCustomerAddress");
+
+            entity.HasOne(d => d.StoreCustomer).WithMany(p => p.StoreCustomerOrders)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("FK_StoreCustomerOrder_StoreCustomerAccount");
+        });
+
+        modelBuilder.Entity<StoreCustomerOrderDetail>(entity =>
+        {
+            entity.Property(e => e.UpdatedAt).HasDefaultValueSql("(sysdatetime())", "DF_StoreCustomerOrderDetail_UpdatedAt");
+
+            entity.HasOne(d => d.StoreCustomerOrder).WithMany(p => p.StoreCustomerOrderDetails)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("FK_StoreCustomerOrderDetail_StoreCustomerOrder");
         });
 
         modelBuilder.Entity<StoreRefreshToken>(entity =>

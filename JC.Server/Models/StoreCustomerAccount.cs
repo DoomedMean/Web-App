@@ -69,5 +69,8 @@ public partial class StoreCustomerAccount
     public virtual ICollection<StoreCustomerAddress> StoreCustomerAddresses { get; set; } = new List<StoreCustomerAddress>();
 
     [InverseProperty("StoreCustomer")]
+    public virtual ICollection<StoreCustomerOrder> StoreCustomerOrders { get; set; } = new List<StoreCustomerOrder>();
+
+    [InverseProperty("StoreCustomer")]
     public virtual ICollection<StoreRefreshToken> StoreRefreshTokens { get; set; } = new List<StoreRefreshToken>();
 }
