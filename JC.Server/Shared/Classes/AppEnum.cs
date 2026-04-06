@@ -46,6 +46,7 @@
         {
             Active,
             WaitingPayment,
+            Paid,
             Shipping,
             Completed
         }

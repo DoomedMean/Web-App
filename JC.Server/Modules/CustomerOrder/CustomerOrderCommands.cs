@@ -12,6 +12,7 @@ namespace JC.Server.Modules.Sales.CustomerOrders
     public class CreateCommand
     {
         public int StoreCustomerID { get; set; }
+        public Guid StoreCustomerAccountID { get; set; }
         public string ReceiverName { get; set; } = null!;
         public decimal TotalDiscount { get; set; }
         public decimal TotalPrice { get; set; }
@@ -54,6 +55,7 @@ namespace JC.Server.Modules.Sales.CustomerOrders
             return new[]
             {
                  new SqlParameter("@StoreCustomerID", StoreCustomerID),
+                 new SqlParameter("@StoreCustomerAccountID", StoreCustomerAccountID),
                  new SqlParameter("@ReceiverName", ReceiverName),
                  new SqlParameter("@TotalDiscount", TotalDiscount),
                  new SqlParameter("@TotalPrice", TotalPrice),

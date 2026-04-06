@@ -6,10 +6,11 @@ namespace JC.Server.Modules.Sales.CustomerOrders
 {
     public interface ICustomerOrderRepository 
     {
-        Task AddAsync(StoreCustomerOrder entity, string StoreCustomerAccountName);
+        Task AddAsync(StoreCustomerOrder entity, string StoreCustomerAccountName, Guid StoreCustomerAccountID);
         Task<IEnumerable<StoreCustomerOrder>?> GetAllOrderByCustomerIdAsync(int customerID);
-        Task<bool> ExistsByNoAsync(string salesOrderNo, int? excludeId = null);
-        Task UpdateAsync (SalesOrder salesOrder);
         Task<IEnumerable<StoreCustomerOrder>?> GetAllOrderAsync();
+        Task<StoreCustomerOrder?> GetStoreCustomerOrderById(int StoreCustomerOrderID);
+        Task<StoreCustomerOrder?> GetStoreCustomerOrderByTransactionNo(int StoreCustomerID, string TransactionNo);
+        Task UpdateAsync(StoreCustomerOrder entity);
     }
 }

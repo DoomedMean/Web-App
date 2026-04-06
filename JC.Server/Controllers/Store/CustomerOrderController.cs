@@ -39,13 +39,32 @@ namespace JC.Server.Controllers.Store.CustomerOrder
         }
 
         // GET: api/store/CustomerOrder/all-order
-        [HttpGet("{id}/all-order")]
+        [HttpGet("{id}/history-order")]
         public async Task<IActionResult> GetAllOrders(string id)
         {
             try
             {
                 var orders = await _service.GetAllOrderByIdAsync(id);
                 return Ok(orders);
+            }
+            catch (InvalidOperationException ex)
+            {
+                return BadRequest(new { message = ex.Message });
+            }
+            catch (Exception ex)
+            {
+                return StatusCode(500, new { message = "An error occurred while creating account", error = ex.Message });
+            }
+        }
+
+        // PUT: api/store/CustomerOrder/update-order
+        [HttpPut("update-order")]
+        public async Task<IActionResult> UpdateOrderStatus(string StoreCustomerID, string TransactionNo, string Status)
+        {
+            try
+            {
+                await _service.UpdateOrderAsync(StoreCustomerID, TransactionNo, Status);
+                return NoContent();
             }
             catch (InvalidOperationException ex)
             {

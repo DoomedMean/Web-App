@@ -105,9 +105,24 @@ namespace JC.Server.Modules.Sales.CustomerOrders
             // 3. Insert Master
             // 4. Insert Details
             // All in ONE atomic transaction!
-            await _repo.AddAsync(entity, customer.StoreCustomerAccountName);
+            await _repo.AddAsync(entity, customer.StoreCustomerAccountName, customer.StoreCustomerAccountID);
 
             return MapToDto(entity);
+        }
+        public async Task UpdateOrderAsync(string StoreCustomerID, string TransactionNo, string Status)
+        {
+            Guid.TryParse(StoreCustomerID, out Guid customerAccountId);
+            var customer = await _userRepo.GetStoreCustomerAccountByIdAsync(customerAccountId);
+            if (customer == null)
+                throw new KeyNotFoundException($"Your account not found");
+
+            var entity = await _repo.GetStoreCustomerOrderByTransactionNo(customer.StoreCustomerID, TransactionNo);
+            if (entity == null)
+                throw new KeyNotFoundException($"Transaction No not found");
+
+            entity.Status = Status;
+            entity.UpdatedAt = DateTime.Now;
+            await _repo.UpdateAsync(entity);
         }
         public async Task<IEnumerable<CustomerOrderDto>> GetAllOrderByIdAsync(string CustomerAccountID)
         {
@@ -135,7 +150,18 @@ namespace JC.Server.Modules.Sales.CustomerOrders
                 TotalDiscount = data.TotalDiscount,
                 TotalPrice = data.TotalPrice,
                 FinalPrice = data.FinalPrice,
-                Status = data.Status
+                Status = data.Status,
+                CreatedAt = data.CreatedAt,
+                details = data.StoreCustomerOrderDetails?.Select(d => new StoreCustomerOrderDetailDto
+                {
+                    ProductCode = d.ProductCode,
+                    ProductName = d.ProductName,
+                    UomCode = d.UomCode,
+                    UomName = d.UomName,
+                    Qty = d.Qty,
+                    PricePerUom = d.PricePerUom,
+                    TotalPriceItem = d.TotalPriceItem
+                }).ToList()
             };
         }
         #endregion

@@ -4,6 +4,7 @@ using JC.Server.Shared.Classes;
 using JC.Server.Shared.DTOs;
 using Microsoft.EntityFrameworkCore;
 using System.Text.Json;
+using ZstdSharp.Unsafe;
 using static JC.Server.Shared.DTOs.Pagination;
 
 namespace JC.Server.Modules.Sales.CustomerOrders
@@ -28,7 +29,13 @@ namespace JC.Server.Modules.Sales.CustomerOrders
                 .Include(a => a.StoreCustomerOrderDetails)
                 .FirstOrDefaultAsync(q => q.StoreCustomerOrderID == StoreCustomerOrderID);
         }
-        public async Task AddAsync(StoreCustomerOrder entity, string StoreCustomerAccountName)
+        public async Task<StoreCustomerOrder?> GetStoreCustomerOrderByTransactionNo(int StoreCustomerID, string TransactionNo)
+        {
+            return await _context.StoreCustomerOrders
+                .Include(a => a.StoreCustomerOrderDetails)
+                .FirstOrDefaultAsync(q => q.StoreCustomerID == StoreCustomerID && q.StoreCustomerOrderNo == TransactionNo);
+        }
+        public async Task AddAsync(StoreCustomerOrder entity, string StoreCustomerAccountName, Guid StoreCustomerAccountID)
         {
             // PRODUCTION READY: Use SP with built-in audit logging
             // Audit log will capture:
@@ -59,6 +66,7 @@ namespace JC.Server.Modules.Sales.CustomerOrders
             var command = new CreateCommand
             {
                 StoreCustomerID = entity.StoreCustomerID,
+                StoreCustomerAccountID = StoreCustomerAccountID,
                 ReceiverName = entity.ReceiverName,
                 TotalDiscount = entity.TotalDiscount,
                 TotalPrice = entity.TotalPrice,
@@ -87,7 +95,7 @@ namespace JC.Server.Modules.Sales.CustomerOrders
                 // 4. Update audit log with success/failure
                 await _context.Database.ExecuteSqlRawAsync(
                     @"EXEC sp_StoreCustomerOrder 
-                         @StoreCustomerID, @ReceiverName, @TotalDiscount,
+                         @StoreCustomerID, @StoreCustomerAccountID, @ReceiverName, @TotalDiscount,
                          @TotalPrice, @FinalPrice, @StoreCustomerAddressID, @Address, @PhoneNumber, @PaymentMethod, @Note, @Status, @CreatedAt, @CreatedBy, @DetailsJSON, 
                          @StoreCustomerOrderID OUTPUT, @StoreCustomerOrderNo OUTPUT",
                     parameters
@@ -142,7 +150,7 @@ namespace JC.Server.Modules.Sales.CustomerOrders
         }
         public async Task<IEnumerable<StoreCustomerOrder>?> GetAllOrderByCustomerIdAsync(int customerID)
         {
-            var query = await _context.StoreCustomerOrders
+            var query = await _context.StoreCustomerOrders.AsNoTracking()
                 .Include(a => a.StoreCustomerOrderDetails)
                 .Where(q => q.StoreCustomerID == customerID)
                 .ToListAsync();
@@ -155,64 +163,12 @@ namespace JC.Server.Modules.Sales.CustomerOrders
                 .ToListAsync();
             return query;
         }
+
+        public async Task UpdateAsync(StoreCustomerOrder entity)
+        {
+            _context.StoreCustomerOrders.Update(entity);
+            await _context.SaveChangesAsync();
+        }
         #endregion
-
-        public async Task UpdateAsync(SalesOrder entity)
-        {
-            // BETTER: Use Command DTO for maintainability
-
-            // Serialize details to JSON
-            var detailsJson = JsonSerializer.Serialize(
-                entity.SalesOrderDetails.Select(d => new
-                {
-                    SalesOrderID = d.SalesOrderID,
-                    productID = d.ProductID,
-                    productCode = d.ProductCode,
-                    productName = d.ProductName,
-                    uomID = d.UoMOrderID,
-                    uomCode = d.UoMOrderCode,
-                    uomName = d.UoMOrderName,
-                    conversionFactor = d.ConversionFactor,
-                    qty = d.QtyOrder,
-                    qtyBase = d.QtyOrderBase,
-                    pricePerUoM = d.PricePerUoM
-                })
-            );
-
-            // Create command with type-safe properties
-            //var command = new UpdateCommand
-            //{
-            //    SalesOrderNo = entity.SalesOrderNo,
-            //    LocationID = entity.LocationID,
-            //    LocationCode = entity.LocationCode,
-            //    LocationName = entity.LocationName,
-            //    CustomerID = entity.CustomerID,
-            //    CustomerCode = entity.CustomerCode,
-            //    CustomerName = entity.CustomerName,
-            //    OrderDate = entity.OrderDate,
-            //    Status = entity.Status,
-            //    CreatedBy = entity.CreatedBy,
-            //    DetailsJSON = detailsJson
-            //};
-
-            //// Execute stored procedure
-            //await _context.Database.ExecuteSqlRawAsync(
-            //    @"EXEC sp_UpdatePurchaseOrder 
-            //         @PurchaseOrderID, @PurchaseOrderTypeID, @SupplierID, @OrderDate, @Status, @UpdatedBy, @DetailsJSON",
-            //    command.ToSqlParameters()
-            //);
-        }
-
-        public async Task<bool> ExistsByNoAsync(string salesOrderNo, int? excludeId = null)
-        {
-            var query = _context.SalesOrders.Where(pr => pr.SalesOrderNo == salesOrderNo);
-
-            if (excludeId.HasValue)
-            {
-                query = query.Where(pr => pr.SalesOrderID != excludeId.Value);
-            }
-
-            return await query.AnyAsync();
-        }
     }
 }

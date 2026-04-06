@@ -1,3 +1,4 @@
+using JC.Server.Models;
 using JC.Server.Shared.Classes;
 
 namespace JC.Server.Modules.Sales.CustomerOrders
@@ -13,22 +14,20 @@ namespace JC.Server.Modules.Sales.CustomerOrders
         public decimal TotalDiscount { get; set; }
         public decimal TotalPrice { get; set; }
         public decimal FinalPrice { get; set; }
-        public string Status { get; set; } = AppEnum.StoreStatusOrder.WaitingPayment.ToString();
+        public string? Status { get; set; }
+        public DateTime CreatedAt { get; set; }
+        public List<StoreCustomerOrderDetailDto>? details { get; set; }
     }
 
-    public class CustomerOrderDetailDto
+    public class StoreCustomerOrderDetailDto
     {
-        public int SalesOrderDetailID { get; set; }
-        public int SalesOrderID { get; set; }
-        public int ProductID { get; set; }
         public string ProductCode { get; set; } = null!;
         public string ProductName { get; set; } = null!;
-        public int UomID { get; set; }
         public string UomCode { get; set; } = null!;
         public string UomName { get; set; } = null!;
-        public int QtyOrder { get; set; }
-        public int QtyDelivered { get; set; }
+        public int Qty { get; set; }
         public decimal PricePerUom { get; set; }
+        public decimal TotalPriceItem { get; set; }
     }
 
     public class CreateCustomerOrderDto
