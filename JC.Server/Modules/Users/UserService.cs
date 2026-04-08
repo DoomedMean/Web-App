@@ -240,7 +240,7 @@ namespace JC.Server.Modules.Users
         public async Task<IEnumerable<StoreCustomerAccountDto>> GetAllStoreCustomerAccountsAsync()
         {
             var customers = await _repo.GetAllStoreCustomerAccountsAsync();
-            return customers.Select(c => MapStoreCustomerToDto(c));
+            return customers.Select(c => MapStoreCustomerToDto(c, true));
         }
 
         public async Task<StoreCustomerAccountDto?> GetStoreCustomerAccountByIdAsync(string id)

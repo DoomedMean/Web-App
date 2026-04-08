@@ -28,6 +28,7 @@ import {
   Autocomplete,
   IconButton,
   Chip,
+  Snackbar,
 } from "@mui/material";
 import {
   ArrowBack as BackIcon,
@@ -66,7 +67,7 @@ export default function StoreCustomerOrderCreate() {
   const [products, setProducts] = useState<Product[]>([]);
   const [selectedCustomer, setSelectedCustomer] =
     useState<StoreCustomerAccount | null>(null);
-  const [selectedAddressId, setSelectedAddressId] = useState<number>(0);
+  const [selectedAddressId, setSelectedAddressId] = useState<number>(-1);
   const [receiverName, setReceiverName] = useState("");
   const [receiverPhone, setReceiverPhone] = useState("");
   const [paymentMethod, setPaymentMethod] = useState("CASH");
@@ -89,18 +90,38 @@ export default function StoreCustomerOrderCreate() {
       .finally(() => setLoadingData(false));
   }, []);
 
+  // Auto-select default address whenever selectedCustomer changes
+  useEffect(() => {
+    if (!selectedCustomer?.storeCustomerAddresses?.length) return;
+    setSelectedAddressId((prev) => {
+      if (prev !== -1) return prev; // keep manual selection
+      const addr =
+        selectedCustomer!.storeCustomerAddresses!.find((a) => a.isActive) ??
+        selectedCustomer!.storeCustomerAddresses![0];
+      return addr?.storeCustomerAddressID ?? -1;
+    });
+  }, [selectedCustomer]);
+
   const handleCustomerChange = async (c: StoreCustomerAccount | null) => {
     setSelectedCustomer(c);
-    setSelectedAddressId(0);
+    setSelectedAddressId(-1);
+    setReceiverName("");
+    setReceiverPhone("");
     if (!c) return;
+    // Set preliminary values immediately so UI is responsive
     setReceiverName(c.storeCustomerAccountName);
     setReceiverPhone(c.phoneNumber);
     setLoadingAddress(true);
     try {
       const full = await storeCustomerAPI.getById(c.storeCustomerAccountID);
+      // Replace with full data (includes addresses and accurate field values)
       setSelectedCustomer(full);
-      const defaultAddr = full.storeCustomerAddresses?.find((a) => a.isActive);
-      if (defaultAddr) setSelectedAddressId(defaultAddr.storeCustomerAddressID);
+      setReceiverName(full.storeCustomerAccountName);
+      setReceiverPhone(full.phoneNumber);
+      const defaultAddr =
+        full.storeCustomerAddresses?.find((a) => a.isActive) ??
+        full.storeCustomerAddresses?.[0];
+      setSelectedAddressId(defaultAddr?.storeCustomerAddressID ?? -1);
     } catch {
       setError("Failed to load customer addresses.");
     } finally {
@@ -171,14 +192,16 @@ export default function StoreCustomerOrderCreate() {
     }).format(val);
 
   const handleSubmit = async () => {
-    if (!selectedCustomer) return setError("Please select a customer.");
-    if (!selectedAddressId)
-      return setError("Please select a delivery address.");
-    if (!receiverName) return setError("Receiver name is required.");
-    if (!receiverPhone) return setError("Receiver phone is required.");
-    if (details.length === 0) return setError("Please add at least one item.");
+    if (!selectedCustomer) return setError("Tolong Pilih Customer.");
+    if (selectedAddressId === -1)
+      return setError("Tolong Pilih Alamat Pengiriman.");
+    if (!receiverName) return setError("Tolong Masukkan Nama Penerima.");
+    if (!receiverPhone)
+      return setError("Tolong Masukkan Nomor Telepon Penerima.");
+    if (details.length === 0)
+      return setError("Tolong Tambahkan Setidaknya Satu Item.");
     if (details.some((d) => !d.productID || d.qty <= 0))
-      return setError("All items must have a valid product and quantity.");
+      return setError("Semua item harus memiliki jumlah yang valid.");
 
     const dto: CreateAdminOrderDto = {
       storeCustomerAccountID: selectedCustomer.storeCustomerAccountID,
@@ -225,12 +248,6 @@ export default function StoreCustomerOrderCreate() {
           </Typography>
         </Stack>
 
-        {error && (
-          <Alert severity="error" sx={{ mb: 2 }} onClose={() => setError("")}>
-            {error}
-          </Alert>
-        )}
-
         <Card sx={{ mb: 3 }}>
           <CardContent>
             <Typography variant="h6" fontWeight={600} mb={2}>
@@ -243,6 +260,10 @@ export default function StoreCustomerOrderCreate() {
                   options={customers}
                   getOptionLabel={(c) =>
                     `${c.storeCustomerAccountName} (${c.email})`
+                  }
+                  isOptionEqualToValue={(option, value) =>
+                    option.storeCustomerAccountID ===
+                    value.storeCustomerAccountID
                   }
                   value={selectedCustomer}
                   onChange={(_, v) => handleCustomerChange(v)}
@@ -265,7 +286,7 @@ export default function StoreCustomerOrderCreate() {
                   onChange={(e) => setSelectedAddressId(Number(e.target.value))}
                   disabled={!selectedCustomer || loadingAddress}
                 >
-                  <MenuItem value={0}>-- Select Address --</MenuItem>
+                  <MenuItem value={-1}>-- Select Address --</MenuItem>
                   {(selectedCustomer?.storeCustomerAddresses ?? []).map((a) => (
                     <MenuItem
                       key={a.storeCustomerAddressID}
@@ -568,12 +589,28 @@ export default function StoreCustomerOrderCreate() {
             variant="contained"
             startIcon={loading ? <CircularProgress size={16} /> : <SaveIcon />}
             onClick={handleSubmit}
-            disabled={loading}
+            disabled={loading || loadingAddress}
           >
             Create Order
           </Button>
         </Stack>
       </Box>
+
+      <Snackbar
+        open={!!error}
+        onClose={() => setError("")}
+        anchorOrigin={{ vertical: "bottom", horizontal: "center" }}
+        autoHideDuration={6000}
+      >
+        <Alert
+          severity="error"
+          onClose={() => setError("")}
+          sx={{ width: "100%" }}
+          variant="filled"
+        >
+          {error}
+        </Alert>
+      </Snackbar>
     </Container>
   );
 }

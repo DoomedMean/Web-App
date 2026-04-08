@@ -29,11 +29,15 @@ import { ArrowBack as BackIcon, Save as SaveIcon } from "@mui/icons-material";
 
 const STATUS_OPTIONS = [
   "WaitingPayment",
+  "VerifyingPayment",
   "Paid",
-  "Processing",
-  "Shipped",
+  "ReadyForShipment",
+  "Shipping",
   "Delivered",
-  "Cancelled",
+  "Completed",
+  "Void",
+  "Returned",
+  "Refund",
 ];
 
 const STATUS_COLORS: Record<

@@ -46,6 +46,8 @@ public partial class StoreCustomerOrder
     [Unicode(false)]
     public string Status { get; set; } = null!;
 
+    public bool IsStockDeducted { get; set; }
+
     [Precision(3)]
     public DateTime CreatedAt { get; set; }
 

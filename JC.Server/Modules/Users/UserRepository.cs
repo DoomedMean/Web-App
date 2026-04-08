@@ -60,7 +60,8 @@ namespace JC.Server.Modules.Users
         #region Store
         public async Task<IEnumerable<StoreCustomerAccount>> GetAllStoreCustomerAccountsAsync()
         {
-            return await _context.StoreCustomerAccounts
+            return await _context.StoreCustomerAccounts.AsNoTracking()
+                .Include(a => a.StoreCustomerAddresses)
                 .OrderByDescending(u => u.CreatedAt)
                 .ToListAsync();
         }
