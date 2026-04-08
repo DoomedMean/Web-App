@@ -37,6 +37,14 @@ namespace JC.Server.Controllers.Store.User
             }
         }
 
+        // GET: api/store/User
+        [HttpGet]
+        public async Task<IActionResult> GetAll()
+        {
+            var customers = await _service.GetAllStoreCustomerAccountsAsync();
+            return Ok(customers);
+        }
+
         // GET: api/store/User/{id}
         [HttpGet("{id}")]
         public async Task<IActionResult> GetStoreCustomerAccountById(string id)

@@ -99,6 +99,14 @@ import ChangePassword from "./pages/User_Management/ChangePassword";
 import UserManagement from "./pages/User_Management/UserManagement";
 import ReturnTypeMaster from "./pages/Master/ReturnTypeMaster";
 
+// E-commerce Pages
+import StoreCustomerList from "./pages/Ecommerce/StoreCustomer/StoreCustomerList";
+import StoreCustomerDetail from "./pages/Ecommerce/StoreCustomer/StoreCustomerDetail";
+import StoreCustomerCreate from "./pages/Ecommerce/StoreCustomer/StoreCustomerCreate";
+import StoreCustomerOrderList from "./pages/Ecommerce/StoreCustomerOrder/StoreCustomerOrderList";
+import StoreCustomerOrderDetail from "./pages/Ecommerce/StoreCustomerOrder/StoreCustomerOrderDetail";
+import StoreCustomerOrderCreate from "./pages/Ecommerce/StoreCustomerOrder/StoreCustomerOrderCreate";
+
 function App() {
   return (
     <ErrorBoundary>
@@ -267,6 +275,34 @@ function App() {
               <Route
                 path="/stock-opnames/:id"
                 element={<StockOpnameDetail />}
+              />
+
+              {/* E-commerce - Store Customers */}
+              <Route
+                path="/ecommerce/customers"
+                element={<StoreCustomerList />}
+              />
+              <Route
+                path="/ecommerce/customers/create"
+                element={<StoreCustomerCreate />}
+              />
+              <Route
+                path="/ecommerce/customers/:id"
+                element={<StoreCustomerDetail />}
+              />
+
+              {/* E-commerce - Store Customer Orders */}
+              <Route
+                path="/ecommerce/orders"
+                element={<StoreCustomerOrderList />}
+              />
+              <Route
+                path="/ecommerce/orders/create"
+                element={<StoreCustomerOrderCreate />}
+              />
+              <Route
+                path="/ecommerce/orders/:id"
+                element={<StoreCustomerOrderDetail />}
               />
             </Route>
           </Routes>

@@ -19,6 +19,49 @@ namespace JC.Server.Controllers.Store.CustomerOrder
         }
 
         #region
+        // GET: api/store/CustomerOrder
+        [HttpGet]
+        public async Task<IActionResult> GetAllOrders()
+        {
+            try
+            {
+                var orders = await _service.GetAllOrdersAsync();
+                return Ok(orders);
+            }
+            catch (Exception ex)
+            {
+                return StatusCode(500, new { message = "An error occurred while fetching orders", error = ex.Message });
+            }
+        }
+
+        // GET: api/store/CustomerOrder/{id}
+        [HttpGet("{id:int}")]
+        public async Task<IActionResult> GetOrderById(int id)
+        {
+            var order = await _service.GetOrderByIdAsync(id);
+            if (order == null) return NotFound();
+            return Ok(order);
+        }
+
+        // POST: api/store/CustomerOrder/admin-create
+        [HttpPost("admin-create")]
+        public async Task<IActionResult> AdminCreateOrder([FromBody] CreateAdminOrderDto dto)
+        {
+            try
+            {
+                var result = await _service.CreateAdminOrderAsync(dto);
+                return Ok(result);
+            }
+            catch (KeyNotFoundException ex)
+            {
+                return NotFound(new { message = ex.Message });
+            }
+            catch (Exception ex)
+            {
+                return StatusCode(500, new { message = "An error occurred while creating order", error = ex.Message });
+            }
+        }
+
         // POST: api/store/CustomerOrder/create-order
         [HttpPost("create-order")]
         public async Task<IActionResult> CreateOrder([FromBody] CreateCustomerOrderDto dto)

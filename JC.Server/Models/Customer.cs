@@ -21,6 +21,18 @@ public partial class Customer
     [Unicode(false)]
     public string CustomerName { get; set; } = null!;
 
+    [StringLength(30)]
+    [Unicode(false)]
+    public string? Email { get; set; }
+
+    [StringLength(255)]
+    [Unicode(false)]
+    public string? Address { get; set; }
+
+    [StringLength(20)]
+    [Unicode(false)]
+    public string? PhoneNumber { get; set; }
+
     [StringLength(255)]
     [Unicode(false)]
     public string? Description { get; set; }

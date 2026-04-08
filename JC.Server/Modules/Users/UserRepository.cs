@@ -58,6 +58,13 @@ namespace JC.Server.Modules.Users
         #endregion
 
         #region Store
+        public async Task<IEnumerable<StoreCustomerAccount>> GetAllStoreCustomerAccountsAsync()
+        {
+            return await _context.StoreCustomerAccounts
+                .OrderByDescending(u => u.CreatedAt)
+                .ToListAsync();
+        }
+
         public async Task<StoreCustomerAccount?> GetStoreCustomerAccountByIdAsync(Guid id)
         {
             return await _context.StoreCustomerAccounts

@@ -5,7 +5,7 @@ export interface SalesOrder {
   locationName: string;
   locationCode: string;
   customerID: number;
-  customerCode: number;
+  customerCode: string;
   customerName?: string;
   orderDate: string;
   totalAmount: number;

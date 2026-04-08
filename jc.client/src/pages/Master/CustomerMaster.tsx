@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+﻿import { useState, useEffect } from "react";
 import type { Customer } from "../../types/master/index";
 import { customerAPI } from "../../services/master/api";
 import { usePermissions } from "../../hooks/usePermissions";
@@ -35,13 +35,22 @@ import {
   TableSortLabel,
   FormControlLabel,
   Switch,
+  Divider,
+  InputAdornment,
 } from "@mui/material";
 import {
-  Add as AddIcon,
   Edit as EditIcon,
   Search as SearchIcon,
   Block as BlockIcon,
   CheckCircle as ActivateIcon,
+  Phone as PhoneIcon,
+  Email as EmailIcon,
+  LocationOn as LocationIcon,
+  Description as DescriptionIcon,
+  Close as CloseIcon,
+  PersonAdd as PersonAddIcon,
+  PeopleAlt as PeopleAltIcon,
+  PersonOff as PersonOffIcon,
 } from "@mui/icons-material";
 
 type SortField = "customerCode" | "customerName" | "status";
@@ -69,6 +78,9 @@ function CustomerMaster() {
   const [formData, setFormData] = useState({
     customerName: "",
     customerCode: "",
+    email: "",
+    address: "",
+    phoneNumber: "",
     description: "",
     isActive: true,
   });
@@ -152,6 +164,9 @@ function CustomerMaster() {
     setFormData({
       customerName: "",
       customerCode: "",
+      email: "",
+      address: "",
+      phoneNumber: "",
       description: "",
       isActive: true,
     });
@@ -164,6 +179,9 @@ function CustomerMaster() {
     setFormData({
       customerName: customer.customerName,
       customerCode: customer.customerCode,
+      email: customer.email || "",
+      address: customer.address || "",
+      phoneNumber: customer.phoneNumber || "",
       description: customer.description || "",
       isActive: customer.isActive,
     });
@@ -246,9 +264,13 @@ function CustomerMaster() {
     }
   };
 
+  const activeCount = customers.filter((c) => c.isActive).length;
+  const inactiveCount = customers.filter((c) => !c.isActive).length;
+
   return (
     <Container maxWidth="lg" sx={{ mt: 4, mb: 4 }}>
       <Paper sx={{ p: 3 }}>
+        {/* Header */}
         <Toolbar
           sx={{
             pl: 0,
@@ -259,36 +281,92 @@ function CustomerMaster() {
             alignItems: { xs: "stretch", sm: "center" },
           }}
         >
-          <Typography variant="h4" component="h1" sx={{ flex: { sm: 1 } }}>
-            Customer Master
-          </Typography>
+          <Box sx={{ flex: { sm: 1 } }}>
+            <Typography variant="h4" component="h1" fontWeight={700}>
+              Customer Master
+            </Typography>
+            <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>
+              Manage and monitor all customer records
+            </Typography>
+          </Box>
           {hasAddPermission && (
             <Button
               variant="contained"
-              startIcon={<AddIcon />}
+              startIcon={<PersonAddIcon />}
               onClick={handleCreate}
               sx={{ width: { xs: "100%", sm: "auto" } }}
             >
-              Create Customer
+              Add Customer
             </Button>
           )}
         </Toolbar>
+
+        {/* Summary Stats */}
+        <Box sx={{ display: "flex", gap: 2, mb: 3 }}>
+          <Box sx={{ flex: 1 }}>
+            <Card variant="outlined">
+              <CardContent sx={{ textAlign: "center", p: "12px !important" }}>
+                <PeopleAltIcon sx={{ color: "primary.main" }} />
+                <Typography variant="h5" fontWeight={700}>
+                  {customers.length}
+                </Typography>
+                <Typography variant="caption" color="text.secondary">
+                  Total
+                </Typography>
+              </CardContent>
+            </Card>
+          </Box>
+          <Box sx={{ flex: 1 }}>
+            <Card variant="outlined">
+              <CardContent sx={{ textAlign: "center", p: "12px !important" }}>
+                <ActivateIcon sx={{ color: "success.main" }} />
+                <Typography variant="h5" fontWeight={700} color="success.main">
+                  {activeCount}
+                </Typography>
+                <Typography variant="caption" color="text.secondary">
+                  Active
+                </Typography>
+              </CardContent>
+            </Card>
+          </Box>
+          <Box sx={{ flex: 1 }}>
+            <Card variant="outlined">
+              <CardContent sx={{ textAlign: "center", p: "12px !important" }}>
+                <PersonOffIcon sx={{ color: "text.disabled" }} />
+                <Typography variant="h5" fontWeight={700} color="text.disabled">
+                  {inactiveCount}
+                </Typography>
+                <Typography variant="caption" color="text.secondary">
+                  Inactive
+                </Typography>
+              </CardContent>
+            </Card>
+          </Box>
+        </Box>
+
         {pageError && (
-          <Alert severity="error" sx={{ mt: 2, mb: 2 }}>
+          <Alert
+            severity="error"
+            sx={{ mb: 2 }}
+            onClose={() => setPageError("")}
+          >
             {pageError}
           </Alert>
         )}
 
+        {/* Search & Filter */}
         <Box
           sx={{
             display: "flex",
             gap: 2,
-            mb: 3,
+            mb: 2,
             flexDirection: { xs: "column", sm: "row" },
+            alignItems: { xs: "stretch", sm: "center" },
           }}
         >
           <TextField
             fullWidth
+            size="small"
             placeholder="Search by code or name..."
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
@@ -297,12 +375,16 @@ function CustomerMaster() {
                 startAdornment: (
                   <SearchIcon sx={{ mr: 1, color: "action.active" }} />
                 ),
+                endAdornment: searchTerm ? (
+                  <IconButton size="small" onClick={() => setSearchTerm("")}>
+                    <CloseIcon fontSize="small" />
+                  </IconButton>
+                ) : null,
               },
             }}
             sx={{ flex: 1 }}
           />
-
-          <FormControl sx={{ minWidth: 150 }}>
+          <FormControl sx={{ minWidth: 150 }} size="small">
             <InputLabel>Status</InputLabel>
             <Select
               value={statusFilter}
@@ -313,10 +395,14 @@ function CustomerMaster() {
             >
               <MenuItem value="all">All</MenuItem>
               <MenuItem value="active">Active</MenuItem>
-              <MenuItem value="inactive">InActive</MenuItem>
+              <MenuItem value="inactive">Inactive</MenuItem>
             </Select>
           </FormControl>
         </Box>
+
+        <Typography variant="body2" color="text.secondary" sx={{ mb: 1 }}>
+          Showing {filteredCustomers.length} of {customers.length} customers
+        </Typography>
 
         {loading ? (
           <Box
@@ -329,16 +415,17 @@ function CustomerMaster() {
           >
             <Stack alignItems="center" spacing={2}>
               <CircularProgress />
-              <Typography>Loading...</Typography>
+              <Typography>Loading customers...</Typography>
             </Stack>
           </Box>
         ) : (
           <>
+            {/* Desktop Table */}
             <TableContainer sx={{ display: { xs: "none", md: "block" } }}>
-              <Table>
+              <Table size="small">
                 <TableHead>
-                  <TableRow>
-                    <TableCell>
+                  <TableRow sx={{ backgroundColor: "action.hover" }}>
+                    <TableCell sx={{ fontWeight: 700 }}>
                       <TableSortLabel
                         active={sortField === "customerCode"}
                         direction={
@@ -346,10 +433,10 @@ function CustomerMaster() {
                         }
                         onClick={() => handleSort("customerCode")}
                       >
-                        Customer Code
+                        Code
                       </TableSortLabel>
                     </TableCell>
-                    <TableCell>
+                    <TableCell sx={{ fontWeight: 700 }}>
                       <TableSortLabel
                         active={sortField === "customerName"}
                         direction={
@@ -357,11 +444,14 @@ function CustomerMaster() {
                         }
                         onClick={() => handleSort("customerName")}
                       >
-                        Customer Name
+                        Name
                       </TableSortLabel>
                     </TableCell>
-                    <TableCell>Description</TableCell>
-                    <TableCell>
+                    <TableCell sx={{ fontWeight: 700 }}>Email</TableCell>
+                    <TableCell sx={{ fontWeight: 700 }}>Phone</TableCell>
+                    <TableCell sx={{ fontWeight: 700 }}>Address</TableCell>
+                    <TableCell sx={{ fontWeight: 700 }}>Description</TableCell>
+                    <TableCell sx={{ fontWeight: 700 }}>
                       <TableSortLabel
                         active={sortField === "status"}
                         direction={
@@ -373,7 +463,9 @@ function CustomerMaster() {
                       </TableSortLabel>
                     </TableCell>
                     {hasUpdatePermission && (
-                      <TableCell align="right">Actions</TableCell>
+                      <TableCell align="right" sx={{ fontWeight: 700 }}>
+                        Actions
+                      </TableCell>
                     )}
                   </TableRow>
                 </TableHead>
@@ -381,20 +473,78 @@ function CustomerMaster() {
                   {filteredCustomers.length === 0 ? (
                     <TableRow>
                       <TableCell
-                        colSpan={hasUpdatePermission ? 5 : 4}
+                        colSpan={hasUpdatePermission ? 8 : 7}
                         align="center"
                       >
-                        <Typography color="text.secondary" sx={{ py: 3 }}>
-                          No customers found
-                        </Typography>
+                        <Box sx={{ py: 4 }}>
+                          <PeopleAltIcon
+                            sx={{
+                              fontSize: 48,
+                              color: "action.disabled",
+                              mb: 1,
+                              display: "block",
+                              mx: "auto",
+                            }}
+                          />
+                          <Typography color="text.secondary">
+                            No customers found
+                          </Typography>
+                        </Box>
                       </TableCell>
                     </TableRow>
                   ) : (
                     filteredCustomers.map((customer) => (
                       <TableRow key={customer.customerID} hover>
-                        <TableCell>{customer.customerCode}</TableCell>
-                        <TableCell>{customer.customerName}</TableCell>
-                        <TableCell>{customer.description || "-"}</TableCell>
+                        <TableCell>
+                          <Chip
+                            label={customer.customerCode}
+                            size="small"
+                            variant="outlined"
+                          />
+                        </TableCell>
+                        <TableCell sx={{ fontWeight: 500 }}>
+                          {customer.customerName}
+                        </TableCell>
+                        <TableCell>
+                          <Typography variant="body2" color="text.secondary">
+                            {customer.email || "-"}
+                          </Typography>
+                        </TableCell>
+                        <TableCell>
+                          <Typography variant="body2" color="text.secondary">
+                            {customer.phoneNumber || "-"}
+                          </Typography>
+                        </TableCell>
+                        <TableCell sx={{ maxWidth: 180 }}>
+                          <Tooltip title={customer.address || "-"}>
+                            <Typography
+                              variant="body2"
+                              color="text.secondary"
+                              sx={{
+                                overflow: "hidden",
+                                textOverflow: "ellipsis",
+                                whiteSpace: "nowrap",
+                              }}
+                            >
+                              {customer.address || "-"}
+                            </Typography>
+                          </Tooltip>
+                        </TableCell>
+                        <TableCell sx={{ maxWidth: 180 }}>
+                          <Tooltip title={customer.description || "-"}>
+                            <Typography
+                              variant="body2"
+                              color="text.secondary"
+                              sx={{
+                                overflow: "hidden",
+                                textOverflow: "ellipsis",
+                                whiteSpace: "nowrap",
+                              }}
+                            >
+                              {customer.description || "-"}
+                            </Typography>
+                          </Tooltip>
+                        </TableCell>
                         <TableCell>
                           <Chip
                             label={customer.isActive ? "Active" : "Inactive"}
@@ -407,13 +557,13 @@ function CustomerMaster() {
                             align="right"
                             sx={{ whiteSpace: "nowrap" }}
                           >
-                            <Tooltip title="Edit Customer">
+                            <Tooltip title="Edit">
                               <IconButton
                                 color="primary"
                                 onClick={() => handleEdit(customer)}
                                 size="small"
                               >
-                                <EditIcon />
+                                <EditIcon fontSize="small" />
                               </IconButton>
                             </Tooltip>
                             <Tooltip
@@ -427,9 +577,9 @@ function CustomerMaster() {
                                 size="small"
                               >
                                 {customer.isActive ? (
-                                  <BlockIcon />
+                                  <BlockIcon fontSize="small" />
                                 ) : (
-                                  <ActivateIcon />
+                                  <ActivateIcon fontSize="small" />
                                 )}
                               </IconButton>
                             </Tooltip>
@@ -441,15 +591,18 @@ function CustomerMaster() {
                 </TableBody>
               </Table>
             </TableContainer>
+
+            {/* Mobile Cards */}
             <Box sx={{ display: { xs: "block", md: "none" } }}>
               {filteredCustomers.length === 0 ? (
-                <Typography
-                  color="text.secondary"
-                  align="center"
-                  sx={{ py: 3 }}
-                >
-                  No customers found
-                </Typography>
+                <Box sx={{ textAlign: "center", py: 4 }}>
+                  <PeopleAltIcon
+                    sx={{ fontSize: 48, color: "action.disabled", mb: 1 }}
+                  />
+                  <Typography color="text.secondary">
+                    No customers found
+                  </Typography>
+                </Box>
               ) : (
                 <Stack spacing={2}>
                   {filteredCustomers.map((customer) => (
@@ -459,18 +612,18 @@ function CustomerMaster() {
                           sx={{
                             display: "flex",
                             justifyContent: "space-between",
-                            alignItems: "center",
-                            mb: 1,
+                            alignItems: "flex-start",
+                            mb: 1.5,
                           }}
                         >
                           <Box>
-                            <Typography
-                              variant="caption"
-                              color="text.secondary"
-                            >
-                              {customer.customerCode}
-                            </Typography>
-                            <Typography variant="h6">
+                            <Chip
+                              label={customer.customerCode}
+                              size="small"
+                              variant="outlined"
+                              sx={{ mb: 0.5 }}
+                            />
+                            <Typography variant="h6" fontWeight={600}>
                               {customer.customerName}
                             </Typography>
                           </Box>
@@ -480,18 +633,83 @@ function CustomerMaster() {
                             size="small"
                           />
                         </Box>
-                        {customer.description && (
-                          <Typography
-                            variant="body2"
-                            color="text.secondary"
-                            sx={{ mb: 2 }}
-                          >
-                            {customer.description}
-                          </Typography>
-                        )}
+                        <Divider sx={{ mb: 1.5 }} />
+                        <Stack spacing={0.75} sx={{ mb: 1.5 }}>
+                          {customer.email && (
+                            <Box
+                              sx={{
+                                display: "flex",
+                                alignItems: "center",
+                                gap: 1,
+                              }}
+                            >
+                              <EmailIcon fontSize="small" color="action" />
+                              <Typography variant="body2">
+                                {customer.email}
+                              </Typography>
+                            </Box>
+                          )}
+                          {customer.phoneNumber && (
+                            <Box
+                              sx={{
+                                display: "flex",
+                                alignItems: "center",
+                                gap: 1,
+                              }}
+                            >
+                              <PhoneIcon fontSize="small" color="action" />
+                              <Typography variant="body2">
+                                {customer.phoneNumber}
+                              </Typography>
+                            </Box>
+                          )}
+                          {customer.address && (
+                            <Box
+                              sx={{
+                                display: "flex",
+                                alignItems: "center",
+                                gap: 1,
+                              }}
+                            >
+                              <LocationIcon fontSize="small" color="action" />
+                              <Typography variant="body2">
+                                {customer.address}
+                              </Typography>
+                            </Box>
+                          )}
+                          {customer.description && (
+                            <Box
+                              sx={{
+                                display: "flex",
+                                alignItems: "flex-start",
+                                gap: 1,
+                              }}
+                            >
+                              <DescriptionIcon
+                                fontSize="small"
+                                color="action"
+                                sx={{ mt: 0.2 }}
+                              />
+                              <Typography variant="body2">
+                                {customer.description}
+                              </Typography>
+                            </Box>
+                          )}
+                          {!customer.email &&
+                            !customer.phoneNumber &&
+                            !customer.address &&
+                            !customer.description && (
+                              <Typography
+                                variant="body2"
+                                color="text.disabled"
+                                fontStyle="italic"
+                              >
+                                No additional info
+                              </Typography>
+                            )}
+                        </Stack>
                         {hasUpdatePermission && (
                           <Box sx={{ display: "flex", gap: 1 }}>
-                            ``
                             <Button
                               variant="outlined"
                               size="small"
@@ -529,51 +747,158 @@ function CustomerMaster() {
         )}
       </Paper>
 
+      {/* Dialog */}
       <Dialog
         open={showModal}
         onClose={() => setShowModal(false)}
         maxWidth="sm"
         fullWidth
       >
-        <DialogTitle>
-          {editingCustomer ? "Edit Customer" : "Create Customer"}
+        <DialogTitle sx={{ pb: 1 }}>
+          <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
+            {editingCustomer ? (
+              <EditIcon color="primary" />
+            ) : (
+              <PersonAddIcon color="primary" />
+            )}
+            <Typography variant="h6" fontWeight={600}>
+              {editingCustomer ? "Edit Customer" : "Add New Customer"}
+            </Typography>
+          </Box>
         </DialogTitle>
+        <Divider />
         <form onSubmit={handleSubmit}>
-          <DialogContent>
+          <DialogContent sx={{ pt: 2 }}>
             {modalError && (
-              <Alert severity="error" sx={{ mt: 2, mb: 2 }}>
+              <Alert
+                severity="error"
+                sx={{ mb: 2 }}
+                onClose={() => setModalError("")}
+              >
                 {modalError}
               </Alert>
             )}
-            <Stack spacing={3}>
+            <Stack spacing={2.5}>
+              <Typography
+                variant="subtitle2"
+                color="text.secondary"
+                fontWeight={600}
+                sx={{ textTransform: "uppercase", letterSpacing: 0.5 }}
+              >
+                Required Information
+              </Typography>
+              <Box
+                sx={{
+                  display: "flex",
+                  gap: 2,
+                  flexDirection: { xs: "column", sm: "row" },
+                }}
+              >
+                <TextField
+                  label="Customer Code"
+                  value={formData.customerCode}
+                  onChange={(e) =>
+                    setFormData({ ...formData, customerCode: e.target.value })
+                  }
+                  required
+                  fullWidth
+                  size="small"
+                  slotProps={{ htmlInput: { maxLength: 10 } }}
+                  helperText="Max 10 characters"
+                  sx={{ flex: { sm: "0 0 35%" } }}
+                />
+                <TextField
+                  label="Customer Name"
+                  value={formData.customerName}
+                  onChange={(e) =>
+                    setFormData({ ...formData, customerName: e.target.value })
+                  }
+                  required
+                  fullWidth
+                  size="small"
+                  slotProps={{ htmlInput: { maxLength: 255 } }}
+                  sx={{ flex: 1 }}
+                />
+              </Box>
+
+              <Divider />
+
+              <Typography
+                variant="subtitle2"
+                color="text.secondary"
+                fontWeight={600}
+                sx={{ textTransform: "uppercase", letterSpacing: 0.5 }}
+              >
+                Contact Information
+              </Typography>
+
               <TextField
-                label="Customer Code"
-                value={formData.customerCode}
+                label="Email"
+                type="email"
+                value={formData.email}
                 onChange={(e) =>
-                  setFormData({ ...formData, customerCode: e.target.value })
+                  setFormData({ ...formData, email: e.target.value })
                 }
-                required
                 fullWidth
+                size="small"
                 slotProps={{
-                  htmlInput: {
-                    maxLength: 10,
+                  htmlInput: { maxLength: 30 },
+                  input: {
+                    startAdornment: (
+                      <InputAdornment position="start">
+                        <EmailIcon fontSize="small" color="action" />
+                      </InputAdornment>
+                    ),
                   },
                 }}
               />
+
               <TextField
-                label="Customer Name"
-                value={formData.customerName}
-                onChange={(e) =>
-                  setFormData({ ...formData, customerName: e.target.value })
-                }
-                required
+                label="Phone Number"
+                value={formData.phoneNumber}
+                onChange={(e) => {
+                  const digitsOnly = e.target.value.replace(/\D/g, "");
+                  setFormData({ ...formData, phoneNumber: digitsOnly });
+                }}
                 fullWidth
+                size="small"
                 slotProps={{
-                  htmlInput: {
-                    maxLength: 255,
+                  htmlInput: { maxLength: 20, inputMode: "numeric" },
+                  input: {
+                    startAdornment: (
+                      <InputAdornment position="start">
+                        <PhoneIcon fontSize="small" color="action" />
+                      </InputAdornment>
+                    ),
                   },
                 }}
               />
+
+              <TextField
+                label="Address"
+                value={formData.address}
+                onChange={(e) =>
+                  setFormData({ ...formData, address: e.target.value })
+                }
+                fullWidth
+                size="small"
+                multiline
+                rows={2}
+                slotProps={{
+                  htmlInput: { maxLength: 255 },
+                  input: {
+                    startAdornment: (
+                      <InputAdornment
+                        position="start"
+                        sx={{ alignSelf: "flex-start", mt: 1 }}
+                      >
+                        <LocationIcon fontSize="small" color="action" />
+                      </InputAdornment>
+                    ),
+                  },
+                }}
+              />
+
               <TextField
                 label="Description"
                 value={formData.description}
@@ -583,14 +908,22 @@ function CustomerMaster() {
                 multiline
                 rows={3}
                 fullWidth
+                size="small"
                 slotProps={{
-                  htmlInput: {
-                    maxLength: 255,
+                  htmlInput: { maxLength: 255 },
+                  input: {
+                    startAdornment: (
+                      <InputAdornment
+                        position="start"
+                        sx={{ alignSelf: "flex-start", mt: 1 }}
+                      >
+                        <DescriptionIcon fontSize="small" color="action" />
+                      </InputAdornment>
+                    ),
                   },
                 }}
               />
 
-              {/* Show isActive toggle only when creating new customer */}
               {!editingCustomer && (
                 <FormControlLabel
                   control={
@@ -602,15 +935,29 @@ function CustomerMaster() {
                       color="primary"
                     />
                   }
-                  label={formData.isActive ? "Active" : "Inactive"}
+                  label={
+                    <Typography variant="body2">
+                      Status:{" "}
+                      <strong>
+                        {formData.isActive ? "Active" : "Inactive"}
+                      </strong>
+                    </Typography>
+                  }
                 />
               )}
             </Stack>
           </DialogContent>
-          <DialogActions>
-            <Button onClick={() => setShowModal(false)}>Cancel</Button>
+          <Divider />
+          <DialogActions sx={{ px: 3, py: 2, gap: 1 }}>
+            <Button
+              onClick={() => setShowModal(false)}
+              variant="outlined"
+              color="inherit"
+            >
+              Cancel
+            </Button>
             <Button type="submit" variant="contained">
-              {editingCustomer ? "Update" : "Create"}
+              {editingCustomer ? "Save Changes" : "Create Customer"}
             </Button>
           </DialogActions>
         </form>

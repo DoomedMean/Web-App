@@ -19,6 +19,7 @@ function Layout({ children }: LayoutProps) {
   const [showInvoiceDropdown, setShowInvoiceDropdown] = useState(false);
   const [showStockDropdown, setShowStockDropdown] = useState(false);
   const [showUserDropdown, setShowUserDropdown] = useState(false);
+  const [showEcommerceDropdown, setShowEcommerceDropdown] = useState(false);
   const [showMobileMenu, setShowMobileMenu] = useState(false);
 
   // Get current user info dari localStorage
@@ -99,6 +100,10 @@ function Layout({ children }: LayoutProps) {
     return userPaths.some((path) => location.pathname === path);
   };
 
+  const isEcommerceActive = () => {
+    return location.pathname.startsWith("/ecommerce");
+  };
+
   const closeMobileMenu = () => {
     setShowMobileMenu(false);
     setShowMasterDropdown(false);
@@ -108,6 +113,7 @@ function Layout({ children }: LayoutProps) {
     setShowInvoiceDropdown(false);
     setShowStockDropdown(false);
     setShowUserDropdown(false);
+    setShowEcommerceDropdown(false);
   };
 
   return (
@@ -528,6 +534,50 @@ function Layout({ children }: LayoutProps) {
                     Stock Opnames
                   </Link>
                 )}
+              </div>
+            )}
+          </div>
+
+          <div
+            className={`nav-dropdown ${showEcommerceDropdown ? "dropdown-open" : ""}`}
+            onMouseEnter={() =>
+              !showMobileMenu && setShowEcommerceDropdown(true)
+            }
+            onMouseLeave={() =>
+              !showMobileMenu && setShowEcommerceDropdown(false)
+            }
+          >
+            <button
+              className={`nav-link dropdown-toggle ${isEcommerceActive() ? "active" : ""}`}
+              onClick={(e) => {
+                e.stopPropagation();
+                setShowEcommerceDropdown(!showEcommerceDropdown);
+              }}
+            >
+              E-commerce{" "}
+              <span
+                className={`arrow-down ${showEcommerceDropdown ? "rotated" : ""}`}
+              ></span>
+            </button>
+            {showEcommerceDropdown && (
+              <div
+                className="dropdown-menu"
+                onClick={(e) => e.stopPropagation()}
+              >
+                <Link
+                  to="/ecommerce/customers"
+                  className="dropdown-item"
+                  onClick={closeMobileMenu}
+                >
+                  Customer
+                </Link>
+                <Link
+                  to="/ecommerce/orders"
+                  className="dropdown-item"
+                  onClick={closeMobileMenu}
+                >
+                  Store Customer Order
+                </Link>
               </div>
             )}
           </div>

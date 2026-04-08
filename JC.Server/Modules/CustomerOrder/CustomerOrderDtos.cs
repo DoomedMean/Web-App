@@ -5,6 +5,8 @@ namespace JC.Server.Modules.Sales.CustomerOrders
 {
     public class CustomerOrderDto
     {
+        public int StoreCustomerOrderID { get; set; }
+        public int StoreCustomerID { get; set; }
         public string? StoreCustomerOrderNo { get; set; }
         public string ReceiverName { get; set; } = null!;
         public string ReceiverPhoneNumber { get; set; } = null!;
@@ -17,6 +19,30 @@ namespace JC.Server.Modules.Sales.CustomerOrders
         public string? Status { get; set; }
         public DateTime CreatedAt { get; set; }
         public List<StoreCustomerOrderDetailDto>? details { get; set; }
+    }
+
+    public class CreateAdminOrderDto
+    {
+        public int StoreCustomerID { get; set; }
+        public string ReceiverName { get; set; } = null!;
+        public string ReceiverPhoneNumber { get; set; } = null!;
+        public int StoreCustomerAddressID { get; set; }
+        public string PaymentMethod { get; set; } = null!;
+        public string? Note { get; set; }
+        public string Status { get; set; } = "WaitingPayment";
+        public List<AdminOrderDetailDto> Details { get; set; } = new();
+    }
+
+    public class AdminOrderDetailDto
+    {
+        public int ProductID { get; set; }
+        public string ProductCode { get; set; } = null!;
+        public string ProductName { get; set; } = null!;
+        public int UomID { get; set; }
+        public string UomCode { get; set; } = null!;
+        public string UomName { get; set; } = null!;
+        public int Qty { get; set; }
+        public decimal PricePerUom { get; set; }
     }
 
     public class StoreCustomerOrderDetailDto

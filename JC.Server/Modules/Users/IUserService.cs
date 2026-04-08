@@ -13,6 +13,7 @@ namespace JC.Server.Modules.Users
         Task ResetPasswordAsync(ResetPasswordDto dto);
         #region Store
         Task<StoreCustomerAccountDto?> GetStoreCustomerAccountByIdAsync(string id);
+        Task<IEnumerable<StoreCustomerAccountDto>> GetAllStoreCustomerAccountsAsync();
         Task CreateAccountAsync(StoreUserCreateDto dto);
         Task<StoreCustomerAddressDto> UpdateStoreCustomerAddressAsync(StoreCustomerAddressDto dto, string action = "ADD");
         #endregion

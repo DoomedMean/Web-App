@@ -46,9 +46,13 @@
         {
             Active,
             WaitingPayment,
+            VerifyingPayment,
             Paid,
             Shipping,
-            Completed
+            Completed,
+            Void, 
+            Returned, 
+            Refund,
         }
     }
 }

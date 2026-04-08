@@ -163,7 +163,6 @@ namespace JC.Server.Modules.Sales.CustomerOrders
                 .ToListAsync();
             return query;
         }
-
         public async Task UpdateAsync(StoreCustomerOrder entity)
         {
             _context.StoreCustomerOrders.Update(entity);

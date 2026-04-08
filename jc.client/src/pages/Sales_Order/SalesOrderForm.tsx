@@ -66,6 +66,7 @@ export default function SalesOrderForm({ mode, salesOrder }: Props) {
     reasonID: 0,
     description: "",
   });
+  const [customerDetail, setCustomerDetail] = useState<Customer | null>(null);
 
   const [form, setForm] = useState<SalesOrderForm>({
     salesOrderID: undefined,
@@ -105,6 +106,9 @@ export default function SalesOrderForm({ mode, salesOrder }: Props) {
           })) || [],
       });
       reasonAPI.getAll().then(setReason);
+      if (mode === "view") {
+        customerAPI.getById(salesOrder.customerID).then(setCustomerDetail);
+      }
     }
   }, [mode, salesOrder]);
 
@@ -258,7 +262,7 @@ export default function SalesOrderForm({ mode, salesOrder }: Props) {
             {!isNew && (
               <TextField
                 type="text"
-                label="Sales Order No."
+                label="Transaction No."
                 value={salesOrder?.salesOrderNo}
                 disabled={true}
               />
@@ -271,15 +275,70 @@ export default function SalesOrderForm({ mode, salesOrder }: Props) {
                   value={salesOrder?.customerName}
                   disabled
                 />
-                <TextField
+                {/* <TextField
                   label="Location"
                   value={salesOrder?.locationName}
                   disabled
+                /> */}
+                <TextField
+                  label="Phone Number"
+                  value={customerDetail?.phoneNumber || "-"}
+                  disabled
                 />
+                <TextField
+                  label="Address"
+                  value={customerDetail?.address || "-"}
+                  disabled
+                  multiline
+                  minRows={2}
+                />
+                {/* <TextField
+                  label="Email"
+                  value={customerDetail?.email || "-"}
+                  disabled
+                /> */}
+                {/* <TextField
+                  label="Description"
+                  value={customerDetail?.description || "-"}
+                  disabled
+                  multiline
+                  minRows={2}
+                /> */}
+                {/* {hasUpdatePermission ? (
+                  <Stack direction="row" spacing={1} alignItems="center">
+                    <FormControl fullWidth>
+                      <InputLabel>Status</InputLabel>
+                      <Select
+                        value={editableStatus}
+                        label="Status"
+                        onChange={(e) => setEditableStatus(e.target.value)}
+                      >
+                        {statusOptions.map((s) => (
+                          <MenuItem key={s} value={s}>
+                            {s}
+                          </MenuItem>
+                        ))}
+                      </Select>
+                    </FormControl>
+                    <Button
+                      variant="contained"
+                      onClick={handleStatusUpdate}
+                      disabled={editableStatus === salesOrder?.status}
+                    >
+                      Save
+                    </Button>
+                  </Stack>
+                ) : (
+                  <TextField
+                    label="Status"
+                    value={salesOrder?.status || ""}
+                    disabled
+                  />
+                )} */}
               </>
             ) : (
               <>
-                <Autocomplete
+                {/* <Autocomplete
                   options={locations}
                   getOptionLabel={(o: Location) => o.locationName}
                   value={
@@ -295,7 +354,7 @@ export default function SalesOrderForm({ mode, salesOrder }: Props) {
                   }}
                   renderInput={(p) => <TextField {...p} label="Location" />}
                   disabled={!isNew}
-                />
+                /> */}
 
                 <Autocomplete
                   options={customers}
@@ -591,7 +650,7 @@ export default function SalesOrderForm({ mode, salesOrder }: Props) {
                 fullWidth={isMobile}
                 variant="contained"
                 size="large"
-                onClick={() => navigate("/sales-order/create")}
+                onClick={() => navigate("/sales-orders/create")}
               >
                 Create New Sales Order
               </Button>

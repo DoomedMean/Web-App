@@ -237,13 +237,26 @@ namespace JC.Server.Modules.Users
         #endregion
 
         #region Store
+        public async Task<IEnumerable<StoreCustomerAccountDto>> GetAllStoreCustomerAccountsAsync()
+        {
+            var customers = await _repo.GetAllStoreCustomerAccountsAsync();
+            return customers.Select(c => MapStoreCustomerToDto(c));
+        }
+
         public async Task<StoreCustomerAccountDto?> GetStoreCustomerAccountByIdAsync(string id)
         {
             Guid.TryParse(id, out Guid StoreCustomerID);
             var user = await _repo.GetStoreCustomerAccountByIdAsync(StoreCustomerID);
             if (user == null) return null;
 
-            return new StoreCustomerAccountDto {
+            return MapStoreCustomerToDto(user, includeAddresses: true);
+        }
+
+        private static StoreCustomerAccountDto MapStoreCustomerToDto(StoreCustomerAccount user, bool includeAddresses = false)
+        {
+            return new StoreCustomerAccountDto
+            {
+                StoreCustomerID = user.StoreCustomerID,
                 StoreCustomerAccountID = user.StoreCustomerAccountID.ToString(),
                 StoreCustomerAccountName = user.StoreCustomerAccountName,
                 Sex = user.Sex,
@@ -252,13 +265,15 @@ namespace JC.Server.Modules.Users
                 Email = user.Email,
                 PhoneNumber = user.PhoneNumber,
                 ImageUrl = user.ImageUrl,
-                storeCustomerAddresses = user.StoreCustomerAddresses?
-                .Select(p =>  new StoreCustomerAddressDto
-                {
-                    StoreCustomerAddressID = p.StoreCustomerAddressID,
-                    Address = p.Address,
-                    IsActive = p.isActive
-                }).ToList()
+                IsActive = user.IsActive,
+                CreatedAt = user.CreatedAt,
+                storeCustomerAddresses = includeAddresses ? user.StoreCustomerAddresses?
+                    .Select(p => new StoreCustomerAddressDto
+                    {
+                        StoreCustomerAddressID = p.StoreCustomerAddressID,
+                        Address = p.Address,
+                        IsActive = p.isActive
+                    }).ToList() : null
             };
         }
 

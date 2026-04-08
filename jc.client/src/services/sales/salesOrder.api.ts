@@ -14,6 +14,13 @@ export const salesOrderAPI = {
     return response.data;
   },
 
+  getByTransNo: async (customerCode: string, transactionNo: string): Promise<SalesOrder> => {
+    const response = await api.get<SalesOrder>(`/api/SalesOrder/${transactionNo}`, {
+      params: { customerCode },
+    });
+    return response.data;
+  },
+
   getPage: async (request: SalesOrderRequest): Promise<PagedResult<SalesOrder>> => {
       const response = await api.get<PagedResult<SalesOrder>>("/api/SalesOrder", {
         params: request,
@@ -42,5 +49,15 @@ export const salesOrderAPI = {
 
   void: async (id: number, voidForm: { reasonID: number; description?: string }): Promise<void> => {
     await api.post(`/api/SalesOrder/${id}/void`, voidForm);
-  }
+  },
+
+  updateStatus: async (transactionNo: string, status: string): Promise<void> => {
+    await api.patch(`/api/SalesOrder/update-status`, { transactionNo, status });
+  },
+
+  updateEcoOrderStatus: async (storeCustomerID: string, transactionNo: string, status: string): Promise<void> => {
+    await api.put(`/api/store/CustomerOrder/update-order`, null, {
+      params: { StoreCustomerID: storeCustomerID, TransactionNo: transactionNo, Status: status },
+    });
+  },
 };

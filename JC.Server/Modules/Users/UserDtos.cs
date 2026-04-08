@@ -48,6 +48,7 @@ namespace JC.Server.Modules.Users
     #region Store
     public class StoreCustomerAccountDto
     {
+        public int StoreCustomerID { get; set; }
         public string StoreCustomerAccountID { get; set; } = null!;
         public string StoreCustomerAccountName { get; set; } = null!;
         public bool Sex { get; set; }
@@ -56,6 +57,8 @@ namespace JC.Server.Modules.Users
         public string Email { get; set; } = null!;
         public string PhoneNumber { get; set; } = null!;
         public string? ImageUrl { get; set; }
+        public bool IsActive { get; set; }
+        public DateTime CreatedAt { get; set; }
         public List<StoreCustomerAddressDto>? storeCustomerAddresses { get; set; }
     }
     public class StoreCustomerAddressDto

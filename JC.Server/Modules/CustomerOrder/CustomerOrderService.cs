@@ -124,6 +124,70 @@ namespace JC.Server.Modules.Sales.CustomerOrders
             entity.UpdatedAt = DateTime.Now;
             await _repo.UpdateAsync(entity);
         }
+        public async Task<IEnumerable<CustomerOrderDto>> GetAllOrdersAsync()
+        {
+            var orders = await _repo.GetAllOrderAsync();
+            if (orders == null || !orders.Any()) return new List<CustomerOrderDto>();
+            return orders.Select(MapToDto);
+        }
+
+        public async Task<CustomerOrderDto?> GetOrderByIdAsync(int StoreCustomerOrderID)
+        {
+            var entity = await _repo.GetStoreCustomerOrderById(StoreCustomerOrderID);
+            if (entity == null) return null;
+            return MapToDto(entity);
+        }
+
+        public async Task<CustomerOrderDto> CreateAdminOrderAsync(CreateAdminOrderDto dto)
+        {
+            var now = DateTime.UtcNow;
+
+            var allCustomers = await _userRepo.GetAllStoreCustomerAccountsAsync();
+            var cust = allCustomers.FirstOrDefault(c => c.StoreCustomerID == dto.StoreCustomerID);
+            if (cust == null)
+                throw new KeyNotFoundException("Customer not found");
+
+            var address = await _userRepo.GetStoreCustomerAddressByIdAsync(dto.StoreCustomerAddressID);
+            if (address == null)
+                throw new KeyNotFoundException("Address not found");
+
+            var details = dto.Details.Select(d => new StoreCustomerOrderDetail
+            {
+                ProductID = d.ProductID,
+                ProductCode = d.ProductCode,
+                ProductName = d.ProductName,
+                UomID = d.UomID,
+                UomCode = d.UomCode,
+                UomName = d.UomName,
+                Qty = d.Qty,
+                PricePerUom = d.PricePerUom,
+                TotalPriceItem = d.Qty * d.PricePerUom,
+                UpdatedAt = now
+            }).ToList();
+
+            decimal totalPrice = details.Sum(d => d.TotalPriceItem);
+
+            var entity = new StoreCustomerOrder
+            {
+                StoreCustomerID = cust.StoreCustomerID,
+                ReceiverName = dto.ReceiverName,
+                TotalDiscount = 0,
+                TotalPrice = totalPrice,
+                FinalPrice = totalPrice,
+                StoreCustomerAddressID = dto.StoreCustomerAddressID,
+                Address = address.Address,
+                PhoneNumber = dto.ReceiverPhoneNumber,
+                PaymentMethod = dto.PaymentMethod,
+                Note = dto.Note,
+                Status = dto.Status,
+                CreatedAt = now,
+                UpdatedAt = now,
+                StoreCustomerOrderDetails = details
+            };
+
+            await _repo.AddAsync(entity, cust.StoreCustomerAccountName, cust.StoreCustomerAccountID);
+            return MapToDto(entity);
+        }
         public async Task<IEnumerable<CustomerOrderDto>> GetAllOrderByIdAsync(string CustomerAccountID)
         {
             Guid.TryParse(CustomerAccountID, out Guid customerAccountId);
@@ -141,6 +205,8 @@ namespace JC.Server.Modules.Sales.CustomerOrders
         {
             return new CustomerOrderDto
             {
+                StoreCustomerOrderID = data.StoreCustomerOrderID,
+                StoreCustomerID = data.StoreCustomerID,
                 StoreCustomerOrderNo = data.StoreCustomerOrderNo,
                 ReceiverName = data.ReceiverName,
                 ReceiverPhoneNumber = data.PhoneNumber,
