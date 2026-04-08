@@ -1,11 +1,11 @@
-using DocumentFormat.OpenXml.Drawing.Charts;
 using JC.Server.Models;
 using JC.Server.Modules.Master.Customers;
 using JC.Server.Modules.Master.Locations;
 using JC.Server.Modules.Master.Products;
 using JC.Server.Modules.StoreCarts;
 using JC.Server.Modules.Users;
-using static JC.Server.Shared.DTOs.Pagination;
+using JC.Server.Shared.Classes;
+using System.Text.Json;
 
 namespace JC.Server.Modules.Sales.CustomerOrders
 {
@@ -110,7 +110,7 @@ namespace JC.Server.Modules.Sales.CustomerOrders
 
             return MapToDto(entity, customerAccountId);
         }
-        public async Task UpdateOrderAsync(string StoreCustomerID, string TransactionNo, string Status)
+        public async Task<StockDeductionResult> UpdateOrderAsync(string StoreCustomerID, string TransactionNo, string Status)
         {
             Guid.TryParse(StoreCustomerID, out Guid customerAccountId);
             var customer = await _userRepo.GetStoreCustomerAccountByGuidAsync(customerAccountId);
@@ -121,9 +121,40 @@ namespace JC.Server.Modules.Sales.CustomerOrders
             if (entity == null)
                 throw new KeyNotFoundException($"Transaction No not found");
 
+            // Statuses that do NOT require stock deduction
+            var noDeductionStatuses = new HashSet<string>
+            {
+                AppEnum.StoreStatusOrder.Active.ToString(),
+                AppEnum.StoreStatusOrder.WaitingPayment.ToString(),
+                AppEnum.StoreStatusOrder.VerifyingPayment.ToString(),
+                AppEnum.StoreStatusOrder.Paid.ToString()
+            };
+
+            if (noDeductionStatuses.Contains(Status) && entity.IsStockDeducted)
+            {
+                throw new InvalidOperationException($"Quantity has been deducted, can't be change to {Status}");
+            }
+
+            else if (!noDeductionStatuses.Contains(Status) && !entity.IsStockDeducted)
+            {
+                var (success, insufficientJson) = await _repo.DeductStockAsync(
+                    entity.StoreCustomerOrderID, 1, customer.StoreCustomerAccountName);
+
+                if (!success)
+                {
+                    var items = JsonSerializer.Deserialize<List<InsufficientStockItem>>(insufficientJson!,
+                        new JsonSerializerOptions { PropertyNameCaseInsensitive = true })!;
+                    return new StockDeductionResult { Success = false, InsufficientItems = items };
+                }
+
+                entity.IsStockDeducted = true;
+            }
+
             entity.Status = Status;
             entity.UpdatedAt = DateTime.Now;
             await _repo.UpdateAsync(entity);
+
+            return new StockDeductionResult { Success = true };
         }
         public async Task<IEnumerable<CustomerOrderDto>> GetAllOrdersAsync()
         {

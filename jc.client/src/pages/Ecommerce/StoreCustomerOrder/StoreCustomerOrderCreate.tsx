@@ -122,8 +122,10 @@ export default function StoreCustomerOrderCreate() {
         full.storeCustomerAddresses?.find((a) => a.isActive) ??
         full.storeCustomerAddresses?.[0];
       setSelectedAddressId(defaultAddr?.storeCustomerAddressID ?? -1);
-    } catch {
-      setError("Failed to load customer addresses.");
+    } catch (err: any) {
+      setError(
+        err.response?.data?.message ?? "Failed to load customer addresses.",
+      );
     } finally {
       setLoadingAddress(false);
     }

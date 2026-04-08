@@ -12,5 +12,6 @@ namespace JC.Server.Modules.Sales.CustomerOrders
         Task<StoreCustomerOrder?> GetStoreCustomerOrderById(int StoreCustomerOrderID);
         Task<StoreCustomerOrder?> GetStoreCustomerOrderByTransactionNo(int StoreCustomerID, string TransactionNo);
         Task UpdateAsync(StoreCustomerOrder entity);
+        Task<(bool Success, string? InsufficientItemsJson)> DeductStockAsync(int storeCustomerOrderID, int locationID, string updatedBy);
     }
 }

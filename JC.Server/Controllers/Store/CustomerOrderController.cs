@@ -102,21 +102,12 @@ namespace JC.Server.Controllers.Store.CustomerOrder
 
         // PUT: api/store/CustomerOrder/update-order
         [HttpPut("update-order")]
-        public async Task<IActionResult> UpdateOrderStatus(string StoreCustomerID, string TransactionNo, string Status)
+        public async Task<IActionResult> UpdateOrderStatus(string StoreCustomerAccountID, string TransactionNo, string Status)
         {
-            try
-            {
-                await _service.UpdateOrderAsync(StoreCustomerID, TransactionNo, Status);
-                return NoContent();
-            }
-            catch (InvalidOperationException ex)
-            {
-                return BadRequest(new { message = ex.Message });
-            }
-            catch (Exception ex)
-            {
-                return StatusCode(500, new { message = "An error occurred while creating account", error = ex.Message });
-            }
+            var result = await _service.UpdateOrderAsync(StoreCustomerAccountID, TransactionNo, Status);
+            if (!result.Success)
+                return Conflict(new { message = "Insufficient stock for some products.", insufficientItems = result.InsufficientItems });
+            return NoContent();
         }
         #endregion
 

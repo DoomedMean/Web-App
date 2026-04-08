@@ -78,6 +78,23 @@ namespace JC.Server.Modules.Sales.CustomerOrders
         public string Status { get; set; } = AppEnum.StoreStatusOrder.WaitingPayment.ToString();
     }
 
+    public class StockDeductionResult
+    {
+        public bool Success { get; set; }
+        public List<InsufficientStockItem>? InsufficientItems { get; set; }
+    }
+
+    public class InsufficientStockItem
+    {
+        public string ProductCode { get; set; } = null!;
+        public string ProductName { get; set; } = null!;
+        public string UomName { get; set; } = null!;    // order UOM (e.g. "Box")
+        public int OrderQty { get; set; }               // qty in order UOM
+        public int Required { get; set; }               // qty in base unit
+        public int Available { get; set; }              // stock in base unit
+        public int Shortage { get; set; }               // shortage in base unit
+    }
+
     public class CustomerOrderFilterRequest
     {
         public int Page { get; set; } = 1;

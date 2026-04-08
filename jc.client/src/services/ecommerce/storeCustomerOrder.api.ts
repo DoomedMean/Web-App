@@ -22,9 +22,9 @@ export const storeCustomerOrderAPI = {
     return response.data;
   },
 
-  updateStatus: async (storeCustomerAccountId: string, transactionNo: string, status: string): Promise<void> => {
+  updateStatus: async (storeCustomerAccountID: string, transactionNo: string, status: string): Promise<void> => {
     await api.put('/api/store/CustomerOrder/update-order', null, {
-      params: { StoreCustomerID: storeCustomerAccountId, TransactionNo: transactionNo, Status: status },
+      params: { StoreCustomerAccountID: storeCustomerAccountID, TransactionNo: transactionNo, Status: status },
     });
-  },
-};
+    },
+  };

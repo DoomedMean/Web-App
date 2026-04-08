@@ -88,4 +88,54 @@ namespace JC.Server.Modules.Sales.CustomerOrders
                 StoreCustomerOrderNo = NoParam.Value.ToString();
         }
     }
+
+    public class DeductStockCommand
+    {
+        public int StoreCustomerOrderID { get; set; }
+        public int LocationID { get; set; }
+        public string UpdatedBy { get; set; } = null!;
+
+        // Output parameters
+        public bool? Success { get; set; }
+        public string? InsufficientItemsJSON { get; set; }
+
+        public SqlParameter[] ToSqlParameters()
+        {
+            var successParam = new SqlParameter
+            {
+                ParameterName = "@Success",
+                SqlDbType = SqlDbType.Bit,
+                Direction = ParameterDirection.Output
+            };
+
+            var insufficientParam = new SqlParameter
+            {
+                ParameterName = "@InsufficientItemsJSON",
+                SqlDbType = SqlDbType.NVarChar,
+                Size = -1,
+                Direction = ParameterDirection.Output
+            };
+
+            return new[]
+            {
+                new SqlParameter("@StoreCustomerOrderID", StoreCustomerOrderID),
+                new SqlParameter("@LocationID", LocationID),
+                new SqlParameter("@UpdatedBy", UpdatedBy),
+                successParam,
+                insufficientParam
+            };
+        }
+
+        public void SetOutputValues(SqlParameter[] parameters)
+        {
+            var successParam = Array.Find(parameters, p => p.ParameterName == "@Success");
+            var insufficientParam = Array.Find(parameters, p => p.ParameterName == "@InsufficientItemsJSON");
+
+            if (successParam?.Value != null && successParam.Value != DBNull.Value)
+                Success = (bool)successParam.Value;
+
+            if (insufficientParam?.Value != null && insufficientParam.Value != DBNull.Value)
+                InsufficientItemsJSON = insufficientParam.Value.ToString();
+        }
+    }
 }

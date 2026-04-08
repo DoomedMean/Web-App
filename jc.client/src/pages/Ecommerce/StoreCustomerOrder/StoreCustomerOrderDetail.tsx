@@ -24,6 +24,12 @@ import {
   Paper,
   MenuItem,
   TextField,
+  Dialog,
+  DialogTitle,
+  DialogContent,
+  DialogContentText,
+  DialogActions,
+  Snackbar,
 } from "@mui/material";
 import { ArrowBack as BackIcon, Save as SaveIcon } from "@mui/icons-material";
 
@@ -40,16 +46,17 @@ const STATUS_OPTIONS = [
   "Refund",
 ];
 
-const STATUS_COLORS: Record<
-  string,
-  "default" | "warning" | "info" | "success" | "error"
-> = {
-  WaitingPayment: "warning",
-  Paid: "info",
-  Processing: "info",
-  Shipped: "info",
-  Delivered: "success",
-  Cancelled: "error",
+const STATUS_STYLES: Record<string, { bgcolor: string; color: string }> = {
+  WaitingPayment: { bgcolor: "#FFA726", color: "#fff" },
+  VerifyingPayment: { bgcolor: "#FF7043", color: "#fff" },
+  Paid: { bgcolor: "#29B6F6", color: "#fff" },
+  ReadyForShipment: { bgcolor: "#AB47BC", color: "#fff" },
+  Shipping: { bgcolor: "#5C6BC0", color: "#fff" },
+  Delivered: { bgcolor: "#26A69A", color: "#fff" },
+  Completed: { bgcolor: "#66BB6A", color: "#fff" },
+  Void: { bgcolor: "#EF5350", color: "#fff" },
+  Returned: { bgcolor: "#EC407A", color: "#fff" },
+  Refund: { bgcolor: "#8D6E63", color: "#fff" },
 };
 
 export default function StoreCustomerOrderDetail() {
@@ -60,7 +67,16 @@ export default function StoreCustomerOrderDetail() {
   const [error, setError] = useState("");
   const [status, setStatus] = useState("");
   const [saving, setSaving] = useState(false);
-  const [saveSuccess, setSaveSuccess] = useState("");
+  const [toast, setToast] = useState<{
+    message: string;
+    severity: "success" | "error";
+  } | null>(null);
+  const [confirmOpen, setConfirmOpen] = useState(false);
+
+  const PRE_FULFILLMENT = ["WaitingPayment", "VerifyingPayment", "Paid"];
+  const willReduceStock =
+    PRE_FULFILLMENT.includes(order?.status ?? "") &&
+    !PRE_FULFILLMENT.includes(status);
 
   useEffect(() => {
     if (!id) return;
@@ -70,27 +86,32 @@ export default function StoreCustomerOrderDetail() {
         setOrder(data);
         setStatus(data.status ?? "");
       })
-      .catch(() => setError("Failed to load order detail."))
+      .catch((err: any) =>
+        setError(err.response?.data?.message ?? "Failed to load order detail."),
+      )
       .finally(() => setLoading(false));
   }, [id]);
 
   const handleUpdateStatus = async () => {
     if (!order) return;
     setSaving(true);
-    setSaveSuccess("");
-    setError("");
+    setConfirmOpen(false);
     try {
-      // updateStatus needs the store customer account ID (GUID), not the integer ID
-      // We pass the storeCustomerOrderNo as transactionNo
       await storeCustomerOrderAPI.updateStatus(
-        String(order.storeCustomerID),
+        order.storeCustomerAccountID,
         order.storeCustomerOrderNo ?? "",
         status,
       );
       setOrder((prev) => (prev ? { ...prev, status } : prev));
-      setSaveSuccess("Status updated successfully.");
-    } catch {
-      setError("Failed to update status.");
+      setToast({
+        message: "Status updated successfully.",
+        severity: "success",
+      });
+    } catch (err: any) {
+      setToast({
+        message: err.response?.data?.message ?? "Failed to update status.",
+        severity: "error",
+      });
     } finally {
       setSaving(false);
     }
@@ -136,22 +157,7 @@ export default function StoreCustomerOrderDetail() {
             {order.storeCustomerOrderNo ?? `#${order.storeCustomerOrderID}`}
           </Typography>
         </Stack>
-
-        {error && (
-          <Alert severity="error" sx={{ mb: 2 }} onClose={() => setError("")}>
-            {error}
-          </Alert>
-        )}
-        {saveSuccess && (
-          <Alert
-            severity="success"
-            sx={{ mb: 2 }}
-            onClose={() => setSaveSuccess("")}
-          >
-            {saveSuccess}
-          </Alert>
-        )}
-
+        \n\n{" "}
         <Card sx={{ mb: 3 }}>
           <CardContent>
             <Typography variant="h6" fontWeight={600} mb={2}>
@@ -236,15 +242,19 @@ export default function StoreCustomerOrderDetail() {
                 <Box>
                   <Chip
                     label={order.status ?? "-"}
-                    color={STATUS_COLORS[order.status ?? ""] ?? "default"}
                     size="small"
+                    sx={
+                      STATUS_STYLES[order.status ?? ""] ?? {
+                        bgcolor: "grey.400",
+                        color: "#fff",
+                      }
+                    }
                   />
                 </Box>
               </Grid>
             </Grid>
           </CardContent>
         </Card>
-
         <Card sx={{ mb: 3 }}>
           <CardContent>
             <Typography variant="h6" fontWeight={600} mb={2}>
@@ -271,7 +281,7 @@ export default function StoreCustomerOrderDetail() {
                 startIcon={
                   saving ? <CircularProgress size={16} /> : <SaveIcon />
                 }
-                onClick={handleUpdateStatus}
+                onClick={() => setConfirmOpen(true)}
                 disabled={saving || status === order.status}
               >
                 Save Status
@@ -279,7 +289,6 @@ export default function StoreCustomerOrderDetail() {
             </Stack>
           </CardContent>
         </Card>
-
         <Card>
           <CardContent>
             <Typography variant="h6" fontWeight={600} mb={2}>
@@ -325,6 +334,48 @@ export default function StoreCustomerOrderDetail() {
           </CardContent>
         </Card>
       </Box>
+
+      <Dialog open={confirmOpen} onClose={() => setConfirmOpen(false)}>
+        <DialogTitle>Confirm Status Change</DialogTitle>
+        <DialogContent>
+          <DialogContentText>
+            Change status from <strong>{order.status}</strong> to{" "}
+            <strong>{status}</strong>?
+          </DialogContentText>
+          {willReduceStock && (
+            <Alert severity="warning" sx={{ mt: 2 }}>
+              This action will <strong>reduce stock quantity</strong> in the
+              system if it has not been reduced yet.
+            </Alert>
+          )}
+        </DialogContent>
+        <DialogActions>
+          <Button onClick={() => setConfirmOpen(false)}>Cancel</Button>
+          <Button
+            variant="contained"
+            color={willReduceStock ? "warning" : "primary"}
+            onClick={handleUpdateStatus}
+          >
+            Confirm
+          </Button>
+        </DialogActions>
+      </Dialog>
+
+      <Snackbar
+        open={!!toast}
+        onClose={() => setToast(null)}
+        anchorOrigin={{ vertical: "bottom", horizontal: "center" }}
+        autoHideDuration={6000}
+      >
+        <Alert
+          severity={toast?.severity}
+          onClose={() => setToast(null)}
+          sx={{ width: "100%" }}
+          variant="filled"
+        >
+          {toast?.message}
+        </Alert>
+      </Snackbar>
     </Container>
   );
 }

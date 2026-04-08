@@ -168,6 +168,43 @@ namespace JC.Server.Modules.Sales.CustomerOrders
             _context.StoreCustomerOrders.Update(entity);
             await _context.SaveChangesAsync();
         }
+
+        public async Task<(bool Success, string? InsufficientItemsJson)> DeductStockAsync(
+            int storeCustomerOrderID, int locationID, string updatedBy)
+        {
+            var command = new DeductStockCommand
+            {
+                StoreCustomerOrderID = storeCustomerOrderID,
+                LocationID = locationID,
+                UpdatedBy = updatedBy
+            };
+
+            var parameters = command.ToSqlParameters();
+
+            try
+            {
+                await _context.Database.ExecuteSqlRawAsync(
+                    @"EXEC sp_StockCustomerOrderDeduct
+                         @StoreCustomerOrderID, @LocationID, @UpdatedBy,
+                         @Success OUTPUT, @InsufficientItemsJSON OUTPUT",
+                    parameters
+                );
+
+                command.SetOutputValues(parameters);
+
+                _logger.LogInformation(
+                    "Stock deduction for StoreCustomerOrderID {ID}: Success={Success}",
+                    storeCustomerOrderID, command.Success);
+
+                return (command.Success ?? false, command.InsufficientItemsJSON);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex,
+                    "Failed to deduct stock for StoreCustomerOrderID {ID}", storeCustomerOrderID);
+                throw new InvalidOperationException("Failed to deduct stock. Please contact administrator.");
+            }
+        }
         #endregion
     }
 }

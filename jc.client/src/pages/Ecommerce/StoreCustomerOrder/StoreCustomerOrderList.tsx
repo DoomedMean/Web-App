@@ -33,16 +33,17 @@ import {
   Visibility as ViewIcon,
 } from "@mui/icons-material";
 
-const STATUS_COLORS: Record<
-  string,
-  "default" | "warning" | "info" | "success" | "error"
-> = {
-  WaitingPayment: "warning",
-  Paid: "info",
-  Processing: "info",
-  Shipped: "info",
-  Delivered: "success",
-  Cancelled: "error",
+const STATUS_STYLES: Record<string, { bgcolor: string; color: string }> = {
+  WaitingPayment: { bgcolor: "#FFA726", color: "#fff" },
+  VerifyingPayment: { bgcolor: "#FF7043", color: "#fff" },
+  Paid: { bgcolor: "#29B6F6", color: "#fff" },
+  ReadyForShipment: { bgcolor: "#AB47BC", color: "#fff" },
+  Shipping: { bgcolor: "#5C6BC0", color: "#fff" },
+  Delivered: { bgcolor: "#26A69A", color: "#fff" },
+  Completed: { bgcolor: "#66BB6A", color: "#fff" },
+  Void: { bgcolor: "#EF5350", color: "#fff" },
+  Returned: { bgcolor: "#EC407A", color: "#fff" },
+  Refund: { bgcolor: "#8D6E63", color: "#fff" },
 };
 
 const STATUS_OPTIONS = [
@@ -88,8 +89,8 @@ export default function StoreCustomerOrderList() {
       const data = await storeCustomerOrderAPI.getAll();
       setOrders(data);
       setFiltered(data);
-    } catch {
-      setError("Failed to load orders.");
+    } catch (err: any) {
+      setError(err.response?.data?.message ?? "Failed to load orders.");
     } finally {
       setLoading(false);
     }
@@ -238,8 +239,13 @@ export default function StoreCustomerOrderList() {
                         <TableCell>
                           <Chip
                             label={o.status ?? "-"}
-                            color={STATUS_COLORS[o.status ?? ""] ?? "default"}
                             size="small"
+                            sx={
+                              STATUS_STYLES[o.status ?? ""] ?? {
+                                bgcolor: "grey.400",
+                                color: "#fff",
+                              }
+                            }
                           />
                         </TableCell>
                         <TableCell>
@@ -291,8 +297,13 @@ export default function StoreCustomerOrderList() {
                             </Typography>
                             <Chip
                               label={o.status ?? "-"}
-                              color={STATUS_COLORS[o.status ?? ""] ?? "default"}
                               size="small"
+                              sx={
+                                STATUS_STYLES[o.status ?? ""] ?? {
+                                  bgcolor: "grey.400",
+                                  color: "#fff",
+                                }
+                              }
                             />
                           </Stack>
                           <Typography variant="body2">

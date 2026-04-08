@@ -43,7 +43,7 @@ export interface StoreCustomerOrderDetail {
 
 export interface StoreCustomerOrder {
   storeCustomerOrderID: number;
-  storeCustomerID: number;
+  storeCustomerAccountID: string;
   storeCustomerOrderNo: string | null;
   receiverName: string;
   receiverPhoneNumber: string;
