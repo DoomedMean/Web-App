@@ -246,7 +246,7 @@ namespace JC.Server.Modules.Users
         public async Task<StoreCustomerAccountDto?> GetStoreCustomerAccountByIdAsync(string id)
         {
             Guid.TryParse(id, out Guid StoreCustomerID);
-            var user = await _repo.GetStoreCustomerAccountByIdAsync(StoreCustomerID);
+            var user = await _repo.GetStoreCustomerAccountByGuidAsync(StoreCustomerID);
             if (user == null) return null;
 
             return MapStoreCustomerToDto(user, includeAddresses: true);
@@ -460,7 +460,7 @@ namespace JC.Server.Modules.Users
         public async Task<StoreCustomerAddressDto> UpdateStoreCustomerAddressAsync(StoreCustomerAddressDto dto, string action)
         {
             Guid.TryParse(dto.StoreCustomerAccountID, out Guid userid);
-            var user = await _repo.GetStoreAccountByIDAsync(userid);
+            var user = await _repo.GetStoreCustomerAccountByGuidAsync(userid);
             if (user == null) throw new KeyNotFoundException("User Not found");
 
             StoreCustomerAddress? affectedAddress = null;

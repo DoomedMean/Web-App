@@ -8,13 +8,6 @@ import {
   Typography,
   Button,
   TextField,
-  Table,
-  TableBody,
-  TableCell,
-  TableContainer,
-  TableHead,
-  TableRow,
-  Paper,
   Chip,
   IconButton,
   Alert,
@@ -26,6 +19,13 @@ import {
   InputAdornment,
   MenuItem,
   Tooltip,
+  Table,
+  TableBody,
+  TableCell,
+  TableContainer,
+  TableHead,
+  TableRow,
+  Paper,
 } from "@mui/material";
 import {
   Add as AddIcon,
@@ -126,10 +126,11 @@ export default function StoreCustomerOrderList() {
 
         <Card sx={{ mb: 2 }}>
           <CardContent>
-            <Stack direction="row" spacing={2} flexWrap="wrap">
+            <Stack direction={{ xs: "column", sm: "row" }} spacing={2}>
               <TextField
                 label="Search"
                 size="small"
+                fullWidth
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
                 InputProps={{
@@ -139,15 +140,15 @@ export default function StoreCustomerOrderList() {
                     </InputAdornment>
                   ),
                 }}
-                sx={{ width: 280 }}
               />
               <TextField
                 select
                 label="Status"
                 size="small"
+                fullWidth
                 value={statusFilter}
                 onChange={(e) => setStatusFilter(e.target.value)}
-                sx={{ width: 200 }}
+                sx={{ minWidth: { sm: 180 } }}
               >
                 {STATUS_OPTIONS.map((s) => (
                   <MenuItem key={s} value={s}>
@@ -163,84 +164,178 @@ export default function StoreCustomerOrderList() {
           <Box display="flex" justifyContent="center" py={4}>
             <CircularProgress />
           </Box>
+        ) : filtered.length === 0 ? (
+          <Card>
+            <CardContent>
+              <Typography color="text.secondary" align="center">
+                No orders found.
+              </Typography>
+            </CardContent>
+          </Card>
         ) : (
-          <TableContainer component={Paper}>
-            <Table size="small">
-              <TableHead>
-                <TableRow sx={{ backgroundColor: "primary.main" }}>
-                  <TableCell sx={{ color: "white", fontWeight: 600 }}>
-                    #
-                  </TableCell>
-                  <TableCell sx={{ color: "white", fontWeight: 600 }}>
-                    Order No
-                  </TableCell>
-                  <TableCell sx={{ color: "white", fontWeight: 600 }}>
-                    Receiver
-                  </TableCell>
-                  <TableCell sx={{ color: "white", fontWeight: 600 }}>
-                    Phone
-                  </TableCell>
-                  <TableCell sx={{ color: "white", fontWeight: 600 }}>
-                    Payment
-                  </TableCell>
-                  <TableCell
-                    sx={{ color: "white", fontWeight: 600 }}
-                    align="right"
-                  >
-                    Total Price
-                  </TableCell>
-                  <TableCell
-                    sx={{ color: "white", fontWeight: 600 }}
-                    align="right"
-                  >
-                    Final Price
-                  </TableCell>
-                  <TableCell sx={{ color: "white", fontWeight: 600 }}>
-                    Status
-                  </TableCell>
-                  <TableCell sx={{ color: "white", fontWeight: 600 }}>
-                    Order Date
-                  </TableCell>
-                  <TableCell
-                    sx={{ color: "white", fontWeight: 600 }}
-                    align="center"
-                  >
-                    Action
-                  </TableCell>
-                </TableRow>
-              </TableHead>
-              <TableBody>
-                {filtered.length === 0 ? (
-                  <TableRow>
-                    <TableCell colSpan={10} align="center">
-                      No orders found.
-                    </TableCell>
-                  </TableRow>
-                ) : (
-                  filtered.map((o, idx) => (
-                    <TableRow key={o.storeCustomerOrderID} hover>
-                      <TableCell>{idx + 1}</TableCell>
-                      <TableCell>{o.storeCustomerOrderNo ?? "-"}</TableCell>
-                      <TableCell>{o.receiverName}</TableCell>
-                      <TableCell>{o.receiverPhoneNumber}</TableCell>
-                      <TableCell>{o.paymentMethod}</TableCell>
-                      <TableCell align="right">
-                        {formatCurrency(o.totalPrice)}
+          <>
+            {/* Desktop Table */}
+            <Box sx={{ display: { xs: "none", md: "block" } }}>
+              <TableContainer component={Paper}>
+                <Table size="small">
+                  <TableHead>
+                    <TableRow sx={{ backgroundColor: "primary.main" }}>
+                      <TableCell sx={{ color: "white", fontWeight: 600 }}>
+                        #
                       </TableCell>
-                      <TableCell align="right">
-                        {formatCurrency(o.finalPrice)}
+                      <TableCell sx={{ color: "white", fontWeight: 600 }}>
+                        Order No
                       </TableCell>
-                      <TableCell>
-                        <Chip
-                          label={o.status ?? "-"}
-                          color={STATUS_COLORS[o.status ?? ""] ?? "default"}
-                          size="small"
-                        />
+                      <TableCell sx={{ color: "white", fontWeight: 600 }}>
+                        Receiver
                       </TableCell>
-                      <TableCell>
-                        {new Date(o.createdAt).toLocaleDateString("id-ID")}
+                      <TableCell sx={{ color: "white", fontWeight: 600 }}>
+                        Phone
                       </TableCell>
-                      <TableCell align="center">
+                      <TableCell sx={{ color: "white", fontWeight: 600 }}>
+                        Payment
+                      </TableCell>
+                      <TableCell
+                        sx={{ color: "white", fontWeight: 600 }}
+                        align="right"
+                      >
+                        Total
+                      </TableCell>
+                      <TableCell
+                        sx={{ color: "white", fontWeight: 600 }}
+                        align="right"
+                      >
+                        Final
+                      </TableCell>
+                      <TableCell sx={{ color: "white", fontWeight: 600 }}>
+                        Status
+                      </TableCell>
+                      <TableCell sx={{ color: "white", fontWeight: 600 }}>
+                        Date
+                      </TableCell>
+                      <TableCell
+                        sx={{ color: "white", fontWeight: 600 }}
+                        align="center"
+                      >
+                        Action
+                      </TableCell>
+                    </TableRow>
+                  </TableHead>
+                  <TableBody>
+                    {filtered.map((o, idx) => (
+                      <TableRow key={o.storeCustomerOrderID} hover>
+                        <TableCell>{idx + 1}</TableCell>
+                        <TableCell>{o.storeCustomerOrderNo ?? "-"}</TableCell>
+                        <TableCell>{o.receiverName}</TableCell>
+                        <TableCell>{o.receiverPhoneNumber}</TableCell>
+                        <TableCell>{o.paymentMethod}</TableCell>
+                        <TableCell align="right">
+                          {formatCurrency(o.totalPrice)}
+                        </TableCell>
+                        <TableCell align="right">
+                          {formatCurrency(o.finalPrice)}
+                        </TableCell>
+                        <TableCell>
+                          <Chip
+                            label={o.status ?? "-"}
+                            color={STATUS_COLORS[o.status ?? ""] ?? "default"}
+                            size="small"
+                          />
+                        </TableCell>
+                        <TableCell>
+                          {new Date(o.createdAt).toLocaleDateString("id-ID")}
+                        </TableCell>
+                        <TableCell align="center">
+                          <Tooltip title="View Detail">
+                            <IconButton
+                              size="small"
+                              color="primary"
+                              onClick={() =>
+                                navigate(
+                                  `/ecommerce/orders/${o.storeCustomerOrderID}`,
+                                )
+                              }
+                            >
+                              <ViewIcon fontSize="small" />
+                            </IconButton>
+                          </Tooltip>
+                        </TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+              </TableContainer>
+            </Box>
+
+            {/* Mobile / Tablet Cards */}
+            <Box sx={{ display: { xs: "block", md: "none" } }}>
+              <Stack spacing={1.5}>
+                {filtered.map((o) => (
+                  <Card key={o.storeCustomerOrderID} variant="outlined">
+                    <CardContent sx={{ py: 1.5, "&:last-child": { pb: 1.5 } }}>
+                      <Stack
+                        direction="row"
+                        alignItems="flex-start"
+                        spacing={1.5}
+                      >
+                        <Box flex={1} minWidth={0}>
+                          <Stack
+                            direction="row"
+                            alignItems="center"
+                            spacing={1}
+                            flexWrap="wrap"
+                            mb={0.3}
+                          >
+                            <Typography fontWeight={600}>
+                              {o.storeCustomerOrderNo ?? "-"}
+                            </Typography>
+                            <Chip
+                              label={o.status ?? "-"}
+                              color={STATUS_COLORS[o.status ?? ""] ?? "default"}
+                              size="small"
+                            />
+                          </Stack>
+                          <Typography variant="body2">
+                            <strong>{o.receiverName}</strong> &middot;{" "}
+                            {o.receiverPhoneNumber}
+                          </Typography>
+                          <Stack
+                            direction="row"
+                            spacing={2}
+                            mt={0.5}
+                            flexWrap="wrap"
+                          >
+                            <Typography
+                              variant="caption"
+                              color="text.secondary"
+                            >
+                              <strong>Payment:</strong> {o.paymentMethod}
+                            </Typography>
+                            <Typography
+                              variant="caption"
+                              color="text.secondary"
+                            >
+                              <strong>Total:</strong>{" "}
+                              {formatCurrency(o.totalPrice)}
+                            </Typography>
+                            <Typography
+                              variant="caption"
+                              color="text.secondary"
+                            >
+                              <strong>Final:</strong>{" "}
+                              {formatCurrency(o.finalPrice)}
+                            </Typography>
+                            <Typography
+                              variant="caption"
+                              color="text.secondary"
+                            >
+                              <strong>Date:</strong>{" "}
+                              {new Date(o.createdAt).toLocaleDateString(
+                                "id-ID",
+                              )}
+                            </Typography>
+                          </Stack>
+                        </Box>
                         <Tooltip title="View Detail">
                           <IconButton
                             size="small"
@@ -251,16 +346,16 @@ export default function StoreCustomerOrderList() {
                               )
                             }
                           >
-                            <ViewIcon fontSize="small" />
+                            <ViewIcon />
                           </IconButton>
                         </Tooltip>
-                      </TableCell>
-                    </TableRow>
-                  ))
-                )}
-              </TableBody>
-            </Table>
-          </TableContainer>
+                      </Stack>
+                    </CardContent>
+                  </Card>
+                ))}
+              </Stack>
+            </Box>
+          </>
         )}
       </Box>
     </Container>

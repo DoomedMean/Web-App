@@ -64,13 +64,6 @@ namespace JC.Server.Modules.Users
                 .OrderByDescending(u => u.CreatedAt)
                 .ToListAsync();
         }
-
-        public async Task<StoreCustomerAccount?> GetStoreCustomerAccountByIdAsync(Guid id)
-        {
-            return await _context.StoreCustomerAccounts
-                .Include(u => u.StoreCustomerAddresses)
-                .FirstOrDefaultAsync(u => u.StoreCustomerAccountID == id);
-        }
         public async Task AddStoreAccountAsync(StoreCustomerAccount entity)
         {
             await _context.StoreCustomerAccounts.AddAsync(entity);
@@ -82,11 +75,17 @@ namespace JC.Server.Modules.Users
             _context.StoreCustomerAccounts.Update(entity);
             await _context.SaveChangesAsync();
         }
-
-        public async Task<StoreCustomerAccount?> GetStoreAccountByIDAsync(Guid StoreCustomerIAccountD)
+        public async Task<StoreCustomerAccount?> GetStoreCustomerAccountByGuidAsync(Guid id)
         {
             return await _context.StoreCustomerAccounts
-                .FirstOrDefaultAsync(a => a.StoreCustomerAccountID == StoreCustomerIAccountD);
+                .Include(u => u.StoreCustomerAddresses)
+                .FirstOrDefaultAsync(u => u.StoreCustomerAccountID == id);
+        }
+        public async Task<StoreCustomerAccount?> GetStoreCustomerAccountByIdAsync(int StoreCustomerIAccountID)
+        {
+            return await _context.StoreCustomerAccounts
+                .Include(u => u.StoreCustomerAddresses)
+                .FirstOrDefaultAsync(a => a.StoreCustomerID == StoreCustomerIAccountID);
         }
         public async Task<StoreCustomerAddress?> GetStoreCustomerAddressByIdAsync(int id)
         {

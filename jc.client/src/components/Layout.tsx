@@ -576,7 +576,7 @@ function Layout({ children }: LayoutProps) {
                   className="dropdown-item"
                   onClick={closeMobileMenu}
                 >
-                  Store Customer Order
+                  Order
                 </Link>
               </div>
             )}

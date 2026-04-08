@@ -1,3 +1,4 @@
+using DocumentFormat.OpenXml.Drawing.Charts;
 using JC.Server.Models;
 using JC.Server.Modules.Master.Customers;
 using JC.Server.Modules.Master.Locations;
@@ -43,7 +44,7 @@ namespace JC.Server.Modules.Sales.CustomerOrders
             var now = DateTime.UtcNow;
 
             Guid.TryParse(dto.CustomerAccountID, out Guid customerAccountId);
-            var customer = await _userRepo.GetStoreCustomerAccountByIdAsync(customerAccountId);
+            var customer = await _userRepo.GetStoreCustomerAccountByGuidAsync(customerAccountId);
             if (customer == null)
                 throw new KeyNotFoundException($"Your account not found");
 
@@ -107,12 +108,12 @@ namespace JC.Server.Modules.Sales.CustomerOrders
             // All in ONE atomic transaction!
             await _repo.AddAsync(entity, customer.StoreCustomerAccountName, customer.StoreCustomerAccountID);
 
-            return MapToDto(entity);
+            return MapToDto(entity, customerAccountId);
         }
         public async Task UpdateOrderAsync(string StoreCustomerID, string TransactionNo, string Status)
         {
             Guid.TryParse(StoreCustomerID, out Guid customerAccountId);
-            var customer = await _userRepo.GetStoreCustomerAccountByIdAsync(customerAccountId);
+            var customer = await _userRepo.GetStoreCustomerAccountByGuidAsync(customerAccountId);
             if (customer == null)
                 throw new KeyNotFoundException($"Your account not found");
 
@@ -128,22 +129,33 @@ namespace JC.Server.Modules.Sales.CustomerOrders
         {
             var orders = await _repo.GetAllOrderAsync();
             if (orders == null || !orders.Any()) return new List<CustomerOrderDto>();
-            return orders.Select(MapToDto);
+
+            var results = new List<CustomerOrderDto>();
+
+            foreach (var order in orders)
+            {
+                var user = await _userRepo.GetStoreCustomerAccountByIdAsync(order.StoreCustomerID);
+                results.Add(MapToDto(order, user!.StoreCustomerAccountID));
+            }
+
+            return results;
         }
 
         public async Task<CustomerOrderDto?> GetOrderByIdAsync(int StoreCustomerOrderID)
         {
             var entity = await _repo.GetStoreCustomerOrderById(StoreCustomerOrderID);
             if (entity == null) return null;
-            return MapToDto(entity);
+
+            var user = await _userRepo.GetStoreCustomerAccountByIdAsync(entity.StoreCustomerID);
+            return MapToDto(entity, user!.StoreCustomerAccountID);
         }
 
         public async Task<CustomerOrderDto> CreateAdminOrderAsync(CreateAdminOrderDto dto)
         {
             var now = DateTime.UtcNow;
 
-            var allCustomers = await _userRepo.GetAllStoreCustomerAccountsAsync();
-            var cust = allCustomers.FirstOrDefault(c => c.StoreCustomerID == dto.StoreCustomerID);
+            Guid.TryParse(dto.StoreCustomerAccountID, out Guid id);
+            var cust = await _userRepo.GetStoreCustomerAccountByGuidAsync(id);
             if (cust == null)
                 throw new KeyNotFoundException("Customer not found");
 
@@ -186,12 +198,12 @@ namespace JC.Server.Modules.Sales.CustomerOrders
             };
 
             await _repo.AddAsync(entity, cust.StoreCustomerAccountName, cust.StoreCustomerAccountID);
-            return MapToDto(entity);
+            return MapToDto(entity, id);
         }
         public async Task<IEnumerable<CustomerOrderDto>> GetAllOrderByIdAsync(string CustomerAccountID)
         {
             Guid.TryParse(CustomerAccountID, out Guid customerAccountId);
-            var customer = await _userRepo.GetStoreCustomerAccountByIdAsync(customerAccountId);
+            var customer = await _userRepo.GetStoreCustomerAccountByGuidAsync(customerAccountId);
             if (customer == null)
                 throw new KeyNotFoundException($"Your account not found");
 
@@ -199,14 +211,14 @@ namespace JC.Server.Modules.Sales.CustomerOrders
 
             if (entity == null || !entity.Any()) return new List<CustomerOrderDto>();
 
-            return entity.Select(MapToDto);
+            return entity.Select(c => MapToDto(c, customerAccountId));
         }
-        private static CustomerOrderDto MapToDto(StoreCustomerOrder data)
+        private static CustomerOrderDto MapToDto(StoreCustomerOrder data, Guid StoreCustomerAccountID)
         {
             return new CustomerOrderDto
             {
                 StoreCustomerOrderID = data.StoreCustomerOrderID,
-                StoreCustomerID = data.StoreCustomerID,
+                StoreCustomerAccountID = StoreCustomerAccountID.ToString(),
                 StoreCustomerOrderNo = data.StoreCustomerOrderNo,
                 ReceiverName = data.ReceiverName,
                 ReceiverPhoneNumber = data.PhoneNumber,

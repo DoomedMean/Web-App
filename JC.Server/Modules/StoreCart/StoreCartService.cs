@@ -35,7 +35,7 @@ namespace JC.Server.Modules.StoreCarts
         public async Task<StoreCartSummaryDto?> GetCartItemByIdAsync(string StoreCustomerID)
         {
             Guid.TryParse(StoreCustomerID, out var userId);
-            var user = await _userRepo.GetStoreAccountByIDAsync(userId);
+            var user = await _userRepo.GetStoreCustomerAccountByGuidAsync(userId);
             if( user == null ) throw new KeyNotFoundException("User not found");
 
             var cart = await _repo.GetByIdAsync(user.StoreCustomerID);
@@ -56,7 +56,7 @@ namespace JC.Server.Modules.StoreCarts
         public async Task<StoreCartSummaryDto> AddUpdateItemAsync(AddItemStoreCartDto dto)
         {
             Guid.TryParse(dto.StoreCustomerAccountID, out var userId);
-            var user = await _userRepo.GetStoreAccountByIDAsync(userId);
+            var user = await _userRepo.GetStoreCustomerAccountByGuidAsync(userId);
             if (user == null) throw new KeyNotFoundException("User not found");
 
             var product = await _productRepo.GetByCodeAsync(dto.ProductCode.Trim());
@@ -144,7 +144,7 @@ namespace JC.Server.Modules.StoreCarts
         public async Task DeleteItemCartAsync(DeleteItemStoreCartDto dto)
         {
             Guid.TryParse(dto.StoreCustomerAccountID, out var userId);
-            var user = await _userRepo.GetStoreAccountByIDAsync(userId);
+            var user = await _userRepo.GetStoreCustomerAccountByGuidAsync(userId);
             if (user == null) throw new KeyNotFoundException("User not found");
 
             var product = await _productRepo.GetByCodeAsync(dto.ProductCode.Trim());

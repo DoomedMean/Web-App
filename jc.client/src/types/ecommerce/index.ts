@@ -6,7 +6,6 @@ export interface StoreCustomerAddress {
 }
 
 export interface StoreCustomerAccount {
-  storeCustomerID: number;
   storeCustomerAccountID: string;
   storeCustomerAccountName: string;
   sex: boolean;
@@ -71,7 +70,7 @@ export interface AdminOrderDetailDto {
 }
 
 export interface CreateAdminOrderDto {
-  storeCustomerID: number;
+  storeCustomerAccountID: string;
   receiverName: string;
   receiverPhoneNumber: string;
   storeCustomerAddressID: number;

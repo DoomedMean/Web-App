@@ -26,14 +26,8 @@ import {
   Divider,
   CircularProgress,
   Autocomplete,
-  Table,
-  TableBody,
-  TableCell,
-  TableContainer,
-  TableHead,
-  TableRow,
-  Paper,
   IconButton,
+  Chip,
 } from "@mui/material";
 import {
   ArrowBack as BackIcon,
@@ -75,12 +69,13 @@ export default function StoreCustomerOrderCreate() {
   const [selectedAddressId, setSelectedAddressId] = useState<number>(0);
   const [receiverName, setReceiverName] = useState("");
   const [receiverPhone, setReceiverPhone] = useState("");
-  const [paymentMethod, setPaymentMethod] = useState("Transfer Bank");
+  const [paymentMethod, setPaymentMethod] = useState("CASH");
   const [status, setStatus] = useState("WaitingPayment");
   const [note, setNote] = useState("");
   const [details, setDetails] = useState<DetailRow[]>([]);
   const [loading, setLoading] = useState(false);
   const [loadingData, setLoadingData] = useState(true);
+  const [loadingAddress, setLoadingAddress] = useState(false);
   const [error, setError] = useState("");
   const [rowKey, setRowKey] = useState(0);
 
@@ -94,12 +89,22 @@ export default function StoreCustomerOrderCreate() {
       .finally(() => setLoadingData(false));
   }, []);
 
-  const handleCustomerChange = (c: StoreCustomerAccount | null) => {
+  const handleCustomerChange = async (c: StoreCustomerAccount | null) => {
     setSelectedCustomer(c);
     setSelectedAddressId(0);
-    if (c) {
-      setReceiverName(c.storeCustomerAccountName);
-      setReceiverPhone(c.phoneNumber);
+    if (!c) return;
+    setReceiverName(c.storeCustomerAccountName);
+    setReceiverPhone(c.phoneNumber);
+    setLoadingAddress(true);
+    try {
+      const full = await storeCustomerAPI.getById(c.storeCustomerAccountID);
+      setSelectedCustomer(full);
+      const defaultAddr = full.storeCustomerAddresses?.find((a) => a.isActive);
+      if (defaultAddr) setSelectedAddressId(defaultAddr.storeCustomerAddressID);
+    } catch {
+      setError("Failed to load customer addresses.");
+    } finally {
+      setLoadingAddress(false);
     }
   };
 
@@ -176,7 +181,7 @@ export default function StoreCustomerOrderCreate() {
       return setError("All items must have a valid product and quantity.");
 
     const dto: CreateAdminOrderDto = {
-      storeCustomerID: selectedCustomer.storeCustomerID,
+      storeCustomerAccountID: selectedCustomer.storeCustomerAccountID,
       receiverName,
       receiverPhoneNumber: receiverPhone,
       storeCustomerAddressID: selectedAddressId,
@@ -249,24 +254,27 @@ export default function StoreCustomerOrderCreate() {
               <Grid size={{ xs: 12, sm: 6 }}>
                 <TextField
                   select
-                  label="Delivery Address *"
+                  label={
+                    loadingAddress
+                      ? "Loading addresses..."
+                      : "Delivery Address *"
+                  }
                   size="small"
                   fullWidth
                   value={selectedAddressId}
                   onChange={(e) => setSelectedAddressId(Number(e.target.value))}
-                  disabled={!selectedCustomer}
+                  disabled={!selectedCustomer || loadingAddress}
                 >
                   <MenuItem value={0}>-- Select Address --</MenuItem>
-                  {(selectedCustomer?.storeCustomerAddresses ?? [])
-                    .filter((a) => a.isActive)
-                    .map((a) => (
-                      <MenuItem
-                        key={a.storeCustomerAddressID}
-                        value={a.storeCustomerAddressID}
-                      >
-                        {a.address}
-                      </MenuItem>
-                    ))}
+                  {(selectedCustomer?.storeCustomerAddresses ?? []).map((a) => (
+                    <MenuItem
+                      key={a.storeCustomerAddressID}
+                      value={a.storeCustomerAddressID}
+                    >
+                      {a.address}
+                      {a.isActive ? " ✓" : ""}
+                    </MenuItem>
+                  ))}
                 </TextField>
               </Grid>
               <Grid size={{ xs: 12, sm: 6 }}>
@@ -326,6 +334,11 @@ export default function StoreCustomerOrderCreate() {
                   fullWidth
                   value={note}
                   onChange={(e) => setNote(e.target.value)}
+                  slotProps={{
+                    htmlInput: {
+                      maxLength: 255,
+                    },
+                  }}
                 />
               </Grid>
             </Grid>
@@ -352,120 +365,142 @@ export default function StoreCustomerOrderCreate() {
               </Button>
             </Stack>
             <Divider sx={{ mb: 2 }} />
-            <TableContainer component={Paper} variant="outlined">
-              <Table size="small">
-                <TableHead>
-                  <TableRow>
-                    <TableCell>#</TableCell>
-                    <TableCell sx={{ minWidth: 220 }}>Product</TableCell>
-                    <TableCell sx={{ minWidth: 140 }}>UoM</TableCell>
-                    <TableCell sx={{ width: 90 }} align="right">
-                      Qty
-                    </TableCell>
-                    <TableCell sx={{ width: 140 }} align="right">
-                      Price/UoM
-                    </TableCell>
-                    <TableCell align="right">Subtotal</TableCell>
-                    <TableCell />
-                  </TableRow>
-                </TableHead>
-                <TableBody>
-                  {details.length === 0 ? (
-                    <TableRow>
-                      <TableCell
-                        colSpan={7}
-                        align="center"
-                        sx={{ color: "text.secondary" }}
+            {details.length === 0 ? (
+              <Box
+                sx={{
+                  py: 4,
+                  textAlign: "center",
+                  color: "text.secondary",
+                  border: "1px dashed",
+                  borderColor: "divider",
+                  borderRadius: 1,
+                }}
+              >
+                <Typography variant="body2">
+                  No items added. Tap "Add Item".
+                </Typography>
+              </Box>
+            ) : (
+              <Stack spacing={1.5}>
+                {details.map((d, idx) => {
+                  const product =
+                    products.find((p) => p.productID === d.productID) ?? null;
+                  return (
+                    <Card
+                      key={d.key}
+                      variant="outlined"
+                      sx={{ borderRadius: 1 }}
+                    >
+                      <CardContent
+                        sx={{ pb: "12px !important", pt: 1.5, px: 1.5 }}
                       >
-                        No items added. Click "Add Item".
-                      </TableCell>
-                    </TableRow>
-                  ) : (
-                    details.map((d, idx) => {
-                      const product =
-                        products.find((p) => p.productID === d.productID) ??
-                        null;
-                      return (
-                        <TableRow key={d.key}>
-                          <TableCell>{idx + 1}</TableCell>
-                          <TableCell>
-                            <Autocomplete
-                              options={products}
-                              getOptionLabel={(p) =>
-                                `${p.productCode} - ${p.productName}`
-                              }
-                              value={product}
-                              onChange={(_, v) => handleProductSelect(d.key, v)}
-                              size="small"
-                              renderInput={(params) => (
-                                <TextField
-                                  {...params}
-                                  placeholder="Select product"
-                                />
-                              )}
-                            />
-                          </TableCell>
-                          <TableCell>
-                            {d.productID ? (
+                        <Stack
+                          direction="row"
+                          alignItems="center"
+                          justifyContent="space-between"
+                          mb={1}
+                        >
+                          <Chip
+                            label={`Item ${idx + 1}`}
+                            size="small"
+                            color="primary"
+                            variant="outlined"
+                          />
+                          <IconButton
+                            size="small"
+                            color="error"
+                            onClick={() => removeDetail(d.key)}
+                          >
+                            <DeleteIcon fontSize="small" />
+                          </IconButton>
+                        </Stack>
+
+                        <Stack spacing={1}>
+                          <Autocomplete
+                            options={products}
+                            getOptionLabel={(p) =>
+                              `${p.productCode} - ${p.productName}`
+                            }
+                            value={product}
+                            onChange={(_, v) => handleProductSelect(d.key, v)}
+                            size="small"
+                            renderInput={(params) => (
                               <TextField
-                                select
-                                size="small"
-                                value={d.uomID}
-                                onChange={(e) => {
-                                  const uom = products
-                                    .find((p) => p.productID === d.productID)
-                                    ?.productUoMs.find(
-                                      (u) => u.uomID === Number(e.target.value),
-                                    );
-                                  if (uom) {
-                                    updateDetail(d.key, "uomID", uom.uomID);
-                                    updateDetail(d.key, "uomCode", uom.uomCode);
-                                    updateDetail(d.key, "uomName", uom.uomName);
-                                    updateDetail(
-                                      d.key,
-                                      "pricePerUom",
-                                      uom.selling_price,
-                                    );
-                                  }
-                                }}
-                                fullWidth
-                              >
-                                {(
-                                  products.find(
-                                    (p) => p.productID === d.productID,
-                                  )?.productUoMs ?? []
-                                ).map((u) => (
-                                  <MenuItem key={u.uomID} value={u.uomID}>
-                                    {u.uomName}
-                                  </MenuItem>
-                                ))}
-                              </TextField>
-                            ) : (
-                              "-"
+                                {...params}
+                                label="Product"
+                                placeholder="Select product"
+                              />
                             )}
-                          </TableCell>
-                          <TableCell>
+                          />
+
+                          {d.productID ? (
+                            <TextField
+                              select
+                              label="UoM"
+                              size="small"
+                              fullWidth
+                              value={d.uomID}
+                              onChange={(e) => {
+                                const uom = products
+                                  .find((p) => p.productID === d.productID)
+                                  ?.productUoMs.find(
+                                    (u) => u.uomID === Number(e.target.value),
+                                  );
+                                if (uom) {
+                                  updateDetail(d.key, "uomID", uom.uomID);
+                                  updateDetail(d.key, "uomCode", uom.uomCode);
+                                  updateDetail(d.key, "uomName", uom.uomName);
+                                  updateDetail(
+                                    d.key,
+                                    "pricePerUom",
+                                    uom.selling_price,
+                                  );
+                                }
+                              }}
+                            >
+                              {(
+                                products.find(
+                                  (p) => p.productID === d.productID,
+                                )?.productUoMs ?? []
+                              ).map((u) => (
+                                <MenuItem key={u.uomID} value={u.uomID}>
+                                  {u.uomName}
+                                </MenuItem>
+                              ))}
+                            </TextField>
+                          ) : null}
+
+                          <Stack direction="row" spacing={1}>
                             <TextField
                               type="number"
+                              label="Qty"
                               size="small"
-                              value={d.qty}
+                              fullWidth
+                              value={d.qty === 0 ? "" : d.qty}
                               onChange={(e) =>
                                 updateDetail(
                                   d.key,
                                   "qty",
-                                  Math.max(1, Number(e.target.value)),
+                                  e.target.value === ""
+                                    ? 0
+                                    : Number(e.target.value),
                                 )
                               }
-                              inputProps={{
-                                min: 1,
-                                style: { textAlign: "right" },
+                              onBlur={() => {
+                                if (!d.qty || d.qty < 1)
+                                  updateDetail(d.key, "qty", 1);
                               }}
+                              onKeyDown={(e) => {
+                                if (["e", "E", "-", "+", "."].includes(e.key))
+                                  e.preventDefault();
+                              }}
+                              inputProps={{ min: 1 }}
                             />
-                          </TableCell>
-                          <TableCell>
                             <TextField
                               type="number"
+                              label="Price/UoM"
                               size="small"
+                              fullWidth
                               value={d.pricePerUom}
                               onChange={(e) =>
                                 updateDetail(
@@ -474,46 +509,50 @@ export default function StoreCustomerOrderCreate() {
                                   Number(e.target.value),
                                 )
                               }
-                              inputProps={{
-                                min: 0,
-                                style: { textAlign: "right" },
-                              }}
+                              inputProps={{ min: 0 }}
                             />
-                          </TableCell>
-                          <TableCell align="right">
-                            {formatCurrency(d.qty * d.pricePerUom)}
-                          </TableCell>
-                          <TableCell>
-                            <IconButton
-                              size="small"
-                              color="error"
-                              onClick={() => removeDetail(d.key)}
+                          </Stack>
+
+                          <Stack
+                            direction="row"
+                            justifyContent="flex-end"
+                            alignItems="center"
+                          >
+                            <Typography
+                              variant="caption"
+                              color="text.secondary"
+                              mr={0.5}
                             >
-                              <DeleteIcon fontSize="small" />
-                            </IconButton>
-                          </TableCell>
-                        </TableRow>
-                      );
-                    })
-                  )}
-                  {details.length > 0 && (
-                    <TableRow>
-                      <TableCell
-                        colSpan={5}
-                        align="right"
-                        sx={{ fontWeight: 600 }}
-                      >
-                        Total
-                      </TableCell>
-                      <TableCell align="right" sx={{ fontWeight: 600 }}>
-                        {formatCurrency(totalPrice)}
-                      </TableCell>
-                      <TableCell />
-                    </TableRow>
-                  )}
-                </TableBody>
-              </Table>
-            </TableContainer>
+                              Subtotal:
+                            </Typography>
+                            <Typography fontWeight={600}>
+                              {formatCurrency(d.qty * d.pricePerUom)}
+                            </Typography>
+                          </Stack>
+                        </Stack>
+                      </CardContent>
+                    </Card>
+                  );
+                })}
+
+                <Box
+                  sx={{
+                    display: "flex",
+                    justifyContent: "flex-end",
+                    alignItems: "center",
+                    px: 1,
+                    pt: 0.5,
+                  }}
+                >
+                  <Typography variant="body2" color="text.secondary" mr={1}>
+                    Grand Total:
+                  </Typography>
+                  <Typography variant="h6" fontWeight={700} color="primary">
+                    {formatCurrency(totalPrice)}
+                  </Typography>
+                </Box>
+              </Stack>
+            )}
           </CardContent>
         </Card>
 

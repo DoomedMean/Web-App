@@ -6,7 +6,7 @@ namespace JC.Server.Modules.Sales.CustomerOrders
     public class CustomerOrderDto
     {
         public int StoreCustomerOrderID { get; set; }
-        public int StoreCustomerID { get; set; }
+        public string StoreCustomerAccountID { get; set; } = null!;
         public string? StoreCustomerOrderNo { get; set; }
         public string ReceiverName { get; set; } = null!;
         public string ReceiverPhoneNumber { get; set; } = null!;
@@ -23,7 +23,7 @@ namespace JC.Server.Modules.Sales.CustomerOrders
 
     public class CreateAdminOrderDto
     {
-        public int StoreCustomerID { get; set; }
+        public string StoreCustomerAccountID { get; set; } = null!;
         public string ReceiverName { get; set; } = null!;
         public string ReceiverPhoneNumber { get; set; } = null!;
         public int StoreCustomerAddressID { get; set; }
