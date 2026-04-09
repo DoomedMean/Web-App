@@ -157,7 +157,6 @@ export default function StoreCustomerOrderDetail() {
             {order.storeCustomerOrderNo ?? `#${order.storeCustomerOrderID}`}
           </Typography>
         </Stack>
-        \n\n{" "}
         <Card sx={{ mb: 3 }}>
           <CardContent>
             <Typography variant="h6" fontWeight={600} mb={2}>

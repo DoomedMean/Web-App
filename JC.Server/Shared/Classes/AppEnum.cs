@@ -32,6 +32,7 @@
             StockMovement,
             StockOpname,
             StockPlacement,
+            Ecommerce,
             UserManagement,
         }
 
