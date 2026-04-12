@@ -42,8 +42,8 @@ namespace JC.Server.Controllers.Store.Cart
             return Ok(cart);
         }
 
-        [HttpDelete("{id}")]
-        public async Task<IActionResult> DeleteItem(DeleteItemStoreCartDto dto)
+        [HttpDelete("delete-item")]
+        public async Task<IActionResult> DeleteItem([FromQuery] DeleteItemStoreCartDto dto)
         {
             try
             {

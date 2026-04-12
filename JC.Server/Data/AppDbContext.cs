@@ -641,9 +641,7 @@ public partial class AppDbContext : DbContext
                 .OnDelete(DeleteBehavior.ClientSetNull)
                 .HasConstraintName("FK_StoreCart_Product");
 
-            entity.HasOne(d => d.StoreCustomer).WithMany(p => p.StoreCarts)
-                .OnDelete(DeleteBehavior.ClientSetNull)
-                .HasConstraintName("FK_StoreCart_StoreCustomerAccount");
+            entity.HasOne(d => d.StoreCustomer).WithMany(p => p.StoreCarts).HasConstraintName("FK_StoreCart_StoreCustomerAccount");
 
             entity.HasOne(d => d.Uom).WithMany(p => p.StoreCarts)
                 .OnDelete(DeleteBehavior.ClientSetNull)
@@ -655,9 +653,7 @@ public partial class AppDbContext : DbContext
             entity.Property(e => e.StoreCustomerID).ValueGeneratedNever();
             entity.Property(e => e.UpdatedAt).HasDefaultValueSql("(sysdatetime())", "DF_StoreCartSummary_UpdatedAt");
 
-            entity.HasOne(d => d.StoreCustomer).WithOne(p => p.StoreCartSummary)
-                .OnDelete(DeleteBehavior.ClientSetNull)
-                .HasConstraintName("FK_StoreCartSummary_StoreCustomerAccount");
+            entity.HasOne(d => d.StoreCustomer).WithOne(p => p.StoreCartSummary).HasConstraintName("FK_StoreCartSummary_StoreCustomerAccount");
         });
 
         modelBuilder.Entity<StoreCustomerAccount>(entity =>
@@ -674,9 +670,7 @@ public partial class AppDbContext : DbContext
         {
             entity.Property(e => e.UpdatedAt).HasDefaultValueSql("(sysdatetime())", "DF_StoreCustomerAddress_UpdatedAt");
 
-            entity.HasOne(d => d.StoreCustomer).WithMany(p => p.StoreCustomerAddresses)
-                .OnDelete(DeleteBehavior.ClientSetNull)
-                .HasConstraintName("FK_StoreCustomerAddress_StoreCustomerAccount");
+            entity.HasOne(d => d.StoreCustomer).WithMany(p => p.StoreCustomerAddresses).HasConstraintName("FK_StoreCustomerAddress_StoreCustomerAccount");
         });
 
         modelBuilder.Entity<StoreCustomerOrder>(entity =>
@@ -688,9 +682,7 @@ public partial class AppDbContext : DbContext
                 .OnDelete(DeleteBehavior.ClientSetNull)
                 .HasConstraintName("FK_StoreCustomerOrder_StoreCustomerAddress");
 
-            entity.HasOne(d => d.StoreCustomer).WithMany(p => p.StoreCustomerOrders)
-                .OnDelete(DeleteBehavior.ClientSetNull)
-                .HasConstraintName("FK_StoreCustomerOrder_StoreCustomerAccount");
+            entity.HasOne(d => d.StoreCustomer).WithMany(p => p.StoreCustomerOrders).HasConstraintName("FK_StoreCustomerOrder_StoreCustomerAccount");
         });
 
         modelBuilder.Entity<StoreCustomerOrderDetail>(entity =>
@@ -707,9 +699,7 @@ public partial class AppDbContext : DbContext
             entity.Property(e => e.CreatedAt).HasDefaultValueSql("(sysdatetime())", "DF_StoreRefreshToken_CreatedAt");
             entity.Property(e => e.RevokedAt).HasDefaultValueSql("(sysdatetime())", "DF_StoreRefreshToken_RevokedAt");
 
-            entity.HasOne(d => d.StoreCustomer).WithMany(p => p.StoreRefreshTokens)
-                .OnDelete(DeleteBehavior.ClientSetNull)
-                .HasConstraintName("FK_StoreRefreshToken_StoreCustomerAccount");
+            entity.HasOne(d => d.StoreCustomer).WithMany(p => p.StoreRefreshTokens).HasConstraintName("FK_StoreRefreshToken_StoreCustomerAccount");
         });
 
         modelBuilder.Entity<Supplier>(entity =>
