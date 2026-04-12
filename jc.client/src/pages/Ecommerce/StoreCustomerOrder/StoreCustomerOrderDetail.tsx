@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useParams, useNavigate } from "react-router-dom";
-import type { StoreCustomerOrder } from "../../../types/ecommerce";
+import type { StoreCustomerOrder, InsufficientStockItem } from "../../../types/ecommerce";
 import { storeCustomerOrderAPI } from "../../../services/ecommerce/api";
 import {
   Box,
@@ -72,6 +72,7 @@ export default function StoreCustomerOrderDetail() {
     severity: "success" | "error";
   } | null>(null);
   const [confirmOpen, setConfirmOpen] = useState(false);
+  const [insufficientItems, setInsufficientItems] = useState<InsufficientStockItem[] | null>(null);
 
   const PRE_FULFILLMENT = ["WaitingPayment", "VerifyingPayment", "Paid"];
   const willReduceStock =
@@ -108,10 +109,15 @@ export default function StoreCustomerOrderDetail() {
         severity: "success",
       });
     } catch (err: any) {
-      setToast({
-        message: err.response?.data?.message ?? "Failed to update status.",
-        severity: "error",
-      });
+      const items: InsufficientStockItem[] | undefined = err.response?.data?.insufficientItems;
+      if (items && items.length > 0) {
+        setInsufficientItems(items);
+      } else {
+        setToast({
+          message: err.response?.data?.message ?? "Failed to update status.",
+          severity: "error",
+        });
+      }
     } finally {
       setSaving(false);
     }
@@ -356,6 +362,58 @@ export default function StoreCustomerOrderDetail() {
             onClick={handleUpdateStatus}
           >
             Confirm
+          </Button>
+        </DialogActions>
+      </Dialog>
+
+      {/* Insufficient Stock Dialog */}
+      <Dialog
+        open={!!insufficientItems}
+        onClose={() => setInsufficientItems(null)}
+        maxWidth="sm"
+        fullWidth
+      >
+        <DialogTitle sx={{ color: "error.main" }}>Insufficient Stock</DialogTitle>
+        <DialogContent>
+          <DialogContentText sx={{ mb: 1 }}>
+            The following items do not have enough stock to fulfil this order:
+          </DialogContentText>
+          <TableContainer component={Paper} variant="outlined">
+            <Table size="small">
+              <TableHead>
+                <TableRow>
+                  <TableCell>Product</TableCell>
+                  {/*<TableCell>UoM</TableCell>*/}
+                  <TableCell align="right">Ordered</TableCell>
+                  <TableCell align="right">Available</TableCell>
+                  <TableCell align="right">Shortage</TableCell>
+                </TableRow>
+              </TableHead>
+              <TableBody>
+                {insufficientItems?.map((item, idx) => (
+                  <TableRow key={idx}>
+                    <TableCell>
+                      <Typography variant="body2" fontWeight={600}>{item.productName}</Typography>
+                      <Typography variant="caption" color="text.secondary">{item.productCode}</Typography>
+                    </TableCell>
+                    {/*<TableCell>{item.uomName}</TableCell>*/}
+                    <TableCell align="right">
+                      <Typography variant="body2">{item.required}</Typography>
+                      <Typography variant="caption" color="text.secondary">({item.orderQty} {item.uomName})</Typography>
+                    </TableCell>
+                    <TableCell align="right">{item.available}</TableCell>
+                    <TableCell align="right" sx={{ color: "error.main", fontWeight: 600 }}>
+                      -{item.shortage}
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </TableContainer>
+        </DialogContent>
+        <DialogActions>
+          <Button onClick={() => setInsufficientItems(null)} variant="contained">
+            OK
           </Button>
         </DialogActions>
       </Dialog>

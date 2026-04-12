@@ -104,11 +104,11 @@ namespace JC.Server.Controllers.Store.CustomerOrder
         [HttpPut("update-order")]
         public async Task<IActionResult> UpdateOrderStatus(string StoreCustomerAccountID, string TransactionNo, string Status)
         {
-            var result = await _service.UpdateOrderAsync(StoreCustomerAccountID, TransactionNo, Status);
-            if (!result.Success)
-                return Conflict(new { message = "Insufficient stock for some products.", insufficientItems = result.InsufficientItems });
-            return NoContent();
-        }
+                var result = await _service.UpdateOrderAsync(StoreCustomerAccountID, TransactionNo, Status);
+                if (!result.Success)
+                    return Conflict(new { message = "Insufficient stock for some products.", insufficientItems = result.InsufficientItems });
+                return NoContent();
+            }
         #endregion
 
         #region Comment

@@ -79,3 +79,13 @@ export interface CreateAdminOrderDto {
   status: string;
   details: AdminOrderDetailDto[];
 }
+
+export interface InsufficientStockItem {
+  productCode: string;
+  productName: string;
+  uomName: string;
+  orderQty: number;
+  required: number;
+  available: number;
+  shortage: number;
+}

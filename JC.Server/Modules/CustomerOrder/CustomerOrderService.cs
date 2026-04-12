@@ -142,8 +142,10 @@ namespace JC.Server.Modules.Sales.CustomerOrders
 
                 if (!success)
                 {
-                    var items = JsonSerializer.Deserialize<List<InsufficientStockItem>>(insufficientJson!,
-                        new JsonSerializerOptions { PropertyNameCaseInsensitive = true })!;
+                    var items = string.IsNullOrEmpty(insufficientJson)
+                        ? new List<InsufficientStockItem>()
+                        : JsonSerializer.Deserialize<List<InsufficientStockItem>>(insufficientJson,
+                            new JsonSerializerOptions { PropertyNameCaseInsensitive = true }) ?? new List<InsufficientStockItem>();
                     return new StockDeductionResult { Success = false, InsufficientItems = items };
                 }
 

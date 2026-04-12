@@ -2,7 +2,9 @@ using JC.Server.Data;
 using JC.Server.Models;
 using JC.Server.Shared.Classes;
 using JC.Server.Shared.DTOs;
+using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
+using System.Data;
 using System.Text.Json;
 using ZstdSharp.Unsafe;
 using static JC.Server.Shared.DTOs.Pagination;
@@ -185,18 +187,28 @@ namespace JC.Server.Modules.Sales.CustomerOrders
 
             try
             {
-                await _context.Database.ExecuteSqlRawAsync(
-                    @"EXEC sp_StockCustomerOrderDeduct
-                         @StoreCustomerOrderID, @LocationID, @UpdatedBy,
-                         @Success OUTPUT, @InsufficientItemsJSON OUTPUT",
-                    parameters
-                );
+                // Use SqlConnection directly so output params are reliably
+                // returned even when the SP does an internal ROLLBACK.
+                // EF Core's ExecuteSqlRawAsync does not guarantee this.
+                var connectionString = _context.Database.GetConnectionString();
+                await using var conn = new SqlConnection(connectionString);
+                await conn.OpenAsync();
+
+                await using var cmd = new SqlCommand("sp_StockCustomerOrderDeduct", conn)
+                {
+                    CommandType = CommandType.StoredProcedure
+                };
+
+                foreach (var p in parameters)
+                    cmd.Parameters.Add(p);
+
+                await cmd.ExecuteNonQueryAsync();
 
                 command.SetOutputValues(parameters);
 
                 _logger.LogInformation(
-                    "Stock deduction for StoreCustomerOrderID {ID}: Success={Success}",
-                    storeCustomerOrderID, command.Success);
+                    "Stock deduction for StoreCustomerOrderID {ID}: Success={Success}, HasItems={HasItems}",
+                    storeCustomerOrderID, command.Success, !string.IsNullOrEmpty(command.InsufficientItemsJSON));
 
                 return (command.Success ?? false, command.InsufficientItemsJSON);
             }
