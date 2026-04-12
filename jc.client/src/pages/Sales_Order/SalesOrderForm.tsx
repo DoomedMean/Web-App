@@ -21,7 +21,7 @@ import {
 import { Add, Delete } from "@mui/icons-material";
 
 import {
-  locationAPI,
+  // locationAPI,
   customerAPI,
   productAPI,
   reasonAPI,
@@ -29,7 +29,7 @@ import {
 import { salesOrderAPI } from "../../services/sales/api";
 import { usePermissions } from "../../hooks/usePermissions";
 import type {
-  Location,
+  // Location,
   Customer,
   Product,
   ProductUoM,
@@ -56,7 +56,7 @@ export default function SalesOrderForm({ mode, salesOrder }: Props) {
   const hasUpdatePermission = canUpdate("SalesOrder");
 
   const [customers, setCustomers] = useState<Customer[]>([]);
-  const [locations, setLocations] = useState<Location[]>([]);
+  // const [locations, setLocations] = useState<Location[]>([]);
   const [products, setProducts] = useState<Product[]>([]);
   const [openSuccess, setOpenSuccess] = useState(false);
   const [id, setId] = useState<number | null>(null);
@@ -83,7 +83,7 @@ export default function SalesOrderForm({ mode, salesOrder }: Props) {
   useEffect(() => {
     if (isNew) {
       customerAPI.getAll().then(setCustomers);
-      locationAPI.getAll().then(setLocations);
+      // locationAPI.getAll().then(setLocations);
       productAPI.getAll().then(setProducts);
     }
   }, []);

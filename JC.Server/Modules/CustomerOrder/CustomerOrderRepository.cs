@@ -153,6 +153,7 @@ namespace JC.Server.Modules.Sales.CustomerOrders
             var query = await _context.StoreCustomerOrders.AsNoTracking()
                 .Include(a => a.StoreCustomerOrderDetails)
                 .Where(q => q.StoreCustomerID == customerID)
+                .OrderByDescending(q => q.CreatedAt)
                 .ToListAsync();
             return query;
         }
@@ -160,6 +161,7 @@ namespace JC.Server.Modules.Sales.CustomerOrders
         {
             var query = await _context.StoreCustomerOrders.AsNoTracking()
                 .Include(a => a.StoreCustomerOrderDetails)
+                .OrderByDescending(q => q.CreatedAt)
                 .ToListAsync();
             return query;
         }
