@@ -1,5 +1,4 @@
-﻿using DocumentFormat.OpenXml.Spreadsheet;
-using JC.Server.Modules.Auths;
+﻿using JC.Server.Modules.Auths;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
@@ -48,7 +47,9 @@ namespace JC.Server.Controllers.Store
                 loginResult.StoreCustomerID,
                 loginResult.StoreCustomerName,
                 loginResult.Email,
-                loginResult.ProfilePictureUrl
+                loginResult.ProfilePictureUrl,
+                loginResult.Token,
+                loginResult.RefreshToken
             });
         }
 
@@ -87,7 +88,9 @@ namespace JC.Server.Controllers.Store
                 loginResult.StoreCustomerID,
                 loginResult.StoreCustomerName,
                 loginResult.Email,
-                loginResult.ProfilePictureUrl
+                loginResult.ProfilePictureUrl,
+                loginResult.Token,
+                loginResult.RefreshToken
             });
         }
 

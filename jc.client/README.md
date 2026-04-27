@@ -1,8 +1,161 @@
-﻿# JC Client - React + TypeScript + Vite
+﻿# JC Client — React + TypeScript + Vite
 
-> Frontend application untuk JC Inventory & Sales Management System
+> Frontend application for **JC System** — Inventory & Sales Management System
 
-##  Tech Stack
+Part of the [JC System](../README.md) full-stack project.
+
+## 🛠️ Tech Stack
+
+| Technology | Version | Purpose |
+|---|---|---|
+| **React** | 19 | UI Library |
+| **TypeScript** | 5.9 | Type Safety |
+| **Vite** | 7 | Build Tool & Dev Server |
+| **React Router DOM** | 7 | Client-side Routing |
+| **Axios** | latest | HTTP Client |
+| **Material-UI (MUI)** | 7 | Component Library |
+| **MUI X Date Pickers** | 8 | Date/Time Components |
+| **Emotion** | 11 | CSS-in-JS Styling |
+| **ExcelJS** | 4 | Client-side Excel export |
+| **Day.js** | 1.11 | Date Utility Library |
+
+## 📁 Project Structure
+
+```
+jc.client/
+├── src/
+│   ├── assets/             # Static assets
+│   ├── components/         # Reusable components
+│   │   ├── Layout.tsx
+│   │   ├── ProtectedRoute.tsx
+│   │   └── ErrorBoundary.tsx
+│   ├── pages/              # Page components
+│   │   ├── Home.tsx
+│   │   ├── Login.tsx
+│   │   ├── Master/         # Master data pages
+│   │   ├── Purchase/       # Purchase management pages
+│   │   ├── Sales/          # Sales management pages
+│   │   ├── Stock/          # Stock management pages
+│   │   └── User_Management/
+│   ├── services/           # Axios API service modules
+│   │   ├── api.ts          # Base Axios instance
+│   │   ├── master/
+│   │   ├── purchase/
+│   │   ├── sales/
+│   │   ├── stock/
+│   │   ├── ecommerce/
+│   │   └── user/
+│   ├── types/              # TypeScript type definitions
+│   ├── utils/              # Auth, error handler, Excel, device fingerprint
+│   ├── App.tsx
+│   └── main.tsx
+├── docs/                   # Documentation
+│   ├── API_CONFIG.md
+│   └── ERROR_HANDLING.md
+└── public/
+```
+
+## ✨ Features
+
+### Admin Panel Pages
+- Authentication & Authorization
+- User Management & Change Password
+- Role Master Data & Permission Assignment
+- Product Master Data (with image upload)
+- Supplier, Customer, Category, Location, Bin Master
+- Item Condition, Reason, Transaction Type, Return Type Master
+- UoM (Unit of Measure) Master
+- Purchase Order, Purchase Receipt, Purchase Return
+- Sales Order, Sales Delivery, Sales Return
+- Stock Information, Stock Movement, Stock Adjustment, Stock Placement, Stock Opname
+
+### UI/UX Features
+- Material Design (Material-UI v7)
+- Fully responsive — Desktop, Tablet, Mobile
+- Role-based menu & route protection
+- Loading states & error handling
+- Search & filter functionality
+- Advanced date pickers (MUI X)
+- Client-side Excel export (ExcelJS)
+- Consistent theming with MUI
+
+## 🚀 Development
+
+### Prerequisites
+- Node.js 18+
+- npm
+
+### Installation
+```bash
+npm install
+```
+
+### Run Development Server
+```bash
+npm run dev
+```
+
+### Build for Production
+```bash
+npm run build
+```
+
+### Preview Production Build
+```bash
+npm run preview
+```
+
+## 🔗 API Integration
+
+Base URL configured in `.env`:
+```
+VITE_API_BASE_URL=https://localhost:7017
+```
+
+All requests automatically include JWT token via HttpOnly cookie.
+See [`docs/API_CONFIG.md`](docs/API_CONFIG.md) for configuration details.
+
+## 🗺️ Routing
+
+| Route | Page | Description |
+|---|---|---|
+| `/login` | Login | Authentication |
+| `/home` | Home | Dashboard |
+| `/products` | Product Master | Product management |
+| `/suppliers` | Supplier Master | Supplier management |
+| `/customers` | Customer Master | Customer management |
+| `/locations` | Location Master | Warehouse location management |
+| `/bins` | Bin Master | Bin/slot management |
+| `/categories` | Category Master | Category management |
+| `/uoms` | UoM Master | Unit of measure management |
+| `/item-conditions` | Item Condition Master | Item condition management |
+| `/reasons` | Reason Master | Reason code management |
+| `/transaction-types` | Transaction Type Master | Transaction type management |
+| `/return-types` | Return Type Master | Return type management |
+| `/roles` | Role Master | User role management |
+| `/role-permissions` | Role Permissions | Permission assignment |
+| `/users` | User Management | User CRUD |
+| `/purchase-orders` | Purchase Order | PO management |
+| `/purchase-receipts` | Purchase Receipt | Goods receipt |
+| `/purchase-returns` | Purchase Return | Return to supplier |
+| `/sales-orders` | Sales Order | SO management |
+| `/sales-deliveries` | Sales Delivery | Delivery tracking |
+| `/sales-returns` | Sales Return | Customer returns |
+| `/stock-information` | Stock Information | Real-time stock levels |
+| `/stock-movements` | Stock Movement | Movement history |
+| `/stock-adjustments` | Stock Adjustment | Manual adjustment |
+| `/stock-placements` | Stock Placement | Put-away management |
+| `/stock-opnames` | Stock Opname | Physical stock count |
+
+## 📐 Code Standards
+
+- TypeScript strict mode enabled
+- ESLint for code quality
+- Functional components with hooks
+- Proper error handling (see `utils/errorHandler.ts`)
+- Loading states for all async operations
+- MUI best practices & patterns
+
 
 - **React 19** - UI Library
 - **TypeScript** - Type Safety

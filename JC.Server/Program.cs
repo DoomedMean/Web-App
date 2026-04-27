@@ -10,6 +10,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 using Serilog;
 using Serilog.Events;
+using Sindika.AspNet.Midtrans.Extensions;
 using System.Text;
 
 // Helper method to get MongoDB connection string (environment variable or appsettings)
@@ -327,12 +328,14 @@ try
                 }
                 else
                 {
-                    // Production: Allow ngrok and specific domains
+                    // Production: Allow ngrok, FlutterFlow and specific domains
                     policy
                         .SetIsOriginAllowed(origin =>
                             origin.EndsWith(".ngrok-free.dev") ||
                             origin.EndsWith(".ngrok.io") ||
-                            origin.EndsWith(".ngrok-free.app"))
+                            origin.EndsWith(".ngrok-free.app") ||
+                            origin.EndsWith(".flutterflow.io") ||
+                            origin.EndsWith(".run.app"))
                         .AllowCredentials() // Required for cookies
                         .AllowAnyHeader()
                         .AllowAnyMethod()
@@ -354,14 +357,16 @@ try
                 }
                 else
                 {
-                    // Production: Allow ngrok and your production Next.js domain
+                    // Production: Allow ngrok, FlutterFlow and your production Next.js domain
                     policy
                         .SetIsOriginAllowed(origin =>
                             origin.EndsWith(".ngrok-free.dev") ||
                             origin.EndsWith(".ngrok.io") ||
                             origin.EndsWith(".ngrok-free.app") ||
                             origin.EndsWith(".vercel.app") ||      // Vercel deployment
-                            origin.EndsWith(".netlify.app"))       // Netlify deployment
+                            origin.EndsWith(".netlify.app") ||     // Netlify deployment
+                            origin.EndsWith(".flutterflow.io") ||  // FlutterFlow
+                            origin.EndsWith(".run.app"))            // Google Cloud Run (FlutterFlow debug)
                         .AllowAnyHeader()
                         .AllowAnyMethod();
                 }
@@ -381,6 +386,16 @@ try
 
     // Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
     builder.Services.AddOpenApi();
+
+    // Register Midtrans services
+    builder.Services.AddMidtrans(options =>
+    {
+        builder.Configuration.GetSection("Midtrans").Bind(options);
+    });
+
+    // Add controllers with Midtrans model binders
+    builder.Services.AddControllers().AddMidtrans();
+    Log.Information("Midtrans services configured successfully");
 
     Log.Information("Building application...");
     var app = builder.Build();
@@ -508,6 +523,7 @@ try
     });
     Log.Information("Request logging configured (Dev: all requests, Prod: errors & slow requests only)");
 
+    app.UseMidtransNotifications();
     app.MapControllers();
     Log.Information("Controllers mapped");
 
