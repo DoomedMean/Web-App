@@ -51,17 +51,17 @@ A full-stack web application for managing inventory, purchases, sales, stock, an
   <tr>
     <td align="center">
       <img src="img/Screenshot 2026-04-28 062612.png" alt="Store / E-Commerce" width="400"/>
-      <br/><sub><b>Store / E-Commerce Front</b></sub>
+      <br/><sub><b>User Management</b></sub>
     </td>
     <td align="center">
       <img src="img/Screenshot 2026-04-28 062701.png" alt="Role & Permission" width="400"/>
-      <br/><sub><b>Role & Permission Management</b></sub>
+      <br/><sub><b>Mobile View</b></sub>
     </td>
   </tr>
   <tr>
     <td align="center" colspan="2">
       <img src="img/Screenshot 2026-04-28 062710.png" alt="Stock Opname" width="400"/>
-      <br/><sub><b>Stock Opname</b></sub>
+      <br/><sub><b>Hamburger Menu</b></sub>
     </td>
   </tr>
 </table>
@@ -72,7 +72,7 @@ A full-stack web application for managing inventory, purchases, sales, stock, an
 
 **JC System** is a production-ready, full-stack inventory and sales management system designed for small-to-medium businesses. It covers the complete business cycle — from procurement and stock management to sales and customer-facing e-commerce — all in one integrated platform.
 
-This project was built as a **personal portfolio piece** to demonstrate real-world, full-stack development skills using the latest technologies in the .NET and React ecosystem.
+This project was built to demonstrate real-world, full-stack development skills using the latest technologies in the .NET and React ecosystem.
 
 ### Key Highlights
 - 🔐 **Secure Authentication** — JWT tokens with Argon2id password hashing and refresh token rotation
