@@ -296,6 +296,29 @@ try
     // Register HttpClient for downloading images from external URLs
     builder.Services.AddHttpClient();
 
+    // Register OllamaService with typed HttpClient
+    var ollamaBaseUrl = builder.Configuration["Ollama:BaseUrl"] ?? "http://localhost:11434/";
+    builder.Services.AddHttpClient<JC.Server.Modules.AskAI.IOllamaService, JC.Server.Modules.AskAI.OllamaService>(client =>
+    {
+        client.BaseAddress = new Uri(ollamaBaseUrl);
+        client.Timeout = TimeSpan.FromMinutes(5);
+    });
+
+    // Register a named HttpClient for VectorIntentService (singleton that embeds intents once on startup)
+    builder.Services.AddHttpClient("VectorIntentOllama", client =>
+    {
+        client.BaseAddress = new Uri(ollamaBaseUrl);
+        client.Timeout = TimeSpan.FromMinutes(5);
+    });
+    builder.Services.AddSingleton<JC.Server.Modules.AskAI.IVectorIntentService>(sp =>
+    {
+        var factory = sp.GetRequiredService<IHttpClientFactory>();
+        var http    = factory.CreateClient("VectorIntentOllama");
+        var cfg     = sp.GetRequiredService<IConfiguration>();
+        var log     = sp.GetRequiredService<ILogger<JC.Server.Modules.AskAI.VectorIntentService>>();
+        return new JC.Server.Modules.AskAI.VectorIntentService(http, cfg, log);
+    });
+
     builder.Services.AddModuleServices();
     builder.Services.AddScoped<JC.Server.Shared.Interfaces.IUnitOfWork, JC.Server.Data.UnitOfWork>();
     builder.Services.AddScoped<SqlAction>();
@@ -523,7 +546,11 @@ try
     });
     Log.Information("Request logging configured (Dev: all requests, Prod: errors & slow requests only)");
 
-    app.UseMidtransNotifications();
+    // Exclude AskAI endpoints from Midtrans notification interceptor
+    app.UseWhen(
+        ctx => !ctx.Request.Path.StartsWithSegments("/api/askai"),
+        branch => branch.UseMidtransNotifications()
+    );
     app.MapControllers();
     Log.Information("Controllers mapped");
 

@@ -1,0 +1,397 @@
+/* =============================================
+   AskAI Floating Bubble
+   ============================================= */
+
+/* --- Floating Button --- */
+.askai-bubble-btn {
+  position: fixed;
+  bottom: 28px;
+  right: 28px;
+  z-index: 9999;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 18px;
+  border: none;
+  border-radius: 50px;
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  color: #fff;
+  font-size: 0.875rem;
+  font-weight: 600;
+  cursor: pointer;
+  box-shadow: 0 4px 20px rgba(102, 126, 234, 0.5);
+  transition: transform 0.2s ease, box-shadow 0.2s ease, background 0.2s ease;
+  outline: none;
+}
+
+.askai-bubble-btn svg {
+  width: 20px;
+  height: 20px;
+  flex-shrink: 0;
+}
+
+.askai-bubble-btn:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 6px 24px rgba(102, 126, 234, 0.65);
+}
+
+.askai-bubble-btn:active {
+  transform: translateY(0);
+}
+
+.askai-bubble-btn--open {
+  background: linear-gradient(135deg, #764ba2 0%, #667eea 100%);
+}
+
+.askai-bubble-label {
+  white-space: nowrap;
+}
+
+/* --- Chat Panel --- */
+.askai-panel {
+  position: fixed;
+  bottom: 90px;
+  right: 28px;
+  z-index: 9998;
+  width: 360px;
+  max-height: 540px;
+  display: flex;
+  flex-direction: column;
+  background: #fff;
+  border-radius: 16px;
+  box-shadow: 0 8px 40px rgba(0, 0, 0, 0.18);
+  overflow: hidden;
+  animation: askai-slide-up 0.25s ease;
+}
+
+@keyframes askai-slide-up {
+  from {
+    opacity: 0;
+    transform: translateY(16px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+/* --- Header --- */
+.askai-panel__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14px 16px;
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  color: #fff;
+  flex-shrink: 0;
+}
+
+.askai-panel__header-left {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.askai-panel__icon {
+  font-size: 1.4rem;
+  line-height: 1;
+}
+
+.askai-panel__header h4 {
+  margin: 0;
+  font-size: 0.95rem;
+  font-weight: 700;
+}
+
+.askai-panel__subtitle {
+  font-size: 0.72rem;
+  opacity: 0.85;
+}
+
+.askai-panel__header-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.askai-icon-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  background: rgba(255, 255, 255, 0.18);
+  border: none;
+  border-radius: 8px;
+  color: #fff;
+  cursor: pointer;
+  transition: background 0.15s;
+}
+
+.askai-icon-btn:hover {
+  background: rgba(255, 255, 255, 0.32);
+}
+
+.askai-icon-btn svg {
+  width: 15px;
+  height: 15px;
+}
+
+/* --- Model Bar --- */
+.askai-model-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  background: #f5f5f9;
+  border-bottom: 1px solid #e8e8f0;
+  flex-shrink: 0;
+  font-size: 0.78rem;
+  color: #555;
+}
+
+.askai-model-bar label {
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.askai-model-bar select {
+  flex: 1;
+  padding: 3px 6px;
+  border: 1px solid #d0d0e0;
+  border-radius: 6px;
+  font-size: 0.78rem;
+  background: #fff;
+  color: #333;
+  outline: none;
+}
+
+/* --- Messages --- */
+.askai-messages {
+  flex: 1;
+  overflow-y: auto;
+  padding: 14px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  scroll-behavior: smooth;
+}
+
+.askai-messages::-webkit-scrollbar {
+  width: 4px;
+}
+
+.askai-messages::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.askai-messages::-webkit-scrollbar-thumb {
+  background: #ccc;
+  border-radius: 4px;
+}
+
+/* --- Empty State --- */
+.askai-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  margin: auto;
+  color: #888;
+  text-align: center;
+  padding: 24px 16px;
+}
+
+.askai-empty span {
+  font-size: 2rem;
+}
+
+.askai-empty p {
+  margin: 0;
+  font-size: 0.9rem;
+  font-weight: 500;
+  color: #555;
+}
+
+.askai-empty small {
+  font-size: 0.75rem;
+  color: #aaa;
+}
+
+/* --- Message Bubble --- */
+.askai-msg {
+  display: flex;
+  flex-direction: column;
+  max-width: 88%;
+}
+
+.askai-msg--user {
+  align-self: flex-end;
+  align-items: flex-end;
+}
+
+.askai-msg--assistant {
+  align-self: flex-start;
+  align-items: flex-start;
+}
+
+.askai-msg__bubble {
+  padding: 9px 13px;
+  border-radius: 16px;
+  font-size: 0.875rem;
+  line-height: 1.5;
+  word-break: break-word;
+  white-space: pre-wrap;
+}
+
+.askai-msg--user .askai-msg__bubble {
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  color: #fff;
+  border-bottom-right-radius: 4px;
+}
+
+.askai-msg--assistant .askai-msg__bubble {
+  background: #f0f0f8;
+  color: #333;
+  border-bottom-left-radius: 4px;
+}
+
+.askai-msg__text {
+  display: block;
+}
+
+.askai-msg__time {
+  font-size: 0.68rem;
+  color: #aaa;
+  margin-top: 3px;
+  padding: 0 3px;
+}
+
+/* --- Typing Indicator --- */
+.askai-typing {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 0;
+}
+
+.askai-typing span {
+  display: block;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #999;
+  animation: askai-bounce 1.2s infinite ease-in-out;
+}
+
+.askai-typing span:nth-child(1) { animation-delay: 0s; }
+.askai-typing span:nth-child(2) { animation-delay: 0.2s; }
+.askai-typing span:nth-child(3) { animation-delay: 0.4s; }
+
+@keyframes askai-bounce {
+  0%, 80%, 100% { transform: scale(0.8); opacity: 0.5; }
+  40% { transform: scale(1.1); opacity: 1; }
+}
+
+/* --- Error --- */
+.askai-error {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  background: #fff0f0;
+  color: #cc0000;
+  font-size: 0.78rem;
+  border-top: 1px solid #ffd0d0;
+  flex-shrink: 0;
+}
+
+.askai-error svg {
+  width: 15px;
+  height: 15px;
+  flex-shrink: 0;
+}
+
+/* --- Input Area --- */
+.askai-input-area {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+  padding: 10px 12px;
+  border-top: 1px solid #e8e8f0;
+  background: #fafafa;
+  flex-shrink: 0;
+}
+
+.askai-input {
+  flex: 1;
+  resize: none;
+  border: 1px solid #d0d0e0;
+  border-radius: 10px;
+  padding: 8px 11px;
+  font-size: 0.875rem;
+  font-family: inherit;
+  line-height: 1.5;
+  max-height: 100px;
+  overflow-y: auto;
+  outline: none;
+  transition: border-color 0.15s;
+  background: #fff;
+  color: #333;
+}
+
+.askai-input:focus {
+  border-color: #667eea;
+  box-shadow: 0 0 0 2px rgba(102, 126, 234, 0.15);
+}
+
+.askai-input:disabled {
+  background: #f5f5f5;
+  color: #999;
+}
+
+.askai-send-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 38px;
+  height: 38px;
+  border: none;
+  border-radius: 10px;
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  color: #fff;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: opacity 0.15s, transform 0.15s;
+}
+
+.askai-send-btn svg {
+  width: 17px;
+  height: 17px;
+}
+
+.askai-send-btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.askai-send-btn:not(:disabled):hover {
+  transform: scale(1.06);
+}
+
+/* --- Responsive Mobile --- */
+@media (max-width: 480px) {
+  .askai-bubble-btn {
+    bottom: 18px;
+    right: 16px;
+    padding: 10px 14px;
+  }
+
+  .askai-panel {
+    right: 10px;
+    left: 10px;
+    width: auto;
+    bottom: 76px;
+    max-height: 70vh;
+  }
+}

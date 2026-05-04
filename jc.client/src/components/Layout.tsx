@@ -2,6 +2,7 @@ import { type ReactNode, useState } from "react";
 import { Link, useNavigate, useLocation, Outlet } from "react-router-dom";
 import { authAPI } from "../services/user/api";
 import { isDevelopment } from "../utils/env";
+import AskAIBubble from "./AskAIBubble/AskAIBubble";
 import "../styles/Layout.css";
 
 interface LayoutProps {
@@ -654,6 +655,7 @@ function Layout({ children }: LayoutProps) {
         )}
       </nav>
       <main className="main-content">{children || <Outlet />}</main>
+      <AskAIBubble />
     </div>
   );
 }
